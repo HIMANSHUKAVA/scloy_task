@@ -1,30 +1,29 @@
-
 import React, { useEffect, useMemo, useState } from "react";
 import AdminDrawer from "../Admin/AdminDrawer";
 import axios from "axios";
-
-import Box from '@mui/material/Box';
-import Grid from '@mui/material/Grid';
-import Paper from '@mui/material/Paper';
-import Typography from '@mui/material/Typography';
-import Button from '@mui/material/Button';
-import TextField from '@mui/material/TextField';
-import MenuItem from '@mui/material/MenuItem';
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
-import Chip from '@mui/material/Chip';
-import IconButton from '@mui/material/IconButton';
-import Dialog from '@mui/material/Dialog';
-import DialogTitle from '@mui/material/DialogTitle';
-import DialogContent from '@mui/material/DialogContent';
-import DialogActions from '@mui/material/DialogActions';
-import Divider from '@mui/material/Divider';
-import InputAdornment from '@mui/material/InputAdornment';
-import CircularProgress from '@mui/material/CircularProgress';
+import CreateOutlinedIcon from "@mui/icons-material/CreateOutlined";
+import Box from "@mui/material/Box";
+import Grid from "@mui/material/Grid";
+import Paper from "@mui/material/Paper";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
+import TextField from "@mui/material/TextField";
+import MenuItem from "@mui/material/MenuItem";
+import Table from "@mui/material/Table";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableContainer from "@mui/material/TableContainer";
+import TableHead from "@mui/material/TableHead";
+import TableRow from "@mui/material/TableRow";
+import Chip from "@mui/material/Chip";
+import IconButton from "@mui/material/IconButton";
+import Dialog from "@mui/material/Dialog";
+import DialogTitle from "@mui/material/DialogTitle";
+import DialogContent from "@mui/material/DialogContent";
+import DialogActions from "@mui/material/DialogActions";
+import Divider from "@mui/material/Divider";
+import InputAdornment from "@mui/material/InputAdornment";
+import CircularProgress from "@mui/material/CircularProgress";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
@@ -35,6 +34,7 @@ import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import SearchIcon from "@mui/icons-material/Search";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
+import { useNavigate } from "react-router-dom";
 
 const statusColors = {
   Draft: "default",
@@ -63,7 +63,7 @@ export default function Viewpurchase() {
           headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
           },
-        }
+        },
       );
 
       setdeta(res.data.data || []);
@@ -81,24 +81,20 @@ export default function Viewpurchase() {
   // Calculate Summary
   const totalOrders = deta.length;
 
-  const draftOrders = deta.filter(
-    (item) => item.Status === "Draft"
-  ).length;
+  const draftOrders = deta.filter((item) => item.Status === "Draft").length;
 
-  const orderedOrders = deta.filter(
-    (item) => item.Status === "Ordered"
-  ).length;
+  const orderedOrders = deta.filter((item) => item.Status === "Ordered").length;
 
   const partialOrders = deta.filter(
-    (item) => item.Status === "Partially Received"
+    (item) => item.Status === "Partially Received",
   ).length;
 
   const receivedOrders = deta.filter(
-    (item) => item.Status === "Received"
+    (item) => item.Status === "Received",
   ).length;
 
   const cancelledOrders = deta.filter(
-    (item) => item.Status === "Cancelled"
+    (item) => item.Status === "Cancelled",
   ).length;
 
   // Search and Filter
@@ -109,11 +105,9 @@ export default function Viewpurchase() {
       const matchSearch =
         item.PO_Number?.toLowerCase().includes(searchValue) ||
         item.Wholesaler_ID?.Wholesaler_Name?.toLowerCase().includes(
-          searchValue
+          searchValue,
         ) ||
-        item.Wholesaler_ID?.Company_Name?.toLowerCase().includes(
-          searchValue
-        );
+        item.Wholesaler_ID?.Company_Name?.toLowerCase().includes(searchValue);
 
       const matchStatus =
         filterStatus === "All" || item.Status === filterStatus;
@@ -127,7 +121,7 @@ export default function Viewpurchase() {
     return (
       order.Products?.reduce(
         (sum, item) => sum + Number(item.Quantity || 0),
-        0
+        0,
       ) || 0
     );
   };
@@ -136,10 +130,12 @@ export default function Viewpurchase() {
     return (
       order.Products?.reduce(
         (sum, item) => sum + Number(item.Received_Quantity || 0),
-        0
+        0,
       ) || 0
     );
   };
+
+  const navigate = useNavigate()
 
   const handleView = (order) => {
     setSelectedOrder(order);
@@ -147,9 +143,7 @@ export default function Viewpurchase() {
   };
 
   const formatDate = (date) => {
-    return date
-      ? new Date(date).toLocaleDateString("en-IN")
-      : "-";
+    return date ? new Date(date).toLocaleDateString("en-IN") : "-";
   };
 
   // Summary Card
@@ -269,8 +263,8 @@ export default function Viewpurchase() {
                 elevation={0}
                 sx={{
                   p: 2.5,
-                  mt:1,
-                //   height: "100%",
+                  mt: 1,
+                  //   height: "100%",
                   minHeight: 185,
                   border: "1px solid #e9e9f2",
                   borderRadius: 3,
@@ -338,7 +332,7 @@ export default function Viewpurchase() {
             border: "1px solid #e9e9f2",
             borderRadius: 3,
             overflow: "hidden",
-            mt:6
+            mt: 6,
           }}
         >
           {/* Table Header */}
@@ -490,7 +484,9 @@ export default function Viewpurchase() {
                           },
                         }}
                       >
-                        <TableCell sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>
+                        <TableCell
+                          sx={{ fontWeight: 700, whiteSpace: "nowrap" }}
+                        >
                           {item.PO_Number}
                         </TableCell>
 
@@ -511,9 +507,7 @@ export default function Viewpurchase() {
                           {formatDate(item.Expected_Delivery_Date)}
                         </TableCell>
 
-                        <TableCell>
-                          {item.Products?.length || 0}
-                        </TableCell>
+                        <TableCell>{item.Products?.length || 0}</TableCell>
 
                         <TableCell>{ordered}</TableCell>
 
@@ -522,7 +516,9 @@ export default function Viewpurchase() {
                         <TableCell>
                           <Typography
                             fontWeight={700}
-                            color={pending > 0 ? "warning.main" : "success.main"}
+                            color={
+                              pending > 0 ? "warning.main" : "success.main"
+                            }
                           >
                             {pending}
                           </Typography>
@@ -550,10 +546,34 @@ export default function Viewpurchase() {
                               textTransform: "none",
                               borderRadius: 2,
                               whiteSpace: "nowrap",
+                              m: 1,
                             }}
                           >
                             View
                           </Button>
+
+                          {["Ordered", "Draft"].includes(item.Status) ? (
+                            <Button
+                              variant="outlined"
+                              size="small"
+                              startIcon={<CreateOutlinedIcon />}
+                              sx={{
+                                textTransform: "none",
+                                borderRadius: 2,
+                                whiteSpace: "nowrap",
+                              }}
+
+                              onClick={()=>{
+                                navigate(`/admin/editpurchaseorder/${item._id}`)
+                              }}
+
+                            
+                            >
+                              Edit
+                            </Button>
+                          ) : (
+                            ""
+                          )}
                         </TableCell>
                       </TableRow>
                     );
@@ -571,9 +591,7 @@ export default function Viewpurchase() {
           fullWidth
           maxWidth="md"
         >
-          <DialogTitle fontWeight={800}>
-            Purchase Order Details
-          </DialogTitle>
+          <DialogTitle fontWeight={800}>Purchase Order Details</DialogTitle>
 
           <Divider />
 
@@ -650,10 +668,18 @@ export default function Viewpurchase() {
                     <Table size="small">
                       <TableHead>
                         <TableRow sx={{ bgcolor: "#eeecff" }}>
-                          <TableCell sx={{ fontWeight: 700 }}>Product</TableCell>
-                          <TableCell sx={{ fontWeight: 700 }}>Ordered</TableCell>
-                          <TableCell sx={{ fontWeight: 700 }}>Received</TableCell>
-                          <TableCell sx={{ fontWeight: 700 }}>Pending</TableCell>
+                          <TableCell sx={{ fontWeight: 700 }}>
+                            Product
+                          </TableCell>
+                          <TableCell sx={{ fontWeight: 700 }}>
+                            Ordered
+                          </TableCell>
+                          <TableCell sx={{ fontWeight: 700 }}>
+                            Received
+                          </TableCell>
+                          <TableCell sx={{ fontWeight: 700 }}>
+                            Pending
+                          </TableCell>
                         </TableRow>
                       </TableHead>
 

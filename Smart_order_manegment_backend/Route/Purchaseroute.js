@@ -3,6 +3,7 @@ import {
   CreatePOController,
   ReceiveStockController,
   UpdatePOController,
+  updateproductquantity,
   ViewPOByIdController,
   ViewPOController,
 } from "../Controller/PurchaseOrderController.js";
@@ -56,6 +57,13 @@ purachse_router.put(
   VarifyTokenMiddlware,
   HasRoleMiddlware("Admin"),
   ReceiveStockController,
+);
+
+purachse_router.put(
+  "/updatequantity/:id",
+  VarifyTokenMiddlware,
+  HasRoleMiddlware("Admin"),
+  updateproductquantity,
 );
 
 export default purachse_router;

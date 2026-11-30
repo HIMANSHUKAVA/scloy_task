@@ -33,6 +33,7 @@ import Viewsellar from "./Wholesellar/Viewsellar";
 import Addpurchaseorder from "./Wholesellar/Addpurchaseorder";
 import ReciveStock from "./Wholesellar/ReciveStock";
 import Viewpurchase from "./Wholesellar/Viewpurchase";
+import EditPurchae from "./Wholesellar/EditPurchae";
 export default function App() {
   return (
     <BrowserRouter>
@@ -73,6 +74,8 @@ export default function App() {
           <Route path="/admin/addpurchaseorder"  element={<Addpurchaseorder/>}/>
           <Route path="/admin/recivestock" element={<ReciveStock/>}/>
           <Route path="/admin/viewpurchaseorder" element={<Viewpurchase/>}/>
+          <Route path="/admin/editpurchaseorder/:id" element={<EditPurchae/>}/>
+          
         </Route>
       </Routes>
     </BrowserRouter>

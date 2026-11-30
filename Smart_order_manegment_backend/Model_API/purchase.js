@@ -11,7 +11,7 @@ export async function ViewPurchase() {
   const result = await purchase_model
     .find({
       Status: {
-        $in: ["Ordered", "Partially Received", "Draft" , "Received"],
+        $in: ["Ordered", "Partially Received", "Draft", "Received"],
       },
     })
     .populate(
@@ -22,7 +22,12 @@ export async function ViewPurchase() {
 }
 
 export async function ViewPurchaseByid(id) {
-  const result = await purchase_model.findById(id);
+  const result = await purchase_model
+    .findById(id)
+    .populate(
+      "Wholesaler_ID",
+      "Wholesaler_Name Company_Name Mobile_number  Email Address Contact_person",
+    );
   return result;
 }
 
@@ -30,7 +35,7 @@ export async function UpdatePO(id, order) {
   const result = await purchase_model.findOneAndUpdate(
     {
       _id: id,
-      Status: ["Draft", "Ordered",  "Partially Received", , "Received"]
+      Status: ["Draft", "Ordered", "Partially Received", , "Received"],
     },
     order,
     {
@@ -200,5 +205,51 @@ export async function ReciveOrder(id, data) {
     throw error;
   } finally {
     await session.endSession();
+  }
+}
+
+export async function Updatequantity(id, data) {
+  try {
+    const purchase = await purchase_model.findById(id);
+
+    if (!purchase) {
+      throw new Error("Purchase Order not found");
+    } else if (
+      purchase.Status === "Partially Received" ||
+      purchase.Status === "Received"
+    ) {
+      throw new Error("Purchase Order cannot be updated at this stage");
+    } else if (purchase.Status === "Cancelled") {
+      throw new Error("canceltion order cannot be edit");
+    }
+
+    for (const item of purchase.Products) {
+      console.log(item.Product_ID);
+      console.log(item.Product_Name);
+      console.log(item.Quantity);
+
+      const updatedProduct = data.Products.find(
+        (p) => p.Product_ID.toString() === item.Product_ID.toString(),
+      );
+
+      if (!updatedProduct) {
+        throw new Error("this product doesn't found");
+      } else if (updatedProduct.Quantity < 0) {
+        throw new Error("negetive index doesnt approved");
+      } else if (
+        !Number.isInteger(Number(updatedProduct.Quantity)) ||
+        Number(updatedProduct.Quantity) < 1
+      ) {
+        throw new Error("quantity must be 1");
+      }
+
+      const newquantity = updatedProduct.Quantity - item.Quantity;
+
+      item.Quantity = updatedProduct.Quantity;
+    }
+
+    await purchase.save();
+  } catch (error) {
+    throw new Error(error.message);
   }
 }

@@ -21,9 +21,9 @@ export async function Addcart(userid, productid) {
   }
 }
 
-export async function viewcart() {
+export async function viewcart(userid) {
   try {
-    const deta = await add_to_cart_model.find();
+    const deta = await add_to_cart_model.findOne({userId : userid });
 
     console.log(deta);
     const cart = [];

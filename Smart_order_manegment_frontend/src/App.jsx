@@ -8,10 +8,9 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import Home from "./Pages/Home";
 import About from "./Pages/About";
 import Contect from "./Pages/Contect";
-
+import Add from "./Wholesellar/Add"
 import ProtectedRoute from "./Component/ProtectedRoute";
 import AdminHome from "./Admin/AdminHome"
-
 import Orderchart from "./Chart/Orderchart"
 import Productchart from "./Chart/Productchart"
 import Edituserbyadmin from "./Admin/Edituserbyadmin";
@@ -30,6 +29,10 @@ import Cart from "./Pages/Cart";
 import ContectView from "./Admin/ContectView";
 import Users from "./Admin/Users";
 import Notification from "./Admin/Notification";
+import Viewsellar from "./Wholesellar/Viewsellar";
+import Addpurchaseorder from "./Wholesellar/Addpurchaseorder";
+import ReciveStock from "./Wholesellar/ReciveStock";
+import Viewpurchase from "./Wholesellar/Viewpurchase";
 export default function App() {
   return (
     <BrowserRouter>
@@ -65,10 +68,11 @@ export default function App() {
           <Route path="/admin/contectsreq" element={<ContectView/>}/>
           <Route path="/admin/viewuser" element={<Users/>}/>
           <Route path="/admin/notification" element={<Notification/>}/>
-          
-          {/* <Route path="/admin/orderchart" element={<Orderchart/>}/>
-          <Route path="/admin/productchart" element={<Productchart/>}/> */}
-          {/* /admin/contectsreq */}
+          <Route path="/admin/addwholesaller" element={<Add/>}/>
+          <Route path="/admin/viewsellar" element={<Viewsellar/>}/>
+          <Route path="/admin/addpurchaseorder"  element={<Addpurchaseorder/>}/>
+          <Route path="/admin/recivestock" element={<ReciveStock/>}/>
+          <Route path="/admin/viewpurchaseorder" element={<Viewpurchase/>}/>
         </Route>
       </Routes>
     </BrowserRouter>

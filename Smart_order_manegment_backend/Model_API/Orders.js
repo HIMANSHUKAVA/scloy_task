@@ -165,8 +165,8 @@ export async function createorder(data, userId) {
   }
 }
 
-export async function getmyorders() {
-  const result = await order_model.find().sort({ createdAt: -1 });
+export async function getmyorders(userid) {
+  const result = await order_model.findOne({userId : userid}).sort({ createdAt: -1 });
 
   return result;
 }

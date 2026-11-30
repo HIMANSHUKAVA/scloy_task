@@ -22,8 +22,8 @@ export async function add_wish_list(productid, userid) {
   }
 }
 
-export async function viewwishlist() {
-  const result = await wishlist_model.find();
+export async function viewwishlist(userid) {
+  const result = await wishlist_model.findOne({userId : userid})
 
   const wishlist = [];
 

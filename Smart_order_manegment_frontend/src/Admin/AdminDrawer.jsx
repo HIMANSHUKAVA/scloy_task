@@ -32,7 +32,7 @@ import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
 import PhoneIcon from "@mui/icons-material/Phone";
 import Swal from "sweetalert2";
 import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
-
+import ShoppingCartCheckoutIcon from "@mui/icons-material/ShoppingCartCheckout";
 const drawerWidth = 260;
 const collapsedWidth = 82;
 
@@ -74,6 +74,27 @@ export default function AdminDrawer({ children }) {
       icon: <PeopleAltIcon />,
       to: "/admin/viewuser",
     },
+    {
+      text: "Wholesellar",
+      icon: <PeopleAltIcon />,
+      to: "/admin/viewsellar",
+    },
+    {
+      text: "Create Purchase Order",
+      icon: <ShoppingCartCheckoutIcon />,
+      to: "/admin/addpurchaseorder",
+    },
+
+    {
+      text : "Recive Stock",
+      icon:<ShoppingCartCheckoutIcon/>,
+      to:"/admin/recivestock"
+    },
+    {
+      text : "View Purchase Order",
+      icon : <ShoppingCartCheckoutIcon/>,
+      to: "/admin/viewpurchaseorder"
+    }
   ];
 
   const handleLogout = async () => {
@@ -388,7 +409,6 @@ export default function AdminDrawer({ children }) {
                 fontSize: 14,
                 fontWeight: 700,
               }}
-              
             >
               {username.charAt(0).toUpperCase()}
             </Avatar>

@@ -73,7 +73,8 @@ export async function single_wishlist(req, resp) {
 }
 export async function Wishlistt(req, resp) {
   try {
-    const result = await viewwishlist();
+    const userid = req.user.user_id;
+    const result = await viewwishlist(userid);
 
     if (result) {
       return resp.status(201).json({

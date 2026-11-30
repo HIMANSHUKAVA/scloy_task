@@ -38,8 +38,10 @@ export async function create_order_user(req, resp) {
   }
 }
 export async function fetchorders(req, resp) {
+
+  const userid = req.user.user_id;
   try {
-    const result = await getmyorders();
+    const result = await getmyorders(userid);
     if (result) {
       resp.status(200).json({
         message: "fetch deta successfully",

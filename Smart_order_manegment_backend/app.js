@@ -14,6 +14,8 @@ import wish_route from "./Route/WishliistRoute.js";
 import cart_route from "./Route/CartRoute.js";
 import contect_router from "./Route/contect_route.js"
 import pdf_reouter from "./Route/InvoiceRoute.js";
+import whole_route from "./Route/WholeRoute.js"
+import purachse_router from "./Route/Purchaseroute.js";
 dotenv.config();
 
 const app = express();
@@ -95,6 +97,8 @@ app.use("/cart", cart_route);
 app.use("/contect" , contect_router);
 app.use("/pdf" , pdf_reouter)
 app.use("/notification", notification_routes);
+app.use("/sellar" , whole_route)
+app.use("/purchase" , purachse_router)
 // Start Server
 http_server.listen(5600, () => {
   console.log("Server running on port 5600");

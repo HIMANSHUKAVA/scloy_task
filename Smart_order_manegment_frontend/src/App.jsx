@@ -34,6 +34,7 @@ import Addpurchaseorder from "./Wholesellar/Addpurchaseorder";
 import ReciveStock from "./Wholesellar/ReciveStock";
 import Viewpurchase from "./Wholesellar/Viewpurchase";
 import EditPurchae from "./Wholesellar/EditPurchae";
+import Editadmin from "./Admin/Editadmin";
 export default function App() {
   return (
     <BrowserRouter>
@@ -60,7 +61,6 @@ export default function App() {
         {/* Admin Protected Routes */}
         <Route element={<ProtectedRoute allowedRole="Admin" />}>
           <Route path="/admin/home" element={<AdminHome/>} />
-          <Route path="/admin/edit/:id" element={<Edituserbyadmin/>}/>
           <Route path="/admin/add-product" element={<Addproduct/>} />
           <Route path="/admin/view-product" element={<Viewproduct/>}/>
           <Route path="/admin/edit-product/:id" element={<Editproduct/>}/>
@@ -75,6 +75,7 @@ export default function App() {
           <Route path="/admin/recivestock" element={<ReciveStock/>}/>
           <Route path="/admin/viewpurchaseorder" element={<Viewpurchase/>}/>
           <Route path="/admin/editpurchaseorder/:id" element={<EditPurchae/>}/>
+          <Route path="/admin/edit" element={<Editadmin/>}/>
           
         </Route>
       </Routes>

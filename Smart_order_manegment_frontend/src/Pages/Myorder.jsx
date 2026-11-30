@@ -78,7 +78,13 @@ export default function Myorder() {
         },
       });
 
-      setorder(res.data.deta || []);
+      console.log("API Response:", res.data);
+      console.log("Order Data:", res.data.deta);
+      console.log("Is Array:", Array.isArray(res.data.deta));
+
+      setorder(
+        Array.isArray(order) ? order : order ? [order] : [],
+      );
     } catch (error) {
       console.log("Order Fetch Error:", error);
 

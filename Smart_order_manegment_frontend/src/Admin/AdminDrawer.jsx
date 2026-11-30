@@ -47,6 +47,7 @@ export default function AdminDrawer({ children }) {
   const location = useLocation();
 
   const username = localStorage.getItem("username") || "Admin";
+  const adminid = localStorage.getItem("userid")
 
   const menuItems = [
     {
@@ -400,7 +401,9 @@ export default function AdminDrawer({ children }) {
             </Badge>
           </IconButton>
 
-          <IconButton>
+          <IconButton onClick={()=>{
+            navigate(`/admin/edit`)
+          }}>
             <Avatar
               sx={{
                 width: 36,
@@ -409,6 +412,7 @@ export default function AdminDrawer({ children }) {
                 fontSize: 14,
                 fontWeight: 700,
               }}
+              
             >
               {username.charAt(0).toUpperCase()}
             </Avatar>

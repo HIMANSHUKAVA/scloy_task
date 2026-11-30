@@ -61,7 +61,7 @@ export default function Login() {
       localStorage.setItem("role", res.data.data.role);
       localStorage.setItem("userId" , res.data.data.id);
 
-      // console.log("user id" , res.data.data.id);
+
       
       
 

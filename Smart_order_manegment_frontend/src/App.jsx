@@ -13,7 +13,6 @@ import ProtectedRoute from "./Component/ProtectedRoute";
 import AdminHome from "./Admin/AdminHome"
 import Orderchart from "./Chart/Orderchart"
 import Productchart from "./Chart/Productchart"
-import Edituserbyadmin from "./Admin/Edituserbyadmin";
 import Addproduct from "./Admin/Addproduct"
 import Viewproduct from "./Admin/Viewproduct"
 import Editproduct from "./Admin/Editproduct"

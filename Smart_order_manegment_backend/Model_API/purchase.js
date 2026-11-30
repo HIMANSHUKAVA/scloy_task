@@ -3,7 +3,19 @@ import product_model from "../Model/ProductModel.js";
 import whole_model from "../Model/whallsellarmodel.js";
 import mongoose from "mongoose";
 export async function Createpurchaseorder(order) {
+  // Check duplicate PO Number
+  const existingPO = await purchase_model.findOne({
+    PO_Number: order.PO_Number,
+  });
+
+  if (existingPO) {
+    const error = new Error("Purchase Order Number already exists");
+    error.statusCode = 409;
+    throw error;
+  }
+
   const result = await purchase_model.create(order);
+
   return result;
 }
 

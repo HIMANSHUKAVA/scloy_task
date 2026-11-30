@@ -1,4 +1,6 @@
+
 import React, { useEffect, useState } from "react";
+
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
 import Paper from "@mui/material/Paper";
@@ -12,16 +14,22 @@ import TableCell from "@mui/material/TableCell";
 import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
+import FormControl from "@mui/material/FormControl";
+import InputLabel from "@mui/material/InputLabel";
+import Select from "@mui/material/Select";
+import Divider from "@mui/material/Divider";
+import Chip from "@mui/material/Chip";
+
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import BusinessOutlinedIcon from "@mui/icons-material/BusinessOutlined";
 import HistoryIcon from "@mui/icons-material/History";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
+
 import AdminDrawer from "../Admin/AdminDrawer";
 import axios from "axios";
-import FormControl from "@mui/material/FormControl";
-import InputLabel from "@mui/material/InputLabel";
-import Select from "@mui/material/Select";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 
@@ -35,9 +43,12 @@ export default function ReciveStock() {
 
   const token = localStorage.getItem("token");
 
-  const selectedOrder = sellar.find((item) => item._id === selectedPO);
+  const selectedOrder = sellar.find(
+    (item) => item._id === selectedPO
+  );
 
-  // Load Purchase Orders
+  // ================= LOAD PURCHASE ORDERS =================
+
   useEffect(() => {
     axios
       .get("http://localhost:5600/purchase/viewpurchaseorder", {
@@ -53,44 +64,55 @@ export default function ReciveStock() {
 
         Swal.fire(
           "Error",
-          er.response?.data?.message || "Purchase Orders load nahi hue",
-          "error",
+          er.response?.data?.message ||
+            "Purchase Orders load nahi hue",
+          "error"
         );
       });
   }, []);
 
-  // Total Ordered Quantity
+  // ================= QUANTITY CALCULATIONS =================
+
   const totalOrdered =
     selectedOrder?.Products?.reduce(
       (sum, item) => sum + Number(item.Quantity || 0),
-      0,
+      0
     ) || 0;
 
-  // Total Already Received
   const totalReceived =
     selectedOrder?.Products?.reduce(
-      (sum, item) => sum + Number(item.Received_Quantity || 0),
-      0,
+      (sum, item) =>
+        sum + Number(item.Received_Quantity || 0),
+      0
     ) || 0;
 
-  // Total Current Receive
   const totalCurrentReceive =
     selectedOrder?.Products?.reduce(
-      (sum, item) => sum + Number(receiveQty[item._id] || 0),
-      0,
+      (sum, item) =>
+        sum + Number(receiveQty[item._id] || 0),
+      0
     ) || 0;
 
-  // Select Purchase Order
+  const remainingQuantity = Math.max(
+    totalOrdered - totalReceived - totalCurrentReceive,
+    0
+  );
+
+  // ================= SELECT PURCHASE ORDER =================
+
   const handleSelectPO = (value) => {
     setSelectedPO(value);
     setReceiveQty({});
 
-    const order = sellar.find((item) => item._id === value);
+    const order = sellar.find(
+      (item) => item._id === value
+    );
 
     setSelectedStatus(order?.Status || "");
   };
 
-  // Receive Quantity Change
+  // ================= RECEIVE QUANTITY CHANGE =================
+
   const handleReceiveQty = (id, value, pending) => {
     if (value === "") {
       setReceiveQty((prev) => ({
@@ -102,7 +124,11 @@ export default function ReciveStock() {
 
     const quantity = Number(value);
 
-    if (!Number.isInteger(quantity) || quantity < 0 || quantity > pending) {
+    if (
+      !Number.isInteger(quantity) ||
+      quantity < 0 ||
+      quantity > pending
+    ) {
       return;
     }
 
@@ -112,207 +138,242 @@ export default function ReciveStock() {
     }));
   };
 
-  // Update Purchase Order Status
+  // ================= STATUS UPDATE =================
 
-// Update Purchase Order Status
-const handlselectedstatus = async (id, status) => {
-  if (!id) {
-    Swal.fire("Error", "Please select Purchase Order", "error");
-    return;
-  }
+  const handlselectedstatus = async (id, status) => {
+    if (!id) {
+      Swal.fire(
+        "Error",
+        "Please select Purchase Order",
+        "error"
+      );
+      return;
+    }
 
-  if (!status) {
-    Swal.fire("Error", "Please select Status", "error");
-    return;
-  }
+    if (!status) {
+      Swal.fire(
+        "Error",
+        "Please select Status",
+        "error"
+      );
+      return;
+    }
 
-  if (!selectedOrder) return;
+    if (!selectedOrder) return;
 
-  // Already Cancelled
-  if (selectedOrder.Status === "Cancelled") {
-    Swal.fire(
-      "Error",
-      "Cancelled Purchase Order cannot be updated",
-      "error",
-    );
-    return;
-  }
+    if (selectedOrder.Status === "Cancelled") {
+      Swal.fire(
+        "Error",
+        "Cancelled Purchase Order cannot be updated",
+        "error"
+      );
+      return;
+    }
 
-  // Already Received
-  if (selectedOrder.Status === "Received") {
-    Swal.fire(
-      "Error",
-      "Received Purchase Order cannot be updated",
-      "error",
-    );
-    return;
-  }
+    if (selectedOrder.Status === "Received") {
+      Swal.fire(
+        "Error",
+        "Received Purchase Order cannot be updated",
+        "error"
+      );
+      return;
+    }
 
-  // Partially Received PO cannot be cancelled
-  if (
-    selectedOrder.Status === "Partially Received" &&
-    status === "Cancelled"
-  ) {
-    Swal.fire(
-      "Error",
-      "Partially Received Purchase Order cannot be cancelled because some stock has already been received.",
-      "error",
-    );
-    return;
-  }
+    if (
+      selectedOrder.Status === "Partially Received" &&
+      status === "Cancelled"
+    ) {
+      Swal.fire(
+        "Error",
+        "Partially Received Purchase Order cannot be cancelled because some stock has already been received.",
+        "error"
+      );
+      return;
+    }
 
-  // Partially Received and Received are automatic statuses
-  if (["Partially Received", "Received"].includes(status)) {
-    Swal.fire(
-      "Error",
-      "This status is automatically updated when stock is received.",
-      "error",
-    );
-    return;
-  }
+    if (
+      ["Partially Received", "Received"].includes(status)
+    ) {
+      Swal.fire(
+        "Error",
+        "This status is automatically updated when stock is received.",
+        "error"
+      );
+      return;
+    }
 
-  // Only Ordered and Cancelled can be manually selected
-  if (!["Ordered", "Cancelled"].includes(status)) {
-    Swal.fire("Error", "Invalid status update", "error");
-    return;
-  }
+    if (!["Ordered", "Cancelled"].includes(status)) {
+      Swal.fire(
+        "Error",
+        "Invalid status update",
+        "error"
+      );
+      return;
+    }
 
-  try {
-    // Cancel Purchase Order
-    if (status === "Cancelled") {
-      const confirm = await Swal.fire({
-        title: "Cancel Purchase Order?",
-        text: "Are you sure you want to cancel this Purchase Order?",
-        icon: "warning",
-        showCancelButton: true,
-        confirmButtonText: "Yes, Cancel",
-        cancelButtonText: "No",
-        confirmButtonColor: "#d32f2f",
-      });
+    try {
+      // CANCEL PURCHASE ORDER
 
-      if (!confirm.isConfirmed) return;
+      if (status === "Cancelled") {
+        const confirm = await Swal.fire({
+          title: "Cancel Purchase Order?",
+          text: "Are you sure you want to cancel this Purchase Order?",
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonText: "Yes, Cancel",
+          cancelButtonText: "No",
+          confirmButtonColor: "#d32f2f",
+        });
+
+        if (!confirm.isConfirmed) return;
+
+        const res = await axios.put(
+          `http://localhost:5600/purchase/cancelpurchaseorder/${id}`,
+          { Status: "Cancelled" },
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        setsellar((prev) =>
+          prev.map((item) =>
+            item._id === id
+              ? {
+                  ...item,
+                  Status: "Cancelled",
+                }
+              : item
+          )
+        );
+
+        setSelectedStatus("Cancelled");
+        setReceiveQty({});
+
+        await Swal.fire({
+          title: "Cancelled!",
+          text:
+            res.data.message ||
+            "Purchase Order Cancelled Successfully",
+          icon: "success",
+        });
+
+        return;
+      }
+
+      // NORMAL STATUS UPDATE
 
       const res = await axios.put(
-        `http://localhost:5600/purchase/cancelpurchaseorder/${id}`,
-        { Status: "Cancelled" },
+        `http://localhost:5600/purchase/updatepurchaseorder/${id}`,
+        { Status: status },
         {
           headers: {
             Authorization: `Bearer ${token}`,
           },
-        },
+        }
       );
+
+      const updatedStatus =
+        res.data.data?.Status || status;
 
       setsellar((prev) =>
         prev.map((item) =>
           item._id === id
             ? {
                 ...item,
-                Status: "Cancelled",
+                Status: updatedStatus,
               }
-            : item,
-        ),
+            : item
+        )
       );
 
-      setSelectedStatus("Cancelled");
-      setReceiveQty({});
+      setSelectedStatus(updatedStatus);
 
       await Swal.fire({
-        title: "Cancelled!",
-        text: res.data.message || "Purchase Order Cancelled Successfully",
+        title: "Success!",
+        text:
+          res.data.message ||
+          "Purchase Order Status Updated Successfully",
         icon: "success",
       });
-
-      return;
+    } catch (er) {
+      Swal.fire({
+        title: "Error!",
+        text:
+          er.response?.data?.message ||
+          "Something went wrong",
+        icon: "error",
+      });
     }
+  };
 
-    // Normal Status Update API
-    const res = await axios.put(
-      `http://localhost:5600/purchase/updatepurchaseorder/${id}`,
-      { Status: status },
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      },
-    );
+  // ================= CONFIRM RECEIVE STOCK =================
 
-    const updatedStatus = res.data.data?.Status || status;
-
-    setsellar((prev) =>
-      prev.map((item) =>
-        item._id === id
-          ? {
-              ...item,
-              Status: updatedStatus,
-            }
-          : item,
-      ),
-    );
-
-    setSelectedStatus(updatedStatus);
-
-    await Swal.fire({
-      title: "Success!",
-      text: res.data.message || "Purchase Order Status Updated Successfully",
-      icon: "success",
-    });
-  } catch (er) {
-    Swal.fire({
-      title: "Error!",
-      text: er.response?.data?.message || "Something went wrong",
-      icon: "error",
-    });
-  }
-};
-
-  // Confirm Receive Stock
   const Handlrecivestock = async () => {
     if (!selectedOrder) {
-      Swal.fire("Error", "Please select a Purchase Order", "error");
+      Swal.fire(
+        "Error",
+        "Please select a Purchase Order",
+        "error"
+      );
       return;
     }
 
-    // Check whether selected status is actually updated
     if (selectedStatus !== selectedOrder.Status) {
       Swal.fire(
         "Error!",
         "Please update the current status first by clicking Update button.",
-        "error",
+        "error"
       );
       return;
     }
 
-    // Only Ordered and Partially Received are allowed
-    if (!["Ordered", "Partially Received"].includes(selectedOrder.Status)) {
+    if (
+      !["Ordered", "Partially Received"].includes(
+        selectedOrder.Status
+      )
+    ) {
       Swal.fire(
         "Error!",
         `Current status is ${selectedOrder.Status}. Please update the status to Ordered first.`,
-        "error",
+        "error"
       );
       return;
     }
 
-    // Only products with Receive Now quantity greater than 0
-    const productsToReceive = selectedOrder.Products.filter(
-      (item) => Number(receiveQty[item._id] || 0) > 0,
-    ).map((item) => ({
-      Product_ID: item.Product_ID,
-      Received_Quantity: Number(receiveQty[item._id]),
-    }));
+    const productsToReceive =
+      selectedOrder.Products.filter(
+        (item) =>
+          Number(receiveQty[item._id] || 0) > 0
+      ).map((item) => ({
+        Product_ID: item.Product_ID,
+        Received_Quantity: Number(
+          receiveQty[item._id]
+        ),
+      }));
 
     if (productsToReceive.length === 0) {
-      Swal.fire("Error", "Please enter receive quantity", "error");
+      Swal.fire(
+        "Error",
+        "Please enter receive quantity",
+        "error"
+      );
       return;
     }
 
-    // Frontend quantity validation
+    // FRONTEND QUANTITY VALIDATION
+
     for (const item of productsToReceive) {
       const product = selectedOrder.Products.find(
-        (p) => p.Product_ID.toString() === item.Product_ID.toString(),
+        (p) =>
+          p.Product_ID.toString() ===
+          item.Product_ID.toString()
       );
 
       const pending =
-        Number(product.Quantity) - Number(product.Received_Quantity || 0);
+        Number(product.Quantity) -
+        Number(product.Received_Quantity || 0);
 
       if (
         !Number.isInteger(item.Received_Quantity) ||
@@ -322,7 +383,7 @@ const handlselectedstatus = async (id, status) => {
         Swal.fire(
           "Error",
           `Invalid receive quantity for ${product.Product_Name}. Pending quantity is ${pending}.`,
-          "error",
+          "error"
         );
         return;
       }
@@ -350,17 +411,18 @@ const handlselectedstatus = async (id, status) => {
           headers: {
             Authorization: `Bearer ${token}`,
           },
-        },
+        }
       );
 
-      // Update local PO data
       const updatedOrder = res.data.data;
 
       if (updatedOrder) {
         setsellar((prev) =>
           prev.map((item) =>
-            item._id === selectedOrder._id ? updatedOrder : item,
-          ),
+            item._id === selectedOrder._id
+              ? updatedOrder
+              : item
+          )
         );
 
         setSelectedStatus(updatedOrder.Status);
@@ -370,7 +432,9 @@ const handlselectedstatus = async (id, status) => {
 
       await Swal.fire({
         title: "Success!",
-        text: res.data.message || "Stock received successfully!",
+        text:
+          res.data.message ||
+          "Stock received successfully!",
         icon: "success",
         confirmButtonColor: "#2e7d32",
       });
@@ -379,305 +443,852 @@ const handlselectedstatus = async (id, status) => {
     } catch (er) {
       Swal.fire({
         title: "Error!",
-        text: er.response?.data?.message || "Something went wrong!",
+        text:
+          er.response?.data?.message ||
+          "Something went wrong!",
         icon: "error",
         confirmButtonColor: "#d32f2f",
       });
     }
   };
 
+  // ================= STATUS CHIP =================
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case "Received":
+        return {
+          bgcolor: "#e7f7ed",
+          color: "#21834b",
+        };
+
+      case "Cancelled":
+        return {
+          bgcolor: "#fdecec",
+          color: "#d14343",
+        };
+
+      case "Partially Received":
+        return {
+          bgcolor: "#fff4df",
+          color: "#bd790c",
+        };
+
+      case "Ordered":
+        return {
+          bgcolor: "#e9f3ff",
+          color: "#2685e8",
+        };
+
+      default:
+        return {
+          bgcolor: "#eeecff",
+          color: "#6254e8",
+        };
+    }
+  };
+
+  // ================= COMMON PAPER STYLE =================
+
+  const cardStyle = {
+    p: { xs: 2, sm: 2.5, md: 3 },
+    borderRadius: 3,
+    border: "1px solid #e7e8f0",
+    boxShadow: "0 4px 18px rgba(30,35,90,0.035)",
+    height: "100%",
+    boxSizing: "border-box",
+  };
+
+  // ================= UI =================
+
   return (
-    <>
-      <AdminDrawer>
-        <Box
-          sx={{
-            p: { xs: 2, md: 3 },
-            bgcolor: "#f7f7fc",
-            minHeight: "100vh",
-          }}
-        >
-          {/* Header */}
-          <Box mb={3}>
-            <Button
-              variant="outlined"
-              sx={{ mb: 2, textTransform: "none" }}
-              onClick={() => navigate(-1)}
+    <AdminDrawer>
+      <Box
+        sx={{
+          minHeight: "100vh",
+          width: "100%",
+          bgcolor: "#f7f7fc",
+          p: {
+            xs: 1.5,
+            sm: 2,
+            md: 3,
+            lg: 3.5,
+          },
+          boxSizing: "border-box",
+          overflowX: "hidden",
+        }}
+      >
+        {/* ================= HEADER ================= */}
+
+        <Box mb={{ xs: 2.5, md: 3.5 }}>
+          <Button
+            variant="text"
+            size="small"
+            startIcon={<ArrowBackIcon />}
+            onClick={() => navigate(-1)}
+            sx={{
+              mb: 2,
+              color: "#6254e8",
+              fontWeight: 600,
+              textTransform: "none",
+              "&:hover": {
+                bgcolor: "#eeecff",
+              },
+            }}
+          >
+            Back
+          </Button>
+
+          <Box
+            display="flex"
+            alignItems="center"
+            justifyContent="space-between"
+            flexWrap="wrap"
+            gap={2}
+          >
+            <Box
+              display="flex"
+              alignItems="center"
+              gap={{ xs: 1.5, sm: 2 }}
             >
-              ← Back
-            </Button>
+              <Box
+                sx={{
+                  width: { xs: 48, sm: 58 },
+                  height: { xs: 48, sm: 58 },
+                  borderRadius: 3,
+                  bgcolor: "#eeecff",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <Inventory2OutlinedIcon
+                  sx={{
+                    fontSize: { xs: 28, sm: 34 },
+                    color: "#6254e8",
+                  }}
+                />
+              </Box>
 
-            <Box display="flex" alignItems="center" gap={2}>
-              <Inventory2OutlinedIcon sx={{ fontSize: 42, color: "#6554e8" }} />
-
-              <Box>
-                <Typography variant="h4" fontWeight={700} color="#191944">
+              <Box minWidth={0}>
+                <Typography
+                  fontWeight={800}
+                  color="#191944"
+                  sx={{
+                    fontSize: {
+                      xs: 23,
+                      sm: 28,
+                      md: 32,
+                    },
+                  }}
+                >
                   Receive Stock
                 </Typography>
 
-                <Typography color="text.secondary">
+                <Typography
+                  color="text.secondary"
+                  sx={{
+                    fontSize: {
+                      xs: 12,
+                      sm: 14,
+                    },
+                  }}
+                >
                   Receive products and update inventory stock
                 </Typography>
               </Box>
             </Box>
-          </Box>
 
-          {/* Purchase Order Selection */}
-          <Paper sx={{ p: 3, mb: 3, borderRadius: 3 }}>
-            <Typography fontWeight={700} mb={2}>
-              Purchase Order Status
-            </Typography>
-
-            <Grid container spacing={2}>
-              <Grid item xs={12} md={5}>
-                <FormControl fullWidth>
-                  <InputLabel>Select Purchase Order</InputLabel>
-
-                  <Select
-                    value={selectedPO}
-                    label="Select Purchase Order"
-                    onChange={(e) => handleSelectPO(e.target.value)}
-                  >
-                    {sellar.map((item) => (
-                      <MenuItem key={item._id} value={item._id}>
-                        {item.PO_Number} | {item.Wholesaler_ID?.Wholesaler_Name}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Grid>
-
-              <Grid item xs={12} md={5}>
-                <FormControl fullWidth>
-                  <InputLabel>Select Status</InputLabel>
-
-                  <Select
-                    value={selectedStatus}
-                    label="Select Status"
-                    onChange={(e) => setSelectedStatus(e.target.value)}
-                    disabled={
-                      !selectedOrder ||
-                      ["Received", "Cancelled"].includes(selectedOrder.Status)
-                    }
-                  >
-                    <MenuItem value="Draft">Draft</MenuItem>
-                    <MenuItem value="Ordered">Ordered</MenuItem>
-                    <MenuItem value="Partially Received">
-                      Partially Received
-                    </MenuItem>
-                    <MenuItem value="Cancelled">Cancelled</MenuItem>
-                  </Select>
-                </FormControl>
-              </Grid>
-
-              <Grid item xs={12} md={2}>
-                <Button
-                  fullWidth
-                  variant="contained"
-                  sx={{ height: 56 }}
-                  disabled={
-                    !selectedPO ||
-                    selectedStatus === selectedOrder?.Status ||
-                    ["Received", "Cancelled"].includes(selectedOrder?.Status)
-                  }
-                  onClick={() =>
-                    handlselectedstatus(selectedPO, selectedStatus)
-                  }
-                >
-                  Update
-                </Button>
-              </Grid>
-            </Grid>
-          </Paper>
-
-          {/* Order Details */}
-          <Grid container spacing={2} mb={3}>
-            <Grid item xs={12} md={8}>
-              <Paper
-                elevation={0}
-                sx={{
-                  p: 3,
-                  height: "100%",
-                  borderRadius: 3,
-                  border: "1px solid #e5e5f2",
-                }}
+            <Box
+              sx={{
+                display: { xs: "none", sm: "block" },
+                bgcolor: "#fff",
+                px: 2,
+                py: 1.2,
+                borderRadius: 2,
+                border: "1px solid #e7e8f0",
+              }}
+            >
+              <Typography
+                fontSize={11}
+                color="#9295a7"
+                fontWeight={600}
               >
-                <Typography fontWeight={700} fontSize={18} mb={2}>
-                  Purchase Order Information
-                </Typography>
+                INVENTORY MANAGEMENT
+              </Typography>
 
-                <Grid container spacing={3}>
-                  <Grid item xs={12} sm={4}>
-                    <Typography color="text.secondary" variant="body2">
-                      PO Number
-                    </Typography>
-                    <Typography fontWeight={600}>
-                      {selectedOrder?.PO_Number || "-"}
-                    </Typography>
-                  </Grid>
-
-                  <Grid item xs={12} sm={4}>
-                    <Typography color="text.secondary" variant="body2">
-                      Order Date
-                    </Typography>
-                    <Typography fontWeight={600}>
-                      {selectedOrder?.Order_Date
-                        ? new Date(selectedOrder.Order_Date).toLocaleDateString(
-                            "en-IN",
-                          )
-                        : "-"}
-                    </Typography>
-                  </Grid>
-
-                  <Grid item xs={12} sm={4}>
-                    <Typography color="text.secondary" variant="body2">
-                      Expected Delivery
-                    </Typography>
-                    <Typography fontWeight={600}>
-                      {selectedOrder?.Expected_Delivery_Date
-                        ? new Date(
-                            selectedOrder.Expected_Delivery_Date,
-                          ).toLocaleDateString("en-IN")
-                        : "-"}
-                    </Typography>
-                  </Grid>
-
-                  <Grid item xs={12} sm={4}>
-                    <Typography color="text.secondary" variant="body2">
-                      PO Status
-                    </Typography>
-                    <Typography fontWeight={600}>
-                      {selectedOrder?.Status || "-"}
-                    </Typography>
-                  </Grid>
-                </Grid>
-              </Paper>
-            </Grid>
-
-            {/* Supplier Details */}
-            <Grid item xs={12} md={4}>
-              <Paper
-                elevation={0}
-                sx={{
-                  p: 3,
-                  height: "100%",
-                  borderRadius: 3,
-                  border: "1px solid #e5e5f2",
-                }}
+              <Typography
+                fontSize={13}
+                color="#6254e8"
+                fontWeight={700}
               >
-                <Box display="flex" gap={1} alignItems="center" mb={2}>
-                  <BusinessOutlinedIcon color="primary" />
-                  <Typography fontWeight={700} fontSize={18}>
-                    Supplier Details
-                  </Typography>
-                </Box>
-
-                <Typography fontWeight={700}>
-                  {selectedOrder?.Wholesaler_ID?.Wholesaler_Name || "-"}
-                </Typography>
-
-                <Typography variant="body2" color="text.secondary" mt={1}>
-                  Company: {selectedOrder?.Wholesaler_ID?.Company_Name || "-"}
-                </Typography>
-
-                <Typography variant="body2" color="text.secondary" mt={1}>
-                  Contact Person:{" "}
-                  {selectedOrder?.Wholesaler_ID?.Contact_person || "-"}
-                </Typography>
-
-                <Typography variant="body2" color="text.secondary" mt={1}>
-                  Mobile Number:{" "}
-                  {selectedOrder?.Wholesaler_ID?.Mobile_number || "-"}
-                </Typography>
-
-                <Typography variant="body2" color="text.secondary" mt={1}>
-                  Email: {selectedOrder?.Wholesaler_ID?.Email || "-"}
-                </Typography>
-
-                <Typography variant="body2" color="text.secondary" mt={1}>
-                  Address: {selectedOrder?.Wholesaler_ID?.Address || "-"}
-                </Typography>
-              </Paper>
-            </Grid>
-          </Grid>
-
-          {/* Product Receiving Table */}
-          <Paper
-            elevation={0}
-            sx={{
-              p: 2,
-              mb: 3,
-              borderRadius: 3,
-              border: "1px solid #e5e5f2",
-            }}
-          >
-            <Box display="flex" alignItems="center" gap={1} mb={2}>
-              <Inventory2OutlinedIcon color="primary" />
-
-              <Typography fontWeight={700} fontSize={19}>
-                Product Receiving Details
+                Purchase / Receiving
               </Typography>
             </Box>
+          </Box>
+        </Box>
 
-            <TableContainer>
-              <Table>
-                <TableHead>
-                  <TableRow sx={{ bgcolor: "#eeecff" }}>
-                    {[
-                      "#",
-                      "Product",
-                      "Ordered Qty",
-                      "Received Qty",
-                      "Pending Qty",
-                      "Receive Now",
-                    ].map((heading) => (
-                      <TableCell
-                        key={heading}
+        {/* ================= PURCHASE ORDER STATUS ================= */}
+
+        <Paper
+          elevation={0}
+          sx={{
+            ...cardStyle,
+            mb: 3,
+          }}
+        >
+          <Box
+            display="flex"
+            alignItems="center"
+            gap={1.5}
+            mb={3}
+          >
+            <Box
+              sx={{
+                width: 40,
+                height: 40,
+                borderRadius: 2,
+                bgcolor: "#eeecff",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <DescriptionOutlinedIcon
+                sx={{ color: "#6254e8" }}
+              />
+            </Box>
+
+            <Box>
+              <Typography
+                fontWeight={750}
+                fontSize={17}
+                color="#202342"
+              >
+                Purchase Order Status
+              </Typography>
+
+              <Typography
+                fontSize={12}
+                color="#9295a7"
+              >
+                Select purchase order and manage its status
+              </Typography>
+            </Box>
+          </Box>
+
+          <Grid container spacing={2} alignItems="center">
+            <Grid item xs={12} sm={6} md={5} sx={{width:"250px"}}>
+              <FormControl fullWidth>
+                <InputLabel>Select Purchase Order</InputLabel>
+
+                <Select
+                  value={selectedPO}
+                  label="Select Purchase Order"
+                  onChange={(e) =>
+                    handleSelectPO(e.target.value)
+                  }
+                  sx={{
+                    borderRadius: 2,
+                    bgcolor: "#fafaff",
+                  }}
+                >
+                  {sellar.map((item) => (
+                    <MenuItem
+                      key={item._id}
+                      value={item._id}
+                    >
+                      {item.PO_Number} |{" "}
+                      {item.Wholesaler_ID?.Wholesaler_Name}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Grid>
+
+            <Grid item xs={12} sm={6} md={4} sx={{width:"250px"}}>
+              <FormControl fullWidth>
+                <InputLabel>Select Status</InputLabel>
+
+                <Select
+                  value={selectedStatus}
+                  label="Select Status"
+                  onChange={(e) =>
+                    setSelectedStatus(e.target.value)
+                  }
+                  disabled={
+                    !selectedOrder ||
+                    ["Received", "Cancelled"].includes(
+                      selectedOrder.Status
+                    )
+                  }
+                  sx={{
+                    borderRadius: 2,
+                    bgcolor: "#fafaff",
+                  }}
+                >
+                  <MenuItem value="Draft">
+                    Draft
+                  </MenuItem>
+
+                  <MenuItem value="Ordered">
+                    Ordered
+                  </MenuItem>
+
+                  <MenuItem value="Partially Received">
+                    Partially Received
+                  </MenuItem>
+
+                  <MenuItem value="Cancelled">
+                    Cancelled
+                  </MenuItem>
+                </Select>
+              </FormControl>
+            </Grid>
+
+            <Grid item xs={12} md={3}>
+              <Button
+                fullWidth
+                variant="contained"
+                disabled={
+                  !selectedPO ||
+                  selectedStatus === selectedOrder?.Status ||
+                  ["Received", "Cancelled"].includes(
+                    selectedOrder?.Status
+                  )
+                }
+                onClick={() =>
+                  handlselectedstatus(
+                    selectedPO,
+                    selectedStatus
+                  )
+                }
+                sx={{
+                  height: 56,
+                  borderRadius: 2,
+                  textTransform: "none",
+                  fontWeight: 700,
+                  bgcolor: "#6254e8",
+                  boxShadow:
+                    "0 4px 12px rgba(98,84,232,0.18)",
+                  "&:hover": {
+                    bgcolor: "#5142c5",
+                  },
+                  "&.Mui-disabled": {
+                    bgcolor: "#e7e7ed",
+                    color: "#999",
+                  },
+                }}
+              >
+                Update Status
+              </Button>
+            </Grid>
+          </Grid>
+        </Paper>
+
+        {/* ================= ORDER & SUPPLIER DETAILS ================= */}
+
+        <Grid
+          container
+          spacing={{ xs: 2, md: 3 }}
+          mb={3}
+          alignItems="stretch"
+        >
+          {/* PURCHASE ORDER INFORMATION */}
+
+          <Grid item xs={12} md={7}>
+            <Paper
+              elevation={0}
+              sx={cardStyle}
+            >
+              <Box
+                display="flex"
+                alignItems="center"
+                gap={1.5}
+                mb={3}
+              >
+                <Box
+                  sx={{
+                    width: 42,
+                    height: 42,
+                    borderRadius: 2,
+                    bgcolor: "#eeecff",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <DescriptionOutlinedIcon
+                    sx={{ color: "#6254e8" }}
+                  />
+                </Box>
+
+                <Box>
+                  <Typography
+                    fontWeight={750}
+                    fontSize={17}
+                    color="#202342"
+                  >
+                    Purchase Order Information
+                  </Typography>
+
+                  <Typography
+                    fontSize={12}
+                    color="#9295a7"
+                  >
+                    Order overview and delivery information
+                  </Typography>
+                </Box>
+              </Box>
+
+              <Grid
+                container
+                spacing={{ xs: 1.5, sm: 2 }}
+              >
+                {[
+                  {
+                    label: "PO Number",
+                    value: selectedOrder?.PO_Number,
+                  },
+                  {
+                    label: "Order Date",
+                    value: selectedOrder?.Order_Date
+                      ? new Date(
+                          selectedOrder.Order_Date
+                        ).toLocaleDateString("en-IN")
+                      : "-",
+                  },
+                  {
+                    label: "Expected Delivery",
+                    value: selectedOrder?.Expected_Delivery_Date
+                      ? new Date(
+                          selectedOrder.Expected_Delivery_Date
+                        ).toLocaleDateString("en-IN")
+                      : "-",
+                  },
+                ].map((item) => (
+                  <Grid
+                    item
+                    xs={12}
+                    sm={4}
+                    key={item.label}
+                  >
+                    <Box
+                      sx={{
+                        p: 2,
+                        bgcolor: "#f8f8fd",
+                        borderRadius: 2,
+                        minHeight: 85,
+                        height: "100%",
+                        boxSizing: "border-box",
+                      }}
+                    >
+                      <Typography
+                        fontSize={12}
+                        color="#9295a7"
+                        mb={1}
+                      >
+                        {item.label}
+                      </Typography>
+
+                      <Typography
+                        fontSize={14}
+                        fontWeight={700}
+                        color="#252744"
                         sx={{
-                          fontWeight: 700,
-                          whiteSpace: "nowrap",
+                          overflowWrap: "anywhere",
                         }}
                       >
-                        {heading}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                </TableHead>
+                        {item.value || "-"}
+                      </Typography>
+                    </Box>
+                  </Grid>
+                ))}
 
-                {selectedOrder &&
-                  ["Ordered", "Partially Received", "Received"].includes(
-                    selectedOrder.Status,
-                  ) && (
-                    <TableBody>
-                      {selectedOrder.Products?.map((item, index) => {
+                <Grid item xs={12}>
+                  <Box
+                    sx={{
+                      p: 2,
+                      bgcolor: "#f8f8fd",
+                      borderRadius: 2,
+                    }}
+                  >
+                    <Typography
+                      fontSize={12}
+                      color="#9295a7"
+                      mb={1}
+                    >
+                      Current PO Status
+                    </Typography>
+
+                    <Chip
+                      label={
+                        selectedOrder?.Status ||
+                        "Not Selected"
+                      }
+                      size="small"
+                      sx={{
+                        ...getStatusColor(
+                          selectedOrder?.Status
+                        ),
+                        fontWeight: 700,
+                        borderRadius: 1.5,
+                      }}
+                    />
+                  </Box>
+                </Grid>
+              </Grid>
+            </Paper>
+          </Grid>
+
+          {/* SUPPLIER DETAILS */}
+
+          <Grid item xs={12} md={5}>
+            <Paper
+              elevation={0}
+              sx={cardStyle}
+            >
+              <Box
+                display="flex"
+                alignItems="center"
+                gap={1.5}
+                mb={3}
+              >
+                <Box
+                  sx={{
+                    width: 42,
+                    height: 42,
+                    borderRadius: 2,
+                    bgcolor: "#e9f3ff",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <BusinessOutlinedIcon
+                    sx={{ color: "#2685e8" }}
+                  />
+                </Box>
+
+                <Box>
+                  <Typography
+                    fontWeight={750}
+                    fontSize={17}
+                    color="#202342"
+                  >
+                    Supplier Details
+                  </Typography>
+
+                  <Typography
+                    fontSize={12}
+                    color="#9295a7"
+                  >
+                    Supplier contact information
+                  </Typography>
+                </Box>
+              </Box>
+
+              <Typography
+                fontWeight={750}
+                fontSize={17}
+                color="#252744"
+                mb={2}
+                sx={{ overflowWrap: "anywhere" }}
+              >
+                {selectedOrder?.Wholesaler_ID?.Wholesaler_Name ||
+                  "-"}
+              </Typography>
+
+              {[
+                {
+                  label: "Company",
+                  value:
+                    selectedOrder?.Wholesaler_ID?.Company_Name,
+                },
+                {
+                  label: "Contact Person",
+                  value:
+                    selectedOrder?.Wholesaler_ID?.Contact_person,
+                },
+                {
+                  label: "Mobile Number",
+                  value:
+                    selectedOrder?.Wholesaler_ID?.Mobile_number,
+                },
+                {
+                  label: "Email",
+                  value:
+                    selectedOrder?.Wholesaler_ID?.Email,
+                },
+                {
+                  label: "Address",
+                  value:
+                    selectedOrder?.Wholesaler_ID?.Address,
+                },
+              ].map((item, index) => (
+                <React.Fragment key={item.label}>
+                  <Box
+                    display="flex"
+                    justifyContent="space-between"
+                    alignItems="flex-start"
+                    gap={2}
+                    py={1.3}
+                  >
+                    <Typography
+                      fontSize={13}
+                      color="#9295a7"
+                      sx={{
+                        flexShrink: 0,
+                      }}
+                    >
+                      {item.label}
+                    </Typography>
+
+                    <Typography
+                      fontSize={13}
+                      fontWeight={600}
+                      color="#30334d"
+                      textAlign="right"
+                      sx={{
+                        overflowWrap: "anywhere",
+                        minWidth: 0,
+                      }}
+                    >
+                      {item.value || "-"}
+                    </Typography>
+                  </Box>
+
+                  {index !== 4 && (
+                    <Divider
+                      sx={{ borderColor: "#f0f0f5" }}
+                    />
+                  )}
+                </React.Fragment>
+              ))}
+            </Paper>
+          </Grid>
+        </Grid>
+
+        {/* ================= PRODUCT RECEIVING TABLE ================= */}
+
+        <Paper
+          elevation={0}
+          sx={{
+            ...cardStyle,
+            mb: 3,
+            height: "auto",
+          }}
+        >
+          <Box
+            display="flex"
+            alignItems="center"
+            justifyContent="space-between"
+            flexWrap="wrap"
+            gap={2}
+            mb={3}
+          >
+            <Box
+              display="flex"
+              alignItems="center"
+              gap={1.5}
+            >
+              <Box
+                sx={{
+                  width: 42,
+                  height: 42,
+                  borderRadius: 2,
+                  bgcolor: "#e9f3ff",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Inventory2OutlinedIcon
+                  sx={{ color: "#2685e8" }}
+                />
+              </Box>
+
+              <Box>
+                <Typography
+                  fontWeight={750}
+                  fontSize={17}
+                  color="#202342"
+                >
+                  Product Receiving Details
+                </Typography>
+
+                <Typography
+                  fontSize={12}
+                  color="#9295a7"
+                >
+                  Enter received quantity for each product
+                </Typography>
+              </Box>
+            </Box>
+
+            {selectedOrder && (
+              <Chip
+                label={`${selectedOrder.Products?.length || 0} Products`}
+                size="small"
+                sx={{
+                  bgcolor: "#eeecff",
+                  color: "#6254e8",
+                  fontWeight: 700,
+                }}
+              />
+            )}
+          </Box>
+
+          <TableContainer
+            sx={{
+              width: "100%",
+              overflowX: "auto",
+              border: "1px solid #ededf4",
+              borderRadius: 2,
+              "&::-webkit-scrollbar": {
+                height: 6,
+              },
+              "&::-webkit-scrollbar-thumb": {
+                bgcolor: "#c9c5ed",
+                borderRadius: 5,
+              },
+            }}
+          >
+            <Table
+              sx={{
+                minWidth: {
+                  xs: 750,
+                  sm: 750,
+                },
+              }}
+            >
+              <TableHead>
+                <TableRow
+                  sx={{
+                    bgcolor: "#eeecff",
+                    "& th": {
+                      fontWeight: 750,
+                      color: "#444266",
+                      fontSize: 13,
+                      py: 2,
+                      whiteSpace: "nowrap",
+                      borderBottom: "1px solid #e5e2ff",
+                    },
+                  }}
+                >
+                  {[
+                    "#",
+                    "Product",
+                    "Ordered Qty",
+                    "Received Qty",
+                    "Pending Qty",
+                    "Receive Now",
+                  ].map((heading) => (
+                    <TableCell key={heading}>
+                      {heading}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              </TableHead>
+
+              {selectedOrder &&
+                [
+                  "Ordered",
+                  "Partially Received",
+                  "Received",
+                ].includes(selectedOrder.Status) && (
+                  <TableBody>
+                    {selectedOrder.Products?.map(
+                      (item, index) => {
                         const alreadyReceived = Number(
-                          item.Received_Quantity || 0,
+                          item.Received_Quantity || 0
                         );
 
-                        const pending = Number(item.Quantity) - alreadyReceived;
+                        const pending =
+                          Number(item.Quantity) -
+                          alreadyReceived;
 
                         return (
-                          <TableRow key={item._id}>
-                            <TableCell>{index + 1}</TableCell>
+                          <TableRow
+                            key={item._id}
+                            sx={{
+                              "& td": {
+                                py: 2,
+                                fontSize: 13,
+                                borderBottom:
+                                  "1px solid #f0f0f5",
+                              },
+                              "&:hover": {
+                                bgcolor: "#fafaff",
+                              },
+                            }}
+                          >
+                            <TableCell>
+                              <Typography
+                                fontWeight={600}
+                                color="#9295a7"
+                              >
+                                {index + 1}
+                              </Typography>
+                            </TableCell>
 
-                            <TableCell>{item.Product_Name}</TableCell>
+                            <TableCell>
+                              <Typography
+                                fontWeight={700}
+                                color="#30334d"
+                              >
+                                {item.Product_Name}
+                              </Typography>
+                            </TableCell>
 
-                            <TableCell>{item.Quantity}</TableCell>
+                            <TableCell>
+                              <Typography fontWeight={600}>
+                                {item.Quantity}
+                              </Typography>
+                            </TableCell>
 
-                            <TableCell>{alreadyReceived}</TableCell>
+                            <TableCell>
+                              <Typography
+                                fontWeight={700}
+                                color="#21834b"
+                              >
+                                {alreadyReceived}
+                              </Typography>
+                            </TableCell>
 
-                            <TableCell>{pending}</TableCell>
+                            <TableCell>
+                              <Chip
+                                size="small"
+                                label={pending}
+                                sx={{
+                                  bgcolor:
+                                    pending > 0
+                                      ? "#fff4df"
+                                      : "#e7f7ed",
+                                  color:
+                                    pending > 0
+                                      ? "#bd790c"
+                                      : "#21834b",
+                                  fontWeight: 700,
+                                  borderRadius: 1.5,
+                                }}
+                              />
+                            </TableCell>
 
                             <TableCell>
                               <TextField
                                 type="number"
                                 size="small"
-                                value={receiveQty[item._id] || ""}
+                                value={
+                                  receiveQty[item._id] || ""
+                                }
                                 placeholder="Receive Qty"
                                 onChange={(e) =>
                                   handleReceiveQty(
                                     item._id,
                                     e.target.value,
-                                    pending,
+                                    pending
                                   )
                                 }
                                 inputProps={{
@@ -687,136 +1298,304 @@ const handlselectedstatus = async (id, status) => {
                                 }}
                                 disabled={
                                   pending <= 0 ||
-                                  selectedOrder.Status === "Received"
+                                  selectedOrder.Status ===
+                                    "Received"
                                 }
+                                sx={{
+                                  width: {
+                                    xs: 120,
+                                    sm: 145,
+                                  },
+                                  "& .MuiOutlinedInput-root": {
+                                    borderRadius: 2,
+                                    bgcolor: "#fafaff",
+                                  },
+                                }}
                               />
                             </TableCell>
                           </TableRow>
                         );
-                      })}
-                    </TableBody>
-                  )}
-              </Table>
-            </TableContainer>
+                      }
+                    )}
+                  </TableBody>
+                )}
+            </Table>
+          </TableContainer>
 
-            {!selectedOrder && (
-              <Typography color="text.secondary" textAlign="center" p={3}>
-                Please select a Purchase Order
-              </Typography>
-            )}
-
-            {selectedOrder &&
-              !["Ordered", "Partially Received", "Received"].includes(
-                selectedOrder.Status,
-              ) && (
-                <Typography color="text.secondary" textAlign="center" p={3}>
-                  Current status is {selectedOrder.Status}. Please update status
-                  to Ordered first.
-                </Typography>
-              )}
-          </Paper>
-
-          {/* Receiving Summary */}
-          <Grid container spacing={2} mb={3}>
-            <Grid item xs={12} md={6}>
-              <Paper
-                elevation={0}
+          {!selectedOrder && (
+            <Box
+              textAlign="center"
+              py={5}
+            >
+              <Inventory2OutlinedIcon
                 sx={{
-                  p: 3,
-                  borderRadius: 3,
-                  border: "1px solid #e5e5f2",
-                  height: "100%",
+                  fontSize: 45,
+                  color: "#c8c8d8",
+                  mb: 1,
                 }}
+              />
+
+              <Typography
+                fontWeight={700}
+                color="#777b91"
               >
-                <Box display="flex" alignItems="center" gap={1} mb={2}>
-                  <HistoryIcon color="primary" />
+                No Purchase Order Selected
+              </Typography>
 
-                  <Typography fontWeight={700} fontSize={18}>
-                    Receiving Summary
-                  </Typography>
-                </Box>
+              <Typography
+                fontSize={13}
+                color="#a0a2b2"
+                mt={0.5}
+              >
+                Please select a Purchase Order to view receiving details.
+              </Typography>
+            </Box>
+          )}
 
-                <Box display="flex" justifyContent="space-between" mb={2}>
-                  <Typography color="text.secondary">
-                    Total Ordered Quantity
-                  </Typography>
+          {selectedOrder &&
+            ![
+              "Ordered",
+              "Partially Received",
+              "Received",
+            ].includes(selectedOrder.Status) && (
+              <Box
+                textAlign="center"
+                py={4}
+              >
+                <Typography
+                  fontWeight={600}
+                  color="#777b91"
+                >
+                  Current status: {selectedOrder.Status}
+                </Typography>
 
-                  <Typography fontWeight={600}>{totalOrdered}</Typography>
-                </Box>
+                <Typography
+                  fontSize={13}
+                  color="#a0a2b2"
+                  mt={1}
+                >
+                  Please update the status to Ordered before receiving stock.
+                </Typography>
+              </Box>
+            )}
+        </Paper>
 
-                <Box display="flex" justifyContent="space-between" mb={2}>
-                  <Typography color="text.secondary">
-                    Already Received
-                  </Typography>
+        {/* ================= RECEIVING SUMMARY ================= */}
 
-                  <Typography fontWeight={600}>{totalReceived}</Typography>
-                </Box>
-
-                <Box display="flex" justifyContent="space-between" mb={2}>
-                  <Typography color="text.secondary">
-                    Current Receive
-                  </Typography>
-
-                  <Typography fontWeight={700} color="success.main">
-                    {totalCurrentReceive}
-                  </Typography>
-                </Box>
-              </Paper>
-            </Grid>
-          </Grid>
-
-          {/* Footer Actions */}
+        <Paper
+          elevation={0}
+          sx={{
+            ...cardStyle,
+            mb: 3,
+            height: "auto",
+          }}
+        >
           <Box
             display="flex"
-            justifyContent="space-between"
             alignItems="center"
-            flexWrap="wrap"
-            gap={2}
+            gap={1.5}
+            mb={3}
           >
-            <Button
-              variant="outlined"
-              startIcon={<DescriptionOutlinedIcon />}
+            <Box
               sx={{
-                textTransform: "none",
+                width: 42,
+                height: 42,
                 borderRadius: 2,
-                px: 3,
-                py: 1.3,
-              }}
-
-              onClick={()=>{
-                navigate("/admin/viewpurchaseorder")
+                bgcolor: "#e9f3ff",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
               }}
             >
-              View Purchase Order
-            </Button>
+              <HistoryIcon
+                sx={{ color: "#2685e8" }}
+              />
+            </Box>
 
-            <Button
-              variant="contained"
-              startIcon={<CheckCircleOutlineIcon />}
-              disabled={
-                !selectedPO ||
-                totalCurrentReceive <= 0 ||
-                !["Ordered", "Partially Received"].includes(
-                  selectedOrder?.Status,
-                )
-              }
-              sx={{
-                textTransform: "none",
-                borderRadius: 2,
-                px: 4,
-                py: 1.3,
-                bgcolor: "#6254e8",
-                "&:hover": {
-                  bgcolor: "#5142c5",
-                },
-              }}
-              onClick={Handlrecivestock}
-            >
-              Confirm Receive Stock
-            </Button>
+            <Box>
+              <Typography
+                fontWeight={750}
+                fontSize={17}
+                color="#202342"
+              >
+                Receiving Summary
+              </Typography>
+
+              <Typography
+                fontSize={12}
+                color="#9295a7"
+              >
+                Overview of stock receiving quantities
+              </Typography>
+            </Box>
           </Box>
-        </Box>
-      </AdminDrawer>
-    </>
+
+          <Grid container spacing={2}>
+            {[
+              {
+                label: "Total Ordered Quantity",
+                value: totalOrdered,
+                color: "#6254e8",
+                bg: "#eeecff",
+              },
+              {
+                label: "Already Received",
+                value: totalReceived,
+                color: "#21834b",
+                bg: "#e7f7ed",
+              },
+              {
+                label: "Current Receive",
+                value: totalCurrentReceive,
+                color: "#2685e8",
+                bg: "#e9f3ff",
+              },
+              {
+                label: "Remaining Quantity",
+                value: remainingQuantity,
+                color: "#bd790c",
+                bg: "#fff4df",
+              },
+            ].map((item) => (
+              <Grid
+                item
+                xs={12}
+                sm={6}
+                md={3}
+                key={item.label}
+              >
+                <Box
+                  sx={{
+                    p: 2.5,
+                    height: "100%",
+                    boxSizing: "border-box",
+                    borderRadius: 2.5,
+                    bgcolor: item.bg,
+                    border: "1px solid",
+                    borderColor: `${item.color}25`,
+                  }}
+                >
+                  <Typography
+                    fontSize={12}
+                    fontWeight={600}
+                    color="#777b91"
+                    mb={1.5}
+                  >
+                    {item.label}
+                  </Typography>
+
+                  <Typography
+                    fontSize={{
+                      xs: 26,
+                      sm: 30,
+                    }}
+                    fontWeight={800}
+                    color={item.color}
+                  >
+                    {item.value}
+                  </Typography>
+
+                  <Typography
+                    fontSize={11}
+                    color="#85899e"
+                    mt={0.5}
+                  >
+                    Units
+                  </Typography>
+                </Box>
+              </Grid>
+            ))}
+          </Grid>
+        </Paper>
+
+        {/* ================= FOOTER ACTIONS ================= */}
+
+        <Paper
+          elevation={0}
+          sx={{
+            p: { xs: 1.5, sm: 2 },
+            borderRadius: 3,
+            border: "1px solid #e5e5f2",
+            display: "flex",
+            flexDirection: {
+              xs: "column-reverse",
+              sm: "row",
+            },
+            justifyContent: "space-between",
+            alignItems: {
+              xs: "stretch",
+              sm: "center",
+            },
+            gap: 2,
+            width: "100%",
+            boxSizing: "border-box",
+          }}
+        >
+          <Button
+            fullWidth
+            variant="outlined"
+            startIcon={<DescriptionOutlinedIcon />}
+            onClick={() =>
+              navigate("/admin/viewpurchaseorder")
+            }
+            sx={{
+              maxWidth: {
+                sm: 240,
+              },
+              textTransform: "none",
+              borderRadius: 2,
+              px: 3,
+              py: 1.4,
+              fontWeight: 700,
+              borderColor: "#d8d8e8",
+              color: "#555773",
+              "&:hover": {
+                borderColor: "#6254e8",
+                bgcolor: "#f8f7ff",
+              },
+            }}
+          >
+            View Purchase Order
+          </Button>
+
+          <Button
+            fullWidth
+            variant="contained"
+            startIcon={<CheckCircleOutlineIcon />}
+            disabled={
+              !selectedPO ||
+              totalCurrentReceive <= 0 ||
+              ![
+                "Ordered",
+                "Partially Received",
+              ].includes(selectedOrder?.Status)
+            }
+            onClick={Handlrecivestock}
+            sx={{
+              maxWidth: {
+                sm: 270,
+              },
+              textTransform: "none",
+              borderRadius: 2,
+              px: 3,
+              py: 1.4,
+              fontWeight: 700,
+              bgcolor: "#6254e8",
+              boxShadow:
+                "0 5px 15px rgba(98,84,232,0.2)",
+              "&:hover": {
+                bgcolor: "#5142c5",
+              },
+              "&.Mui-disabled": {
+                bgcolor: "#e7e7ed",
+                color: "#999",
+              },
+            }}
+          >
+            Confirm Receive Stock
+          </Button>
+        </Paper>
+      </Box>
+    </AdminDrawer>
   );
 }

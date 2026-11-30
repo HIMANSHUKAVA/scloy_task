@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
 import AdminDrawer from "../Admin/AdminDrawer";
 import axios from "axios";
+import { useNavigate } from "react-router-dom";
+import Swal from "sweetalert2";
 
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Paper from "@mui/material/Paper";
-import Grid from "@mui/material/Grid";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
 import Button from "@mui/material/Button";
@@ -20,17 +21,56 @@ import TableBody from "@mui/material/TableBody";
 import Select from "@mui/material/Select";
 import FormControl from "@mui/material/FormControl";
 import InputLabel from "@mui/material/InputLabel";
-
+import Chip from "@mui/material/Chip";
+import CircularProgress from "@mui/material/CircularProgress";
 import ShoppingCartCheckoutIcon from "@mui/icons-material/ShoppingCartCheckout";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
-import Swal from "sweetalert2";
-import { useNavigate } from "react-router-dom";
+import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
+import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
+import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
+
+const API = "http://localhost:5600";
+
+const sectionStyle = {
+  p: { xs: 2, sm: 3, md: 3.5 },
+  border: "1px solid #E8ECF3",
+  borderRadius: 3,
+  bgcolor: "#FFFFFF",
+  boxShadow: "0px 3px 15px rgba(15, 23, 42, 0.035)",
+  mb: 3,
+};
+
+const fieldStyle = {
+  "& .MuiOutlinedInput-root": {
+    borderRadius: 2,
+    bgcolor: "#FFFFFF",
+    "& fieldset": {
+      borderColor: "#E2E8F0",
+    },
+    "&:hover fieldset": {
+      borderColor: "#A5B4FC",
+    },
+    "&.Mui-focused fieldset": {
+      borderColor: "#4F46E5",
+    },
+  },
+  "& .MuiInputLabel-root.Mui-focused": {
+    color: "#4F46E5",
+  },
+};
 
 export default function Addpurchaseorder() {
+  const navigate = useNavigate();
+
+  const token = localStorage.getItem("token");
+
   const [sellar, setsellar] = useState([]);
   const [productdetail, setproductdetail] = useState([]);
+  const [loading, setLoading] = useState(false);
 
   const [purchase, setpurchase] = useState({
     PO_Number: "",
@@ -58,8 +98,6 @@ export default function Addpurchaseorder() {
     Status_History: [],
   });
 
-  const token = localStorage.getItem("token");
-
   // Calculate Subtotal and Grand Total
   const calculateTotals = (products, tax) => {
     const subtotal = products.reduce(
@@ -69,25 +107,20 @@ export default function Addpurchaseorder() {
 
     const taxAmount = (subtotal * Number(tax || 0)) / 100;
 
-    const grandTotal = subtotal + taxAmount;
-
     return {
       Subtotal: subtotal,
-      Grand_Total: grandTotal,
+      Grand_Total: subtotal + taxAmount,
     };
   };
 
-  // Fetch Product Details
+  // Fetch Products
   async function productdetails() {
     try {
-      const res = await axios.get(
-        "http://localhost:5600/view/product/admin/viewdeta",
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+      const res = await axios.get(`${API}/view/product/admin/viewdeta`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
         },
-      );
+      });
 
       setproductdetail(res.data.data || []);
     } catch (er) {
@@ -95,10 +128,10 @@ export default function Addpurchaseorder() {
     }
   }
 
-  // Fetch Supplier Details
+  // Fetch Suppliers
   async function sellardetails() {
     try {
-      const res = await axios.get("http://localhost:5600/sellar/viewsellar", {
+      const res = await axios.get(`${API}/sellar/viewsellar`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -115,12 +148,12 @@ export default function Addpurchaseorder() {
     sellardetails();
   }, [token]);
 
-  // Find Selected Supplier
+  // Selected Supplier
   const sellar_detail = sellar.find(
     (item) => item._id === purchase.Wholesaler_ID,
   );
 
-  // Supplier Selection
+  // Supplier Change
   const handleSupplier = (e) => {
     setpurchase((prev) => ({
       ...prev,
@@ -128,7 +161,7 @@ export default function Addpurchaseorder() {
     }));
   };
 
-  // Purchase Order Details Change
+  // General Purchase Details
   const handlePurchaseChange = (field, value) => {
     setpurchase((prev) => ({
       ...prev,
@@ -143,8 +176,7 @@ export default function Addpurchaseorder() {
     setpurchase((prev) => {
       const updatedProducts = [...prev.Products];
 
-      // NOTE: product.price ko apne actual Product Model ke
-      // purchase price field ke naam se replace karna.
+      // Replace product.price if your actual field name is different.
       const purchasePrice = Number(product?.price || 0);
 
       const quantity = Number(updatedProducts[index].Quantity || 0);
@@ -165,7 +197,7 @@ export default function Addpurchaseorder() {
     });
   };
 
-  // Quantity and Purchase Price Change
+  // Quantity and Price Change
   const handleProductField = (index, field, value) => {
     setpurchase((prev) => {
       const updatedProducts = [...prev.Products];
@@ -189,7 +221,7 @@ export default function Addpurchaseorder() {
     });
   };
 
-  // Add New Product Row
+  // Add Product
   const addProduct = () => {
     setpurchase((prev) => ({
       ...prev,
@@ -207,7 +239,7 @@ export default function Addpurchaseorder() {
     }));
   };
 
-  // Delete Product Row
+  // Delete Product
   const deleteProduct = (index) => {
     setpurchase((prev) => {
       const updatedProducts = prev.Products.filter((_, i) => i !== index);
@@ -229,49 +261,110 @@ export default function Addpurchaseorder() {
     }));
   };
 
-  // Tax Amount
+  // Currency Format
+  const formatPrice = (value) => {
+    return Number(value || 0).toLocaleString("en-IN", {
+      maximumFractionDigits: 2,
+    });
+  };
+
   const taxAmount = (Number(purchase.Subtotal) * Number(purchase.Tax)) / 100;
 
-  console.log("Purchase Data:", purchase);
-  const navigate = useNavigate();
+  // Cancel
+  const handleCancel = () => {
+    navigate(-1);
+  };
 
-  const handlordercreate = () => {
-    axios
-      .post(`http://localhost:5600/purchase/addpurchaseorder`, purchase, {
-        headers: {
-          Authorization: `Bearer ${token}`,
+  // Create Purchase Order
+  const handlordercreate = async () => {
+    if (!purchase.PO_Number.trim()) {
+      Swal.fire("Required", "Please enter Purchase Order Number.", "warning");
+      return;
+    }
+
+    if (!purchase.Wholesaler_ID) {
+      Swal.fire("Required", "Please select a supplier.", "warning");
+      return;
+    }
+
+    if (!purchase.Order_Date || !purchase.Expected_Delivery_Date) {
+      Swal.fire(
+        "Required",
+        "Please select both order and delivery dates.",
+        "warning",
+      );
+      return;
+    }
+
+    if (purchase.Expected_Delivery_Date < purchase.Order_Date) {
+      Swal.fire(
+        "Invalid Date",
+        "Expected Delivery Date cannot be earlier than Order Date.",
+        "warning",
+      );
+      return;
+    }
+
+    if (
+      purchase.Products.length === 0 ||
+      purchase.Products.some(
+        (item) =>
+          !item.Product_ID ||
+          Number(item.Quantity) < 1 ||
+          Number(item.Purchase_Price) < 0,
+      )
+    ) {
+      Swal.fire(
+        "Invalid Products",
+        "Please select a product and enter valid quantity and price for every row.",
+        "warning",
+      );
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const res = await axios.post(
+        `${API}/purchase/addpurchaseorder`,
+        purchase,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         },
-      })
-      .then((res) => {
-        Swal.fire({
-          title: "Success!",
-          text: res.data.message || "Purchase Order Created Successfully",
-          icon: "success",
-          confirmButtonText: "OK",
-        });
+      );
 
-        navigate("/admin/home");
-      })
-      .catch((er) => {
-        Swal.fire({
-          title: "Error!",
-          text: er.response?.data?.message || "Something went wrong",
-          icon: "error",
-          confirmButtonText: "OK",
-        });
+      await Swal.fire({
+        title: "Success!",
+        text: res.data.message || "Purchase Order Created Successfully",
+        icon: "success",
+        confirmButtonColor: "#4F46E5",
       });
+
+      navigate("/admin/home");
+    } catch (er) {
+      Swal.fire({
+        title: "Error!",
+        text: er.response?.data?.message || "Something went wrong",
+        icon: "error",
+        confirmButtonColor: "#4F46E5",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <AdminDrawer>
       <Box
         sx={{
-          p: { xs: 2, md: 3 },
-          bgcolor: "#F8FAFC",
           minHeight: "100vh",
+          bgcolor: "#F6F8FC",
+          p: { xs: 2, sm: 2.5, md: 3 },
         }}
       >
-        {/* Header */}
+        {/* HEADER */}
         <Stack
           direction={{ xs: "column", sm: "row" }}
           justifyContent="space-between"
@@ -280,219 +373,245 @@ export default function Addpurchaseorder() {
           mb={3}
         >
           <Box>
-            <Stack direction="row" alignItems="center" spacing={1}>
-              <ShoppingCartCheckoutIcon
-                sx={{ color: "#4F46E5", fontSize: 30 }}
-              />
+            <Stack direction="row" alignItems="center" spacing={1.5}>
+              <Box
+                sx={{
+                  width: 46,
+                  height: 46,
+                  borderRadius: 2.5,
+                  bgcolor: "#EEF2FF",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <ShoppingCartCheckoutIcon
+                  sx={{ color: "#4F46E5", fontSize: 26 }}
+                />
+              </Box>
 
-              <Typography variant="h5" fontWeight={700} color="#1E293B">
-                Create Purchase Order
-              </Typography>
+              <Box>
+                <Typography
+                  variant="h5"
+                  fontWeight={750}
+                  color="#172033"
+                  letterSpacing="-0.5px"
+                >
+                  Create Purchase Order
+                </Typography>
+
+                <Typography variant="body2" color="#7B8497" mt={0.3}>
+                  Create and manage your purchase orders
+                </Typography>
+              </Box>
             </Stack>
-
-            <Typography variant="body2" color="text.secondary" mt={0.5}>
-              Create and manage your purchase orders
-            </Typography>
           </Box>
 
           <Button
             variant="outlined"
+            startIcon={<ArrowBackIcon />}
+            onClick={handleCancel}
             sx={{
               borderRadius: 2,
+              px: 2.5,
+              py: 1.1,
               textTransform: "none",
-              px: 3,
-              fontWeight: 600,
-              borderColor: "#CBD5E1",
+              fontWeight: 650,
+              borderColor: "#D9DFEA",
               color: "#475569",
+              bgcolor: "#FFFFFF",
+              "&:hover": {
+                bgcolor: "#F8FAFC",
+                borderColor: "#94A3B8",
+              },
             }}
           >
             Cancel
           </Button>
         </Stack>
 
-        {/* Supplier Details */}
-        <Paper
-          elevation={0}
-          sx={{
-            p: { xs: 2, md: 3 },
-            border: "1px solid #E2E8F0",
-            borderRadius: 3,
-            mb: 3,
-          }}
-        >
-          <Stack direction="row" alignItems="center" spacing={1} mb={2.5}>
-            <Inventory2OutlinedIcon sx={{ color: "#4F46E5" }} />
+        {/* SUPPLIER DETAILS */}
+        <Paper elevation={0} sx={sectionStyle}>
+          <Stack direction="row" alignItems="center" spacing={1.5} mb={2}>
+            <StorefrontOutlinedIcon sx={{ color: "#4F46E5", fontSize: 23 }} />
 
-            <Typography fontWeight={700} fontSize={17}>
-              Supplier Details
-            </Typography>
+            <Box>
+              <Typography fontWeight={700} fontSize={17} color="#1E293B">
+                Supplier Details
+              </Typography>
+              <Typography variant="caption" color="#94A3B8">
+                Select supplier to automatically fetch contact details
+              </Typography>
+            </Box>
           </Stack>
 
-          <Divider sx={{ mb: 3 }} />
+          <Divider sx={{ mb: 3, borderColor: "#EEF0F5" }} />
 
-          <Grid container spacing={2.5}>
-            <Grid item xs={12} md={6}>
-              <FormControl fullWidth>
-                <InputLabel id="supplier-label">Select the Supplier</InputLabel>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "1fr",
+                sm: "repeat(2, 1fr)",
+                lg: "repeat(3, 1fr)",
+              },
+              gap: 2.5,
+            }}
+          >
+            <FormControl fullWidth sx={fieldStyle}>
+              <InputLabel id="supplier-label">Select Supplier</InputLabel>
 
-                <Select
-                  labelId="supplier-label"
-                  label="Select the Supplier"
-                  value={purchase.Wholesaler_ID}
-                  onChange={handleSupplier}
-                >
-                  {sellar.map((item) => (
-                    <MenuItem key={item._id} value={item._id}>
-                      {item.Wholesaler_Name}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Grid>
-
-            <Grid item xs={12} md={6}>
-              <TextField
-                fullWidth
-                label="Company Name"
-                value={sellar_detail?.Company_Name || ""}
-                disabled
-              />
-            </Grid>
-
-            <Grid item xs={12} md={6}>
-              <TextField
-                fullWidth
-                label="Contact Person"
-                value={sellar_detail?.Contact_person || ""}
-                disabled
-              />
-            </Grid>
-
-            <Grid item xs={12} md={6}>
-              <TextField
-                fullWidth
-                label="Mobile Number"
-                value={sellar_detail?.Mobile_number || ""}
-                disabled
-              />
-            </Grid>
-
-            <Grid item xs={12} md={6}>
-              <TextField
-                fullWidth
-                label="Email"
-                value={sellar_detail?.Email || ""}
-                disabled
-              />
-            </Grid>
-
-            <Grid item xs={12}>
-              <TextField
-                fullWidth
-                label="Address"
-                value={sellar_detail?.Address || ""}
-                disabled
-                multiline
-                rows={2}
-              />
-            </Grid>
-          </Grid>
-        </Paper>
-
-        {/* Order Details */}
-        <Paper
-          elevation={0}
-          sx={{
-            p: { xs: 2, md: 3 },
-            border: "1px solid #E2E8F0",
-            borderRadius: 3,
-            mb: 3,
-          }}
-        >
-          <Typography fontWeight={700} fontSize={17} mb={2.5}>
-            Order Details
-          </Typography>
-
-          <Divider sx={{ mb: 3 }} />
-
-          <Grid container spacing={2.5}>
-            <Grid item xs={12} md={4}>
-              <TextField
-                fullWidth
-                label="Purchase Order Number"
-                placeholder="PO-0001"
-                value={purchase.PO_Number}
-                onChange={(e) =>
-                  handlePurchaseChange("PO_Number", e.target.value)
-                }
-              />
-            </Grid>
-
-            <Grid item xs={12} md={4}>
-              <TextField
-                fullWidth
-                type="date"
-                label="Order Date"
-                InputLabelProps={{ shrink: true }}
-                value={purchase.Order_Date}
-                onChange={(e) =>
-                  handlePurchaseChange("Order_Date", e.target.value)
-                }
-              />
-            </Grid>
-
-            <Grid item xs={12} md={4}>
-              <TextField
-                fullWidth
-                type="date"
-                label="Expected Delivery Date"
-                InputLabelProps={{ shrink: true }}
-                value={purchase.Expected_Delivery_Date}
-                onChange={(e) =>
-                  handlePurchaseChange("Expected_Delivery_Date", e.target.value)
-                }
-              />
-            </Grid>
-
-            <Grid item xs={12} md={6}>
-              {/* <TextField
-                fullWidth
-                select
-                label="Order Status"
-                value={purchase.Status}
-                onChange={(e) => handlePurchaseChange("Status", e.target.value)}
+              <Select
+                labelId="supplier-label"
+                label="Select Supplier"
+                value={purchase.Wholesaler_ID}
+                onChange={handleSupplier}
               >
-                <MenuItem value="Draft">Draft</MenuItem>
-                <MenuItem value="Ordered">Ordered</MenuItem>
-                <MenuItem value="Partially Received">
-                  Partially Received
-                </MenuItem>
-                <MenuItem value="Received">Received</MenuItem>
-                <MenuItem value="Cancelled">Cancelled</MenuItem>
-              </TextField> */}
+                {sellar.map((item) => (
+                  <MenuItem key={item._id} value={item._id}>
+                    {item.Wholesaler_Name}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
 
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="Order Status"
-                  value="Draft"
-                  disabled
-                />
-              </Grid>
-            </Grid>
-          </Grid>
+            <TextField
+              fullWidth
+              label="Company Name"
+              value={sellar_detail?.Company_Name || ""}
+              disabled
+              sx={fieldStyle}
+            />
+
+            <TextField
+              fullWidth
+              label="Contact Person"
+              value={sellar_detail?.Contact_person || ""}
+              disabled
+              sx={fieldStyle}
+            />
+
+            <TextField
+              fullWidth
+              label="Mobile Number"
+              value={sellar_detail?.Mobile_number || ""}
+              disabled
+              sx={fieldStyle}
+            />
+
+            <TextField
+              fullWidth
+              label="Email Address"
+              value={sellar_detail?.Email || ""}
+              disabled
+              sx={fieldStyle}
+            />
+
+            <TextField
+              fullWidth
+              label="Address"
+              value={sellar_detail?.Address || ""}
+              disabled
+              sx={fieldStyle}
+            />
+          </Box>
         </Paper>
 
-        {/* Product Items */}
-        <Paper
-          elevation={0}
-          sx={{
-            p: { xs: 2, md: 3 },
-            border: "1px solid #E2E8F0",
-            borderRadius: 3,
-            mb: 3,
-          }}
-        >
+        {/* ORDER DETAILS */}
+        <Paper elevation={0} sx={sectionStyle}>
+          <Stack direction="row" alignItems="center" spacing={1.5} mb={2}>
+            <ReceiptLongOutlinedIcon sx={{ color: "#4F46E5", fontSize: 23 }} />
+
+            <Box>
+              <Typography fontWeight={700} fontSize={17} color="#1E293B">
+                Order Details
+              </Typography>
+              <Typography variant="caption" color="#94A3B8">
+                Enter purchase order information and delivery schedule
+              </Typography>
+            </Box>
+          </Stack>
+
+          <Divider sx={{ mb: 3, borderColor: "#EEF0F5" }} />
+
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "1fr",
+                sm: "repeat(2, 1fr)",
+                lg: "repeat(4, 1fr)",
+              },
+              gap: 2.5,
+            }}
+          >
+            <TextField
+              fullWidth
+              label="Purchase Order Number"
+              placeholder="PO-2026-001"
+              value={purchase.PO_Number}
+              onChange={(e) =>
+                handlePurchaseChange("PO_Number", e.target.value)
+              }
+              sx={fieldStyle}
+            />
+            <TextField
+              fullWidth
+              type="date"
+              label="Order Date"
+              slotProps={{
+                inputLabel: {
+                  shrink: true,
+                },
+              }}
+              value={purchase.Order_Date}
+              onChange={(e) =>
+                handlePurchaseChange("Order_Date", e.target.value)
+              }
+              sx={fieldStyle}
+            />
+
+            <TextField
+              fullWidth
+              type="date"
+              label="Expected Delivery Date"
+              slotProps={{
+                inputLabel: {
+                  shrink: true,
+                },
+              }}
+              value={purchase.Expected_Delivery_Date}
+              onChange={(e) =>
+                handlePurchaseChange("Expected_Delivery_Date", e.target.value)
+              }
+              sx={fieldStyle}
+            />
+
+            <Box>
+              <TextField
+                fullWidth
+                label="Order Status"
+                value="Draft"
+                disabled
+                sx={fieldStyle}
+              />
+              <Chip
+                label="Draft Order"
+                size="small"
+                sx={{
+                  mt: 1,
+                  bgcolor: "#FFF7E6",
+                  color: "#B7791F",
+                  fontWeight: 650,
+                  borderRadius: 1.5,
+                }}
+              />
+            </Box>
+          </Box>
+        </Paper>
+
+        {/* PRODUCT ITEMS */}
+        <Paper elevation={0} sx={sectionStyle}>
           <Stack
             direction={{ xs: "column", sm: "row" }}
             justifyContent="space-between"
@@ -500,15 +619,19 @@ export default function Addpurchaseorder() {
             spacing={2}
             mb={2.5}
           >
-            <Box>
-              <Typography fontWeight={700} fontSize={17}>
-                Product Items
-              </Typography>
+            <Stack direction="row" alignItems="center" spacing={1.5}>
+              <Inventory2OutlinedIcon sx={{ color: "#4F46E5", fontSize: 23 }} />
 
-              <Typography variant="body2" color="text.secondary">
-                Add products to this purchase order
-              </Typography>
-            </Box>
+              <Box>
+                <Typography fontWeight={700} fontSize={17} color="#1E293B">
+                  Product Items
+                </Typography>
+
+                <Typography variant="caption" color="#94A3B8">
+                  Add products and enter purchase quantities and prices
+                </Typography>
+              </Box>
+            </Stack>
 
             <Button
               variant="outlined"
@@ -517,48 +640,80 @@ export default function Addpurchaseorder() {
               sx={{
                 borderRadius: 2,
                 textTransform: "none",
-                fontWeight: 600,
+                fontWeight: 700,
+                px: 2.5,
+                py: 1,
                 color: "#4F46E5",
-                borderColor: "#4F46E5",
+                borderColor: "#C7D2FE",
+                "&:hover": {
+                  bgcolor: "#EEF2FF",
+                  borderColor: "#818CF8",
+                },
               }}
             >
               Add Product
             </Button>
           </Stack>
 
-          <Divider sx={{ mb: 2 }} />
+          <Divider sx={{ mb: 2.5, borderColor: "#EEF0F5" }} />
 
-          <Box sx={{ overflowX: "auto" }}>
+          <Box
+            sx={{
+              overflowX: "auto",
+              border: "1px solid #EEF0F5",
+              borderRadius: 2,
+            }}
+          >
             <Table sx={{ minWidth: 750 }}>
               <TableHead>
-                <TableRow sx={{ bgcolor: "#F8FAFC" }}>
-                  <TableCell sx={{ fontWeight: 700 }}>Product</TableCell>
+                <TableRow
+                  sx={{
+                    bgcolor: "#F8FAFC",
+                    "& th": {
+                      color: "#475569",
+                      fontWeight: 700,
+                      fontSize: 13,
+                      py: 2,
+                      whiteSpace: "nowrap",
+                      borderBottom: "1px solid #E8ECF3",
+                    },
+                  }}
+                >
+                  <TableCell sx={{ width: "38%" }}>Product</TableCell>
 
-                  <TableCell sx={{ fontWeight: 700 }}>Quantity</TableCell>
+                  <TableCell sx={{ width: "16%" }}>Quantity</TableCell>
 
-                  <TableCell sx={{ fontWeight: 700 }}>Unit Price (₹)</TableCell>
+                  <TableCell sx={{ width: "18%" }}>Unit Price (₹)</TableCell>
 
-                  <TableCell sx={{ fontWeight: 700 }}>Total (₹)</TableCell>
+                  <TableCell sx={{ width: "18%" }}>Total (₹)</TableCell>
 
-                  <TableCell align="center" sx={{ fontWeight: 700 }}>
-                    Action
-                  </TableCell>
+                  <TableCell align="center">Action</TableCell>
                 </TableRow>
               </TableHead>
 
               <TableBody>
                 {purchase.Products.map((item, index) => (
-                  <TableRow key={index}>
-                    {/* Product Select */}
-                    <TableCell sx={{ minWidth: 200 }}>
-                      <FormControl fullWidth>
+                  <TableRow
+                    key={index}
+                    sx={{
+                      "& td": {
+                        py: 2,
+                        borderBottom: "1px solid #F1F3F7",
+                      },
+                      "&:hover": {
+                        bgcolor: "#FAFBFF",
+                      },
+                    }}
+                  >
+                    <TableCell sx={{ minWidth: 220 }}>
+                      <FormControl fullWidth sx={fieldStyle}>
                         <InputLabel id={`product-label-${index}`}>
-                          Select the Product
+                          Select Product
                         </InputLabel>
 
                         <Select
                           labelId={`product-label-${index}`}
-                          label="Select the Product"
+                          label="Select Product"
                           value={item.Product_ID}
                           onChange={(e) =>
                             handleProductChange(index, e.target.value)
@@ -573,12 +728,11 @@ export default function Addpurchaseorder() {
                       </FormControl>
                     </TableCell>
 
-                    {/* Quantity */}
                     <TableCell>
                       <TextField
                         size="small"
                         type="number"
-                        sx={{ width: 110 }}
+                        sx={{ width: 105, ...fieldStyle }}
                         inputProps={{ min: 1 }}
                         value={item.Quantity}
                         onChange={(e) =>
@@ -587,12 +741,11 @@ export default function Addpurchaseorder() {
                       />
                     </TableCell>
 
-                    {/* Purchase Price */}
                     <TableCell>
                       <TextField
                         size="small"
                         type="number"
-                        sx={{ width: 130 }}
+                        sx={{ width: 125, ...fieldStyle }}
                         inputProps={{ min: 0 }}
                         value={item.Purchase_Price}
                         onChange={(e) =>
@@ -605,20 +758,29 @@ export default function Addpurchaseorder() {
                       />
                     </TableCell>
 
-                    {/* Total */}
                     <TableCell>
-                      <Typography fontWeight={600}>
-                        ₹ {Number(item.Total).toLocaleString("en-IN")}
+                      <Typography
+                        fontWeight={700}
+                        color="#1E293B"
+                        whiteSpace="nowrap"
+                      >
+                        ₹ {formatPrice(item.Total)}
                       </Typography>
                     </TableCell>
 
-                    {/* Delete */}
                     <TableCell align="center">
                       <IconButton
                         color="error"
                         onClick={() => deleteProduct(index)}
+                        sx={{
+                          bgcolor: "#FEF2F2",
+                          borderRadius: 2,
+                          "&:hover": {
+                            bgcolor: "#FEE2E2",
+                          },
+                        }}
                       >
-                        <DeleteOutlineIcon />
+                        <DeleteOutlineIcon fontSize="small" />
                       </IconButton>
                     </TableCell>
                   </TableRow>
@@ -626,109 +788,199 @@ export default function Addpurchaseorder() {
               </TableBody>
             </Table>
           </Box>
+
+          <Typography
+            variant="caption"
+            color="#94A3B8"
+            mt={1.5}
+            display="block"
+          >
+            Total product rows: {purchase.Products.length}
+          </Typography>
         </Paper>
 
-        {/* Order Summary */}
+        {/* ORDER SUMMARY */}
         <Paper
           elevation={0}
           sx={{
-            p: { xs: 2, md: 3 },
-            border: "1px solid #E2E8F0",
-            borderRadius: 3,
+            ...sectionStyle,
             mb: 3,
+            background: "linear-gradient(135deg, #FFFFFF 0%, #F9FAFF 100%)",
           }}
         >
-          <Typography fontWeight={700} fontSize={17} mb={2.5}>
-            Order Summary
-          </Typography>
+          <Stack direction="row" alignItems="center" spacing={1.5} mb={2}>
+            <ReceiptLongOutlinedIcon sx={{ color: "#4F46E5", fontSize: 23 }} />
 
-          <Grid container spacing={3}>
-            <Grid item xs={12} md={7}>
+            <Box>
+              <Typography fontWeight={700} fontSize={17} color="#1E293B">
+                Order Summary
+              </Typography>
+              <Typography variant="caption" color="#94A3B8">
+                Review tax and final purchase amount
+              </Typography>
+            </Box>
+          </Stack>
+
+          <Divider sx={{ mb: 3, borderColor: "#EEF0F5" }} />
+
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "1fr",
+                md: "1fr 1.2fr",
+              },
+              gap: 4,
+              alignItems: "start",
+            }}
+          >
+            <Box>
               <TextField
                 fullWidth
                 type="number"
                 label="Tax / GST (%)"
                 value={purchase.Tax}
+                inputProps={{ min: 0 }}
                 onChange={(e) => handleTaxChange(e.target.value)}
+                sx={fieldStyle}
               />
-            </Grid>
 
-            <Grid item xs={12} md={5}>
+              <Typography
+                variant="caption"
+                color="#94A3B8"
+                mt={1}
+                display="block"
+              >
+                Enter applicable GST percentage
+              </Typography>
+            </Box>
+
+            <Box
+              sx={{
+                bgcolor: "#FFFFFF",
+                border: "1px solid #E8ECF3",
+                borderRadius: 2.5,
+                p: 2.5,
+              }}
+            >
               <Stack spacing={2}>
                 <Stack direction="row" justifyContent="space-between">
-                  <Typography color="text.secondary">Subtotal</Typography>
+                  <Typography color="#64748B">Subtotal</Typography>
 
-                  <Typography fontWeight={600}>
-                    ₹ {purchase.Subtotal.toLocaleString("en-IN")}
+                  <Typography fontWeight={650} color="#1E293B">
+                    ₹ {formatPrice(purchase.Subtotal)}
                   </Typography>
                 </Stack>
 
                 <Stack direction="row" justifyContent="space-between">
-                  <Typography color="text.secondary">
+                  <Typography color="#64748B">
                     Tax / GST ({purchase.Tax}%)
                   </Typography>
 
-                  <Typography fontWeight={600}>
-                    ₹ {taxAmount.toLocaleString("en-IN")}
+                  <Typography fontWeight={650} color="#1E293B">
+                    ₹ {formatPrice(taxAmount)}
                   </Typography>
                 </Stack>
 
                 <Divider />
 
-                <Stack direction="row" justifyContent="space-between">
-                  <Typography fontWeight={700} fontSize={17}>
-                    Grand Total
-                  </Typography>
+                <Stack
+                  direction="row"
+                  justifyContent="space-between"
+                  alignItems="center"
+                >
+                  <Box>
+                    <Typography fontWeight={750} fontSize={16} color="#1E293B">
+                      Grand Total
+                    </Typography>
 
-                  <Typography fontWeight={700} fontSize={20} color="#4F46E5">
-                    ₹ {purchase.Grand_Total.toLocaleString("en-IN")}
+                    <Typography variant="caption" color="#94A3B8">
+                      Total payable amount
+                    </Typography>
+                  </Box>
+
+                  <Typography
+                    fontWeight={800}
+                    fontSize={{ xs: 20, sm: 24 }}
+                    color="#4F46E5"
+                  >
+                    ₹ {formatPrice(purchase.Grand_Total)}
                   </Typography>
                 </Stack>
               </Stack>
-            </Grid>
-          </Grid>
+            </Box>
+          </Box>
         </Paper>
 
-        {/* Footer Buttons */}
-        <Stack
-          direction="row"
-          justifyContent="flex-end"
-          spacing={2}
-          flexWrap="wrap"
-          useFlexGap
+        {/* FOOTER ACTIONS */}
+        <Paper
+          elevation={0}
+          sx={{
+            p: 2.5,
+            border: "1px solid #E8ECF3",
+            borderRadius: 3,
+            bgcolor: "#FFFFFF",
+            boxShadow: "0px 3px 15px rgba(15, 23, 42, 0.035)",
+          }}
         >
-          <Button
-            variant="outlined"
-            sx={{
-              borderRadius: 2,
-              px: 3,
-              py: 1.2,
-              textTransform: "none",
-              fontWeight: 600,
-            }}
+          <Stack
+            direction={{ xs: "column-reverse", sm: "row" }}
+            justifyContent="space-between"
+            alignItems={{ xs: "stretch", sm: "center" }}
+            spacing={2}
           >
-            Cancel
-          </Button>
+            <Typography variant="caption" color="#94A3B8">
+              Please review all details before creating the order.
+            </Typography>
 
-          <Button
-            variant="contained"
-            startIcon={<ShoppingCartCheckoutIcon />}
-            sx={{
-              borderRadius: 2,
-              px: 3,
-              py: 1.2,
-              textTransform: "none",
-              fontWeight: 600,
-              bgcolor: "#4F46E5",
-              "&:hover": {
-                bgcolor: "#4338CA",
-              },
-            }}
-            onClick={handlordercreate}
-          >
-            Create Purchase Order
-          </Button>
-        </Stack>
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+              <Button
+                variant="outlined"
+                startIcon={<ArrowBackIcon />}
+                onClick={handleCancel}
+                sx={{
+                  borderRadius: 2,
+                  px: 3,
+                  py: 1.2,
+                  textTransform: "none",
+                  fontWeight: 700,
+                  color: "#475569",
+                  borderColor: "#CBD5E1",
+                }}
+              >
+                Cancel
+              </Button>
+
+              <Button
+                variant="contained"
+                startIcon={
+                  loading ? (
+                    <CircularProgress size={18} color="inherit" />
+                  ) : (
+                    <ShoppingCartCheckoutIcon />
+                  )
+                }
+                disabled={loading}
+                onClick={handlordercreate}
+                sx={{
+                  borderRadius: 2,
+                  px: 3,
+                  py: 1.2,
+                  textTransform: "none",
+                  fontWeight: 700,
+                  bgcolor: "#4F46E5",
+                  boxShadow: "0 4px 10px rgba(79, 70, 229, 0.2)",
+                  "&:hover": {
+                    bgcolor: "#4338CA",
+                    boxShadow: "0 5px 14px rgba(79, 70, 229, 0.3)",
+                  },
+                }}
+              >
+                {loading ? "Creating..." : "Create Purchase Order"}
+              </Button>
+            </Stack>
+          </Stack>
+        </Paper>
       </Box>
     </AdminDrawer>
   );

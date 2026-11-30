@@ -35,6 +35,7 @@ import RefreshIcon from "@mui/icons-material/Refresh";
 import SearchIcon from "@mui/icons-material/Search";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import { useNavigate } from "react-router-dom";
+import Swal from "sweetalert2";
 
 const statusColors = {
   Draft: "default",
@@ -135,7 +136,7 @@ export default function Viewpurchase() {
     );
   };
 
-  const navigate = useNavigate()
+  const navigate = useNavigate();
 
   const handleView = (order) => {
     setSelectedOrder(order);
@@ -188,16 +189,57 @@ export default function Viewpurchase() {
       color: "#20a464",
       bg: "#eaf7ef",
     },
-    {
-      title: "Cancelled",
-      count: cancelledOrders,
-      subtitle: "Cancelled orders",
-      icon: <CancelOutlinedIcon />,
-      color: "#e53935",
-      bg: "#fff0f0",
-    },
   ];
 
+  const handleCancel = async (id) => {
+    const result = await Swal.fire({
+      title: "Cancel Purchase Order?",
+      text: "Are you sure you want to cancel this purchase order?",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Yes, Cancel",
+      cancelButtonText: "Go Back",
+      confirmButtonColor: "#dc2626",
+      cancelButtonColor: "#64748b",
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+      const res = await axios.put(
+        `http://localhost:5600/purchase/cancelpurchaseorder/${id}`,
+        {
+          Status: "Cancelled",
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        },
+      );
+
+      await Swal.fire({
+        title: "Cancelled!",
+        text: res.data.message || "Purchase Order cancelled successfully.",
+        icon: "success",
+        confirmButtonColor: "#6554e8",
+      });
+
+      setOpenDialog(false);
+      setSelectedOrder(null);
+
+      ViewPurchaseOrder();
+    } catch (error) {
+      Swal.fire({
+        title: "Cancellation Failed!",
+        text:
+          error.response?.data?.message ||
+          "Unable to cancel this purchase order.",
+        icon: "error",
+        confirmButtonColor: "#6554e8",
+      });
+    }
+  };
   return (
     <AdminDrawer>
       <Box
@@ -404,7 +446,6 @@ export default function Viewpurchase() {
                   Partially Received
                 </MenuItem>
                 <MenuItem value="Received">Received</MenuItem>
-                <MenuItem value="Cancelled">Cancelled</MenuItem>
               </TextField>
             </Box>
           </Box>
@@ -562,17 +603,34 @@ export default function Viewpurchase() {
                                 borderRadius: 2,
                                 whiteSpace: "nowrap",
                               }}
-
-                              onClick={()=>{
-                                navigate(`/admin/editpurchaseorder/${item._id}`)
+                              onClick={() => {
+                                navigate(
+                                  `/admin/editpurchaseorder/${item._id}`,
+                                );
                               }}
-
-                            
                             >
                               Edit
                             </Button>
                           ) : (
                             ""
+                          )}
+
+                          {item.Status === "Ordered" && (
+                            <Button
+                              variant="outlined"
+                              color="error"
+                              size="small"
+                              startIcon={<CancelOutlinedIcon />}
+                              onClick={() => handleCancel(item._id)}
+                              sx={{
+                                textTransform: "none",
+                                borderRadius: 2,
+                                whiteSpace: "nowrap",
+                                ml: 1,
+                              }}
+                            >
+                              Cancel
+                            </Button>
                           )}
                         </TableCell>
                       </TableRow>

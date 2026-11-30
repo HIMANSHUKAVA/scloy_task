@@ -13,12 +13,22 @@ export async function CreatePOController(req, res) {
   try {
     const result = await Createpurchaseorder(req.body);
 
-    res.status(201).json({
+    return res.status(201).json({
       message: "Purchase Order Created Successfully",
       data: result,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    // Duplicate key error from MongoDB
+    if (error.code === 11000 || error.statusCode === 409) {
+      return res.status(409).json({
+        message:
+          "Purchase Order Number already exists. Please use a different PO Number.",
+      });
+    }
+
+    return res.status(500).json({
+      message: error.message || "Internal Server Error",
+    });
   }
 }
 

@@ -3,14 +3,16 @@ import order_model from "../Model/OrdersModel.js";
 import product_model from "../Model/ProductModel.js";
 import loginmodel from "../Model/LoginModel.js";
 import { io } from "../app.js";
-
+import { createpayment } from "./paymentapi.js";
+import payment_model from "../Model/payment.js";
 import { generetnotification } from "../Model_API/notificationapi.js";
 import {
   SendCancellationEmail,
   SendOrderEmail,
   SendOrderStatusEmail,
-  SendLowStockEmail
+  SendLowStockEmail,
 } from "../Mail/MailAPI.js";
+import { GenretInvoice } from "./Invoice.js";
 
 async function SendNotification(type, message, title) {
   try {
@@ -21,18 +23,18 @@ async function SendNotification(type, message, title) {
 }
 
 export async function createorder(data, userId) {
-  const { id, quantity } = data;
+  const { id, quantity, taxAmount = 0 } = data;
 
   const session = await mongoose.startSession();
 
-  const user = await loginmodel.findById(userId);
-
-  if (!user) {
-    throw new Error("user not found");
-  }
-
   try {
     session.startTransaction();
+
+    const user = await loginmodel.findById(userId).session(session);
+
+    if (!user) {
+      throw new Error("User not found");
+    }
 
     if (!Number.isInteger(quantity) || quantity < 1) {
       throw new Error("Invalid quantity");
@@ -40,36 +42,22 @@ export async function createorder(data, userId) {
 
     const product = await product_model.findById(id).session(session);
 
-    // console.log("PRODUCT ID:", product._id);
-    // console.log("PRODUCT NAME:", product.productName);
-    // console.log("CURRENT STOCK:", product.stock);
-    // console.log("ORDER QUANTITY:", quantity);
-
     if (!product) {
       throw new Error("Product not found");
     }
 
-    const total_price = product.price * quantity;
-
-    const updatedProduct = await product_model.findOneAndUpdate(
-      {
-        _id: id,
-        stock: { $gte: quantity },
-      },
-      {
-        $inc: { stock: -quantity },
-      },
-      {
-        new: true,
-        session,
-      },
-    );
-
-    if (!updatedProduct) {
+    if (product.stock < quantity) {
       throw new Error("Stock is not available");
     }
 
+    const total_price = product.price * quantity;
+
     const orderNumber = `ORD-${Date.now()}`;
+
+    // Frontend se calculated tax amount receive ho raha hai
+    const calculatedTax = Number(taxAmount) || 0;
+
+    const grandTotal = total_price + calculatedTax;
 
     const orderData = {
       orderNumber,
@@ -87,8 +75,8 @@ export async function createorder(data, userId) {
       ],
 
       subtotal: total_price,
-      taxAmount: 0,
-      grandTotal: total_price,
+      taxAmount: calculatedTax,
+      grandTotal,
 
       orderStatus: "Pending",
 
@@ -96,64 +84,38 @@ export async function createorder(data, userId) {
         {
           status: "Pending",
           updatedBy: userId,
-          note: "Order successfully placed",
+          note: "Order created, waiting for payment",
         },
       ],
     };
 
-    // console.log("Order Data:", orderData);
-
     const [result] = await order_model.create([orderData], { session });
 
+    // Decrease product stock
+    product.stock -= quantity;
+    await product.save({ session });
+
+    const payment = {
+      Order_ID: result._id,
+      User_ID: result.userId,
+      Order_Number: result.orderNumber,
+      Amount: result.grandTotal,
+      Subtotal: result.subtotal,
+      Tax: 18,
+      Tax_Amount: result.taxAmount,
+      Grand_Total: result.grandTotal,
+      Payment_Method: "UPI",
+      Payment_Status: "Pending",
+    };
+
+    const paymentResult = await payment_model.create([payment], { session });
     await session.commitTransaction();
+  
 
-    try {
-      await SendOrderEmail(user.email, result, user);
-      console.log("email sended");
-    } catch (error) {
-      console.log("Order Email Error:", error.message);
-    }
-
-    // New Order Notification
-    await SendNotification(
-      "order",
-      `New order ${result.orderNumber} has been received`,
-      "New Order",
-    );
-    // Stock Out Notification + Email
-    if (updatedProduct.stock === 0 && product.stock > 0) {
-      await SendNotification(
-        "stockout",
-        `${product.productName} is out of stock`,
-        "Stock Out",
-      );
-
-      try {
-        await SendLowStockEmail(updatedProduct);
-        console.log("Stock Out Email sent to admin");
-      } catch (error) {
-        console.log("Stock Out Email Error:", error.message);
-      }
-    }
-
-    // Low Stock Notification + Email
-    else if (updatedProduct.stock <= 5 && product.stock > 5) {
-      await SendNotification(
-        "lowstock",
-        `${product.productName} has only ${updatedProduct.stock} items left`,
-        "Low Stock",
-      );
-
-      try {
-        await SendLowStockEmail(updatedProduct);
-        console.log("Low Stock Email sent to admin");
-      } catch (error) {
-        console.log("Low Stock Email Error:", error.message);
-      }
-    }
-    return result;
-
-    return result;
+    return {
+      order: result,
+      payment: paymentResult,
+    };
   } catch (error) {
     if (session.inTransaction()) {
       await session.abortTransaction();
@@ -166,21 +128,46 @@ export async function createorder(data, userId) {
 }
 
 export async function getmyorders(userid) {
-  const result = await order_model.findOne({userId : userid}).sort({ createdAt: -1 });
+  const orders = await order_model
+    .find({ userId: userid })
+    .sort({ createdAt: -1 });
+
+  const payments = await payment_model.find({
+    User_ID: userid,
+  });
+
+  const result = orders.map((order) => {
+    const payment = payments.find(
+      (p) => p.Order_ID.toString() === order._id.toString(),
+    );
+
+    return {
+      ...order.toObject(),
+      payment: payment || null,
+    };
+  });
 
   return result;
 }
-
 export async function GstSingleOrder(orderid, userid) {
   const result = await order_model.findOne({
     _id: orderid,
     userId: userid,
   });
 
+  const paymentdetails = await payment_model.findOne({
+    Order_ID: orderid,
+  });
+
   if (!result) {
     throw new Error("Order not found");
+  } else if (!paymentdetails) {
+    throw new Error("payment no found");
   }
-  return result;
+  return {
+    order: result,
+    payment: paymentdetails,
+  };
 }
 
 export async function updateorderstatus(orderid, status, adminId) {
@@ -234,7 +221,19 @@ export async function updateorderstatus(orderid, status, adminId) {
 }
 
 export async function GetAllOderByadmin() {
-  const result = await order_model.find().sort({ createdAt: -1 });
+  const paidPayments = await payment_model
+    .find({
+      Payment_Status: "Paid",
+    })
+    .select("Order_ID");
+
+  const orderIds = paidPayments.map((item) => item.Order_ID);
+
+  const result = await order_model
+    .find({
+      _id: { $in: orderIds },
+    })
+    .sort({ createdAt: -1 });
 
   return result;
 }

@@ -11,16 +11,17 @@ import { useNavigate } from "react-router-dom";
 export default function PriceSummary({
   price = 0,
   quantity = 1,
-  tax = 0,
+  tax,
   productId,
 }) {
   const subtotal = price * quantity;
-  const taxAmount = (subtotal * tax) / 100;
-  const grandTotal = subtotal + taxAmount;
+  const taxAmount = Number(((subtotal * tax) / 100).toFixed(2));
+  const grandTotal = Number((subtotal + taxAmount).toFixed(2));
 
   const deta = {
     id: productId,
     quantity: quantity,
+    taxAmount: taxAmount,
   };
 
   const [buttondisabled, setbuttondisabled] = useState(false);
@@ -47,7 +48,12 @@ export default function PriceSummary({
         text: res.data.message || "Your order has been placed successfully.",
         confirmButtonColor: "#2e7d32",
       });
-      navigate("/user/myorder");
+      console.log(res.data.deta._id);
+
+      console.log("Order ID:", res.data.deta._id);
+      console.log("Payment ID:", res.data.paymentId);
+
+      navigate(`/user/payment/${res.data.deta._id}`);
     } catch (er) {
       Swal.fire({
         icon: "error",

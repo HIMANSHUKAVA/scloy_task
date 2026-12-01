@@ -33,6 +33,7 @@ import PhoneIcon from "@mui/icons-material/Phone";
 import Swal from "sweetalert2";
 import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
 import ShoppingCartCheckoutIcon from "@mui/icons-material/ShoppingCartCheckout";
+import PaymentIcon from '@mui/icons-material/Payment';
 const drawerWidth = 260;
 const collapsedWidth = 82;
 
@@ -95,6 +96,11 @@ export default function AdminDrawer({ children }) {
       text : "View Purchase Order",
       icon : <ShoppingCartCheckoutIcon/>,
       to: "/admin/viewpurchaseorder"
+    },
+    {
+      text : "payment",
+      icon : <PaymentIcon/>,
+      to : "/admin/viewpayment"
     }
   ];
 

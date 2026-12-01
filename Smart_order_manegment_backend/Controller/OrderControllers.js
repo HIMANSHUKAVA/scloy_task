@@ -10,24 +10,25 @@ import {
 } from "../Model_API/Orders.js";
 import { io } from "../app.js";
 import order_model from "../Model/OrdersModel.js";
-import {generetnotification} from "../Model_API/notificationapi.js"
+import { generetnotification } from "../Model_API/notificationapi.js";
 
 export async function create_order_user(req, resp) {
   // console.log("CREATE ORDER CONTROLLER HIT");
   // console.log("BODY:", req.body);
   // console.log("USER:", req.user);
 
-  const { id, quantity } = req.body;
+  const { id, quantity, taxAmount } = req.body;
   const userid = req.user.user_id;
 
   try {
-    const result = await createorder({ id, quantity }, userid);
+    const result = await createorder({ id, quantity, taxAmount }, userid);
 
     console.log("ORDER RESULT:", result);
 
-    return resp.status(201).json({
-      message: "Order created successfully",
-      deta: result,
+    resp.status(201).json({
+      message: "Order Created Successfully",
+      deta: result.order,
+      payment : result.payment
     });
   } catch (error) {
     console.log("ORDER ERROR:", error);
@@ -38,7 +39,6 @@ export async function create_order_user(req, resp) {
   }
 }
 export async function fetchorders(req, resp) {
-
   const userid = req.user.user_id;
   try {
     const result = await getmyorders(userid);
@@ -64,7 +64,8 @@ export async function findsingleorder(req, resp) {
 
     return resp.status(200).json({
       message: "Order fetched successfully",
-      deta: result,
+      deta: result.order,
+      payment : result.payment
     });
   } catch (error) {
     return resp.status(500).json({
@@ -193,21 +194,13 @@ export async function orderchart(req, resp) {
 
           pendingOrders: {
             $sum: {
-              $cond: [
-                { $eq: ["$orderStatus", "Pending"] },
-                1,
-                0,
-              ],
+              $cond: [{ $eq: ["$orderStatus", "Pending"] }, 1, 0],
             },
           },
 
           deliveredOrders: {
             $sum: {
-              $cond: [
-                { $eq: ["$orderStatus", "Delivered"] },
-                1,
-                0,
-              ],
+              $cond: [{ $eq: ["$orderStatus", "Delivered"] }, 1, 0],
             },
           },
         },
@@ -224,7 +217,6 @@ export async function orderchart(req, resp) {
       success: true,
       data: orderstatus,
     });
-
   } catch (error) {
     return resp.status(500).json({
       success: false,

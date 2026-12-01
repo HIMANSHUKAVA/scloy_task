@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import Drawers1 from "../Component/Drawers1";
 import axios from "axios";
@@ -68,15 +69,19 @@ export default function Myorder() {
 
   const navigate = useNavigate();
 
+  // FETCH ALL ORDERS
   const getOrders = async () => {
     setLoading(true);
 
     try {
-      const res = await axios.get(`${API_BASE_URL}/order/user/orderview`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
+      const res = await axios.get(
+        `${API_BASE_URL}/order/user/orderview`,
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        }
+      );
 
       console.log("Order Data:", res.data.deta);
 
@@ -85,10 +90,18 @@ export default function Myorder() {
           ? res.data.deta
           : res.data.deta
             ? [res.data.deta]
-            : [],
+            : []
       );
     } catch (error) {
       console.log("Order Fetch Error:", error);
+
+      Swal.fire({
+        icon: "error",
+        title: "Unable to Load Orders",
+        text:
+          error.response?.data?.message ||
+          "Please try again later.",
+      });
     } finally {
       setLoading(false);
     }
@@ -98,56 +111,117 @@ export default function Myorder() {
     getOrders();
   }, []);
 
-  // ORDER COUNTS
+  // PAYMENT STATUS
+  const getPaymentStatus = (item) => {
+    return item.payment?.Payment_Status || "Pending";
+  };
 
+  const getPaymentStyle = (status) => {
+    switch (status?.toLowerCase()) {
+      case "paid":
+        return {
+          label: "Paid",
+          color: "success",
+          bgcolor: "#ecfdf5",
+          textColor: "#059669",
+          border: "#a7f3d0",
+        };
+
+      case "failed":
+        return {
+          label: "Failed",
+          color: "error",
+          bgcolor: "#fff1f2",
+          textColor: "#dc2626",
+          border: "#fecaca",
+        };
+
+      default:
+        return {
+          label: "Payment Pending",
+          color: "warning",
+          bgcolor: "#fffbeb",
+          textColor: "#d97706",
+          border: "#fde68a",
+        };
+    }
+  };
+
+  // PAY NOW / RETRY PAYMENT
+  const handlePayNow = (item) => {
+    if (!item.payment?._id) {
+      Swal.fire({
+        icon: "error",
+        title: "Payment Not Found",
+        text: "Payment details are not available for this order.",
+      });
+      return;
+    }
+
+    // Payment page receives ORDER ID.
+    // Payment ID is fetched through single-order API.
+    navigate(`/user/payment/${item._id}`);
+  };
+
+  // ORDER COUNTS
   const totalOrders = order.length;
 
-  const DownloadInvoice = async (orderId) => {
-    console.log(orderId);
+  const pendingOrders = order.filter((item) => {
+    const paymentStatus = getPaymentStatus(item).toLowerCase();
 
+    return (
+      paymentStatus === "paid" &&
+      [
+        "pending",
+        "confirmed",
+        "processing",
+        "shipped",
+        "out for delivery",
+      ].includes(item.orderStatus?.toLowerCase())
+    );
+  }).length;
+
+  const deliveredOrders = order.filter(
+    (item) => item.orderStatus?.toLowerCase() === "delivered"
+  ).length;
+
+  const cancelledOrders = order.filter(
+    (item) => item.orderStatus?.toLowerCase() === "cancelled"
+  ).length;
+
+  // DOWNLOAD INVOICE
+  const DownloadInvoice = async (orderId) => {
     try {
       const response = await axios.get(
-        `http://localhost:5600/pdf/user/${orderId}`,
+        `${API_BASE_URL}/pdf/user/${orderId}`,
         {
           headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
           },
           responseType: "blob",
-        },
+        }
       );
 
       const url = window.URL.createObjectURL(response.data);
-
       const link = document.createElement("a");
+
       link.href = url;
       link.download = `Invoice-${orderId}.pdf`;
       link.click();
 
       window.URL.revokeObjectURL(url);
     } catch (error) {
-      console.log(error);
+      Swal.fire({
+        icon: "error",
+        title: "Invoice Failed",
+        text:
+          error.response?.data?.message ||
+          "Unable to generate invoice.",
+      });
     }
   };
-  const pendingOrders = order.filter((item) =>
-    [
-      "pending",
-      "confirmed",
-      "processing",
-      "shipped",
-      "out for delivery",
-    ].includes(item.orderStatus?.toLowerCase()),
-  ).length;
-
-  const deliveredOrders = order.filter(
-    (item) => item.orderStatus?.toLowerCase() === "delivered",
-  ).length;
-
-  const cancelledOrders = order.filter(
-    (item) => item.orderStatus?.toLowerCase() === "cancelled",
-  ).length;
 
   // STATUS INDEX
-
   const getStatusIndex = (status) => {
     const value = status?.toLowerCase();
 
@@ -162,12 +236,12 @@ export default function Myorder() {
 
   const getStepHistory = (item, step) => {
     return item.statusHistory?.find(
-      (history) => history.status?.toLowerCase() === step.toLowerCase(),
+      (history) =>
+        history.status?.toLowerCase() === step.toLowerCase()
     );
   };
 
-  // STATUS COLORS
-
+  // ORDER STATUS COLORS
   const getStatusStyle = (status) => {
     const value = status?.toLowerCase();
 
@@ -195,7 +269,6 @@ export default function Myorder() {
   };
 
   // CANCEL ORDER
-
   const handlcancelrequest = async (id) => {
     const result = await Swal.fire({
       title: "Cancel Order?",
@@ -229,13 +302,14 @@ export default function Myorder() {
           headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
           },
-        },
+        }
       );
 
       await Swal.fire({
         title: "Request Submitted!",
         text:
-          res.data.message || "Cancellation request submitted successfully.",
+          res.data.message ||
+          "Cancellation request submitted successfully.",
         icon: "success",
         confirmButtonColor: "#4f46e5",
       });
@@ -244,7 +318,9 @@ export default function Myorder() {
     } catch (error) {
       Swal.fire({
         title: "Request Failed",
-        text: error.response?.data?.message || "Something went wrong!",
+        text:
+          error.response?.data?.message ||
+          "Something went wrong!",
         icon: "error",
         confirmButtonColor: "#4f46e5",
       });
@@ -252,7 +328,6 @@ export default function Myorder() {
   };
 
   // TRACKING TIMELINE
-
   const TrackingTimeline = ({ item, compact = false }) => {
     const activeStep = getStatusIndex(item.orderStatus);
 
@@ -275,7 +350,8 @@ export default function Myorder() {
           </Stack>
 
           <Typography fontSize={13} color="#991b1b">
-            {item.cancellation?.reason || "This order has been cancelled."}
+            {item.cancellation?.reason ||
+              "This order has been cancelled."}
           </Typography>
         </Box>
       );
@@ -284,7 +360,9 @@ export default function Myorder() {
     return (
       <Box sx={{ mt: 1 }}>
         {trackingSteps.map((step, index) => {
-          const completed = activeStep !== -1 && index <= activeStep;
+          const completed =
+            activeStep !== -1 && index <= activeStep;
+
           const current = index === activeStep;
           const history = getStepHistory(item, step);
 
@@ -308,7 +386,9 @@ export default function Myorder() {
                   justifyContent: "center",
                   alignItems: "center",
                   bgcolor: completed ? "#4f46e5" : "#fff",
-                  border: completed ? "none" : "2px solid #cbd5e1",
+                  border: completed
+                    ? "none"
+                    : "2px solid #cbd5e1",
                   color: "#fff",
                   zIndex: 1,
                   boxShadow: current
@@ -316,7 +396,9 @@ export default function Myorder() {
                     : "none",
                 }}
               >
-                {completed && <CheckCircleIcon sx={{ fontSize: 19 }} />}
+                {completed && (
+                  <CheckCircleIcon sx={{ fontSize: 19 }} />
+                )}
               </Box>
 
               {index !== trackingSteps.length - 1 && (
@@ -328,7 +410,9 @@ export default function Myorder() {
                     height: compact ? 27 : 39,
                     width: 2,
                     bgcolor:
-                      completed && index < activeStep ? "#4f46e5" : "#e2e8f0",
+                      completed && index < activeStep
+                        ? "#4f46e5"
+                        : "#e2e8f0",
                   }}
                 />
               )}
@@ -376,7 +460,6 @@ export default function Myorder() {
   };
 
   // SUMMARY CARD
-
   const SummaryCard = ({ title, count, icon, color, bg }) => (
     <Paper
       elevation={0}
@@ -392,7 +475,11 @@ export default function Myorder() {
         },
       }}
     >
-      <Stack direction="row" justifyContent="space-between" alignItems="center">
+      <Stack
+        direction="row"
+        justifyContent="space-between"
+        alignItems="center"
+      >
         <Box>
           <Typography color="#94a3b8" fontSize={12} fontWeight={700}>
             {title}
@@ -433,7 +520,6 @@ export default function Myorder() {
         }}
       >
         {/* HEADER */}
-
         <Stack
           direction={{ xs: "column", sm: "row" }}
           justifyContent="space-between"
@@ -487,7 +573,6 @@ export default function Myorder() {
         </Stack>
 
         {/* HERO BANNER */}
-
         <Paper
           elevation={0}
           sx={{
@@ -559,7 +644,6 @@ export default function Myorder() {
         </Paper>
 
         {/* SUMMARY CARDS */}
-
         <Grid container spacing={2.5} mb={4}>
           <Grid size={{ xs: 6, sm: 6, md: 3 }}>
             <SummaryCard
@@ -603,27 +687,17 @@ export default function Myorder() {
         </Grid>
 
         {/* SECTION TITLE */}
+        <Box mb={3} mt={5}>
+          <Typography variant="h5" fontWeight={800} color="#172554">
+            Recent Orders
+          </Typography>
 
-        <Stack
-          direction="row"
-          justifyContent="space-between"
-          alignItems="center"
-          mb={2.5}
-          mt={8}
-        >
-          <Box sx={{ mt: 4 }}>
-            <Typography variant="h5" fontWeight={800} color="#172554">
-              Recent Orders
-            </Typography>
-
-            <Typography color="#94a3b8" fontSize={13} mt={0.5}>
-              View your order details and delivery status.
-            </Typography>
-          </Box>
-        </Stack>
+          <Typography color="#94a3b8" fontSize={13} mt={0.5}>
+            View your order details, payment status and delivery progress.
+          </Typography>
+        </Box>
 
         {/* LOADING */}
-
         {loading && order.length === 0 && (
           <Paper
             elevation={0}
@@ -643,7 +717,6 @@ export default function Myorder() {
         )}
 
         {/* EMPTY STATE */}
-
         {!loading && order.length === 0 && (
           <Paper
             elevation={0}
@@ -696,14 +769,23 @@ export default function Myorder() {
         )}
 
         {/* ORDER CARDS */}
-
         <Stack spacing={3}>
           {order.map((item) => {
             const status = item.orderStatus || "Pending";
             const statusStyle = getStatusStyle(status);
+
+            const paymentStatus = getPaymentStatus(item);
+            const paymentStyle = getPaymentStyle(paymentStatus);
+
+            const isPaid = paymentStatus.toLowerCase() === "paid";
+            const isPaymentFailed =
+              paymentStatus.toLowerCase() === "failed";
+
             const isCancelled = status.toLowerCase() === "cancelled";
             const isDelivered = status.toLowerCase() === "delivered";
-            const cancellationRequested = item.cancellation?.requested;
+
+            const cancellationRequested =
+              item.cancellation?.requested;
 
             return (
               <Paper
@@ -722,7 +804,6 @@ export default function Myorder() {
                 }}
               >
                 {/* ORDER HEADER */}
-
                 <Box
                   sx={{
                     p: { xs: 2, md: 2.5 },
@@ -764,7 +845,11 @@ export default function Myorder() {
                     />
 
                     <Box>
-                      <Stack direction="row" spacing={0.8} alignItems="center">
+                      <Stack
+                        direction="row"
+                        spacing={0.8}
+                        alignItems="center"
+                      >
                         <CalendarMonthIcon
                           sx={{ fontSize: 17, color: "#94a3b8" }}
                         />
@@ -787,7 +872,7 @@ export default function Myorder() {
                                 day: "numeric",
                                 month: "short",
                                 year: "numeric",
-                              },
+                              }
                             )
                           : "Date unavailable"}
                       </Typography>
@@ -820,26 +905,52 @@ export default function Myorder() {
                       </Typography>
                     </Box>
 
-                    <Chip
-                      icon={isCancelled ? <CloseIcon /> : <CheckCircleIcon />}
-                      label={status}
-                      sx={{
-                        height: 35,
-                        px: 0.5,
-                        fontWeight: 800,
-                        bgcolor: statusStyle.bgcolor,
-                        color: statusStyle.color,
-                        border: `1px solid ${statusStyle.border}`,
-                        "& .MuiChip-icon": {
+                    <Stack
+                      direction="row"
+                      spacing={1}
+                      flexWrap="wrap"
+                      useFlexGap
+                    >
+                      <Chip
+                        icon={
+                          isCancelled ? (
+                            <CloseIcon />
+                          ) : (
+                            <CheckCircleIcon />
+                          )
+                        }
+                        label={status}
+                        sx={{
+                          height: 35,
+                          px: 0.5,
+                          fontWeight: 800,
+                          bgcolor: statusStyle.bgcolor,
                           color: statusStyle.color,
-                        },
-                      }}
-                    />
+                          border: `1px solid ${statusStyle.border}`,
+                          "& .MuiChip-icon": {
+                            color: statusStyle.color,
+                          },
+                        }}
+                      />
+
+                      <Chip
+                        label={paymentStyle.label}
+                        color={paymentStyle.color}
+                        variant="outlined"
+                        sx={{
+                          height: 35,
+                          px: 0.5,
+                          fontWeight: 800,
+                          borderRadius: 2,
+                          bgcolor: paymentStyle.bgcolor,
+                          borderColor: paymentStyle.border,
+                        }}
+                      />
+                    </Stack>
                   </Stack>
                 </Box>
 
                 {/* ORDER BODY */}
-
                 <Box
                   sx={{
                     display: "grid",
@@ -852,7 +963,6 @@ export default function Myorder() {
                   }}
                 >
                   {/* PRODUCT DETAILS */}
-
                   <Box>
                     <Typography
                       fontWeight={800}
@@ -910,7 +1020,10 @@ export default function Myorder() {
                                   />
                                 ) : (
                                   <ShoppingBagOutlinedIcon
-                                    sx={{ fontSize: 42, color: "#94a3b8" }}
+                                    sx={{
+                                      fontSize: 42,
+                                      color: "#94a3b8",
+                                    }}
                                   />
                                 )}
                               </Box>
@@ -940,7 +1053,7 @@ export default function Myorder() {
                                 >
                                   ₹
                                   {Number(
-                                    p.total ?? p.price * quantity ?? 0,
+                                    p.total ?? p.price * quantity ?? 0
                                   ).toLocaleString("en-IN")}
                                 </Typography>
                               </Box>
@@ -959,7 +1072,6 @@ export default function Myorder() {
                     )}
 
                     {/* CANCELLATION REQUEST INFO */}
-
                     {cancellationRequested && !isCancelled && (
                       <Paper
                         elevation={0}
@@ -985,16 +1097,45 @@ export default function Myorder() {
                       </Paper>
                     )}
 
-                    {/* ACTIONS */}
-
+                    {/* ACTION BUTTONS */}
                     <Stack
                       direction={{ xs: "column", sm: "row" }}
                       spacing={1.5}
                       sx={{ mt: 2.5 }}
+                      flexWrap="wrap"
+                      useFlexGap
                     >
+                      {/* PAY NOW / RETRY PAYMENT */}
+                      {!isPaid && !isCancelled && (
+                        <Button
+                          variant="contained"
+                          startIcon={<ShoppingCartOutlinedIcon />}
+                          onClick={() => handlePayNow(item)}
+                          sx={{
+                            borderRadius: 2,
+                            px: 2.5,
+                            py: 1.2,
+                            bgcolor: isPaymentFailed
+                              ? "#dc2626"
+                              : "#059669",
+                            textTransform: "none",
+                            fontWeight: 700,
+                            "&:hover": {
+                              bgcolor: isPaymentFailed
+                                ? "#b91c1c"
+                                : "#047857",
+                            },
+                          }}
+                        >
+                          {isPaymentFailed ? "Retry Payment" : "Pay Now"}
+                        </Button>
+                      )}
+
+                      {/* TRACK ORDER */}
                       <Button
                         variant="contained"
                         startIcon={<LocationOnIcon />}
+                        disabled={!isPaid || isCancelled}
                         onClick={() => setSelectedOrder(item)}
                         sx={{
                           borderRadius: 2,
@@ -1004,12 +1145,17 @@ export default function Myorder() {
                           textTransform: "none",
                           fontWeight: 700,
                           "&:hover": { bgcolor: "#4338ca" },
+                          "&.Mui-disabled": {
+                            bgcolor: "#e2e8f0",
+                            color: "#94a3b8",
+                          },
                         }}
                       >
                         Track Order
                       </Button>
 
-                      {item.orderStatus === "Delivered" ? (
+                      {/* INVOICE */}
+                      {item.orderStatus === "Delivered" && isPaid && (
                         <Button
                           variant="contained"
                           startIcon={<InsertDriveFileIcon />}
@@ -1028,13 +1174,18 @@ export default function Myorder() {
                         >
                           Generate Invoice
                         </Button>
-                      ) : null}
+                      )}
+
+                      {/* CANCEL ORDER - ONLY PAID ORDERS */}
                       <Button
                         variant="outlined"
                         color="error"
                         startIcon={<CancelOutlinedIcon />}
                         disabled={
-                          isCancelled || isDelivered || cancellationRequested
+                          !isPaid ||
+                          isCancelled ||
+                          isDelivered ||
+                          cancellationRequested
                         }
                         onClick={() => handlcancelrequest(item._id)}
                         sx={{
@@ -1057,7 +1208,6 @@ export default function Myorder() {
                   </Box>
 
                   {/* TRACKING PANEL */}
-
                   <Box
                     sx={{
                       bgcolor: "#f8faff",
@@ -1100,7 +1250,74 @@ export default function Myorder() {
 
                     <Divider sx={{ mb: 2.5 }} />
 
-                    <TrackingTimeline item={item} compact />
+                    {isPaid ? (
+                      <TrackingTimeline item={item} compact />
+                    ) : (
+                      <Paper
+                        elevation={0}
+                        sx={{
+                          p: 2.5,
+                          borderRadius: 2.5,
+                          bgcolor: isPaymentFailed
+                            ? "#fff1f2"
+                            : "#fffbeb",
+                          border: `1px solid ${
+                            isPaymentFailed ? "#fecaca" : "#fde68a"
+                          }`,
+                        }}
+                      >
+                        <Stack
+                          direction="row"
+                          spacing={1}
+                          alignItems="center"
+                        >
+                          <PendingActionsIcon
+                            sx={{
+                              color: isPaymentFailed
+                                ? "#dc2626"
+                                : "#d97706",
+                            }}
+                          />
+
+                          <Typography
+                            fontWeight={800}
+                            color={
+                              isPaymentFailed ? "#dc2626" : "#92400e"
+                            }
+                          >
+                            {isPaymentFailed
+                              ? "Payment Failed"
+                              : "Payment Pending"}
+                          </Typography>
+                        </Stack>
+
+                        <Typography
+                          fontSize={12}
+                          mt={1}
+                          color="text.secondary"
+                        >
+                          {isPaymentFailed
+                            ? "Your payment was unsuccessful. Please retry the payment to continue."
+                            : "Complete your payment to proceed with order processing."}
+                        </Typography>
+
+                        {!isCancelled && (
+                          <Button
+                            size="small"
+                            onClick={() => handlePayNow(item)}
+                            sx={{
+                              mt: 1.5,
+                              fontWeight: 700,
+                              textTransform: "none",
+                            }}
+                          >
+                            {isPaymentFailed
+                              ? "Retry Payment"
+                              : "Pay Now"}
+                          </Button>
+                        )}
+                      </Paper>
+                    )}
                   </Box>
                 </Box>
               </Paper>
@@ -1109,7 +1326,6 @@ export default function Myorder() {
         </Stack>
 
         {/* TRACKING DIALOG */}
-
         <Dialog
           open={Boolean(selectedOrder)}
           onClose={() => setSelectedOrder(null)}
@@ -1168,6 +1384,7 @@ export default function Myorder() {
                   alignItems="center"
                   mb={2.5}
                   gap={1}
+                  flexWrap="wrap"
                 >
                   <Typography fontWeight={700} color="#172033">
                     Delivery Progress
@@ -1178,9 +1395,12 @@ export default function Myorder() {
                     label={selectedOrder.orderStatus || "Pending"}
                     sx={{
                       fontWeight: 700,
-                      bgcolor: getStatusStyle(selectedOrder.orderStatus)
-                        .bgcolor,
-                      color: getStatusStyle(selectedOrder.orderStatus).color,
+                      bgcolor: getStatusStyle(
+                        selectedOrder.orderStatus
+                      ).bgcolor,
+                      color: getStatusStyle(
+                        selectedOrder.orderStatus
+                      ).color,
                     }}
                   />
                 </Stack>

@@ -16,6 +16,7 @@ import contect_router from "./Route/contect_route.js"
 import pdf_reouter from "./Route/InvoiceRoute.js";
 import whole_route from "./Route/WholeRoute.js"
 import purachse_router from "./Route/Purchaseroute.js";
+import payment_route from "./Route/paymentroute.js"
 dotenv.config();
 
 const app = express();
@@ -99,6 +100,7 @@ app.use("/pdf" , pdf_reouter)
 app.use("/notification", notification_routes);
 app.use("/sellar" , whole_route)
 app.use("/purchase" , purachse_router)
+app.use("/payment" , payment_route)
 // Start Server
 http_server.listen(5600, () => {
   console.log("Server running on port 5600");

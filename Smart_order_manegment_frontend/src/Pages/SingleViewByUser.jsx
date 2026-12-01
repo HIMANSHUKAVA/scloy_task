@@ -606,7 +606,7 @@ export default function SingleViewByUser() {
               <PriceSummary
                 price={product.price}
                 quantity={quantity}
-                tax={5}
+                tax={18}
                 productId={product._id}
               />
             </Stack>

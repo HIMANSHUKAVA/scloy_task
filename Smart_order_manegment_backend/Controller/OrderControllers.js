@@ -1,11 +1,10 @@
 import {
-  Aproved_Request,
   CancelRequest,
   createorder,
   GetAllOderByadmin,
   getmyorders,
   GstSingleOrder,
-  Rejectcancelrequest,
+  HandlCartapi,
   updateorderstatus,
 } from "../Model_API/Orders.js";
 import { io } from "../app.js";
@@ -28,7 +27,7 @@ export async function create_order_user(req, resp) {
     resp.status(201).json({
       message: "Order Created Successfully",
       deta: result.order,
-      payment : result.payment
+      payment: result.payment,
     });
   } catch (error) {
     console.log("ORDER ERROR:", error);
@@ -65,7 +64,7 @@ export async function findsingleorder(req, resp) {
     return resp.status(200).json({
       message: "Order fetched successfully",
       deta: result.order,
-      payment : result.payment
+      payment: result.payment,
     });
   } catch (error) {
     return resp.status(500).json({
@@ -220,6 +219,26 @@ export async function orderchart(req, resp) {
   } catch (error) {
     return resp.status(500).json({
       success: false,
+      message: error.message,
+    });
+  }
+}
+
+export async function createcartcontroller(req, resp) {
+  try {
+    console.log("REQUEST BODY:", req.body);
+    console.log("PRODUCTS:", req.body.products);
+
+    const result = await HandlCartapi(req.body, req.user.user_id);
+
+    return resp.status(201).json({
+      message: "Cart order created successfully",
+      data: result,
+    });
+  } catch (error) {
+    console.log("CART ORDER ERROR:", error);
+
+    return resp.status(400).json({
       message: error.message,
     });
   }

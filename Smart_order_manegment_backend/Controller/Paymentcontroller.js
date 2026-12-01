@@ -5,8 +5,8 @@ import {
   viewpaymentbyid,
 } from "../Model_API/paymentapi.js";
 
-import payment_model from "../Model/payment.js"
-import order_model from '../Model/OrdersModel.js'
+import payment_model from "../Model/payment.js";
+import order_model from "../Model/OrdersModel.js";
 
 // 1. Create Payment
 export async function Insertpayment(req, resp) {
@@ -121,24 +121,48 @@ export async function Successpayment(req, resp) {
       });
     }
 
-    if (payment.Payment_Status !== "Pending") {
+    // Already paid payment cannot be processed again
+    if (payment.Payment_Status === "Paid") {
       return resp.status(400).json({
         message: "Payment is already processed",
       });
     }
 
+    // Only Pending and Failed payments are allowed
+    if (
+      payment.Payment_Status !== "Pending" &&
+      payment.Payment_Status !== "Failed"
+    ) {
+      return resp.status(400).json({
+        message: "Payment cannot be processed",
+      });
+    }
+
+    // Find order
+    const order = await order_model.findById(payment.Order_ID);
+
+    if (!order) {
+      return resp.status(404).json({
+        message: "Order Not Found",
+      });
+    }
+
+    // Cancelled order cannot be paid
+    if (order.orderStatus === "Cancelled") {
+      return resp.status(400).json({
+        message: "Cancelled order cannot be paid",
+      });
+    }
+
+    // Update payment as Paid
     const result = await updatepayment(id, {
       Payment_Status: "Paid",
       Payment_Date: new Date(),
       Transaction_ID: `TXN-${Date.now()}`,
     });
 
-    const order = await order_model.findById(payment.Order_ID);
-
-    if (order) {
-      order.orderStatus = "Pending";
-      await order.save();
-    }
+    order.orderStatus = "Pending";
+    await order.save();
 
     return resp.status(200).json({
       message: "Payment Successful",

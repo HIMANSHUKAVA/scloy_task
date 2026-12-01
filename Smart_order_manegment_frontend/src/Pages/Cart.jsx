@@ -24,6 +24,7 @@ import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
 import SecurityOutlinedIcon from "@mui/icons-material/SecurityOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
+import { useNavigate } from "react-router-dom";
 
 export default function Cart() {
   const [deta, setdeta] = useState([]);
@@ -87,6 +88,7 @@ export default function Cart() {
     );
   };
 
+  const navigate = useNavigate();
   const HandleDeleteCart = (id) => {
     Swal.fire({
       title: "Remove Product?",
@@ -588,6 +590,13 @@ export default function Cart() {
                         background: "linear-gradient(135deg,#192c65,#4059b4)",
                         boxShadow: "0 9px 22px rgba(37,59,128,0.28)",
                       },
+                    }}
+                    onClick={() => {
+                      navigate("/checkout", {
+                        state: {
+                          products: deta,
+                        },
+                      });
                     }}
                   >
                     Proceed to Checkout

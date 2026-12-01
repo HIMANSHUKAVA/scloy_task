@@ -36,6 +36,7 @@ import EditPurchae from "./Wholesellar/EditPurchae";
 import Editadmin from "./Admin/Editadmin";
 import Payment from "./Pages/Payment";
 import Paymentview from "./Admin/Paymentview";
+import Checkout from "./Pages/Checkout";
 export default function App() {
   return (
     <BrowserRouter>
@@ -57,6 +58,7 @@ export default function App() {
           <Route path="/wishlist" element={<Wishlist/>}/>
           <Route path="/cart" element={<Cart/>}/>
           <Route path="/user/payment/:id" element={<Payment/>}/>
+          <Route path="/checkout" element={<Checkout />} />
           
         </Route>
 

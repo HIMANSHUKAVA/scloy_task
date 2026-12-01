@@ -110,7 +110,6 @@ export async function createorder(data, userId) {
 
     const paymentResult = await payment_model.create([payment], { session });
     await session.commitTransaction();
-  
 
     return {
       order: result,
@@ -347,80 +346,128 @@ export async function CancelRequest(userid, orderid, reason) {
   }
 }
 
-export async function Aproved_Request(orderid, adminid) {
+export async function HandlCartapi(data, userid) {
+  const { products, taxAmount = 0 } = data;
+
   const session = await mongoose.startSession();
 
   try {
     session.startTransaction();
 
-    const result = await order_model.findOneAndUpdate(
-      {
-        _id: orderid,
-        "cancellation.status": "Pending",
-        stockRestored: false,
-        orderStatus: { $nin: ["Delivered", "Cancelled"] },
-      },
-      {
-        $set: {
-          orderStatus: "Cancelled",
-          "cancellation.status": "Approved",
-          "cancellation.reviewedAt": new Date(),
-          "cancellation.reviewedBy": adminid,
-          stockRestored: true,
-        },
-        $push: {
-          statusHistory: {
-            status: "Cancelled",
-            updatedBy: adminid,
-            note: "Cancellation request approved by admin",
-          },
-        },
-      },
-      {
-        returnDocument: "after",
-        session,
-      },
-    );
+    // Find User
+    const user = await loginmodel.findById(userid).session(session);
 
-    if (!result) {
-      throw new Error("Order not found or cancellation already processed");
+    if (!user) {
+      throw new Error("User not found");
     }
 
-    const updatedproducts = [];
-    // Step 2: Restore stock
-    for (const item of result.products) {
-      console.log("Order ID:", orderid);
-      console.log("Admin ID:", adminid);
-      console.log("Product Model:", product_model.modelName);
-      const updatedProduct = await product_model.findByIdAndUpdate(
-        item.productId,
-        {
-          $inc: {
-            stock: item.quantity,
-          },
-        },
-        { session, new: true },
-      );
+    // Validate Cart
+    if (!Array.isArray(products) || products.length === 0) {
+      throw new Error("Cart is empty");
+    }
 
-      if (!updatedProduct) {
-        throw new Error("Product not found during stock restoration");
+    let subtotal = 0;
+    const orderProducts = [];
+
+    // Loop through Cart Products
+    for (const item of products) {
+      const { id, quantity } = item;
+
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        throw new Error("Invalid product ID");
       }
 
-      updatedproducts.push({
-        product_id: updatedProduct._id,
-        stock: updatedProduct.stock,
+      if (!Number.isInteger(quantity) || quantity < 1) {
+        throw new Error("Invalid quantity");
+      }
+
+      // Find Product
+      const product = await product_model.findById(id).session(session);
+
+      if (!product) {
+        throw new Error("Product not found");
+      }
+
+      if (product.stock < quantity) {
+        throw new Error(`Insufficient stock for ${product.productName}`);
+      }
+
+      const total = Number(product.price) * quantity;
+
+      subtotal += total;
+
+      orderProducts.push({
+        productId: product._id,
+        name: product.productName,
+        price: product.price,
+        image: product.productImage,
+        quantity,
+        total,
       });
+
+      // Decrease Stock
+      product.stock -= quantity;
+
+      await product.save({ session });
     }
 
-    // Step 3: Commit transaction
-    await session.commitTransaction();
+    // Calculate Tax
+    const calculatedTax = Number(taxAmount);
 
-    io.emit("stockupdated", {
-      productId: updatedproducts._id,
-      stock: updatedproducts.stock,
+    if (!Number.isFinite(calculatedTax) || calculatedTax < 0) {
+      throw new Error("Invalid tax amount");
+    }
+
+    const grandTotal = subtotal + calculatedTax;
+
+    const orderNumber = `ORD-${Date.now()}`;
+
+    // Create Order
+    const orderData = {
+      orderNumber,
+      userId: user._id,
+      products: orderProducts,
+      subtotal,
+      taxAmount: calculatedTax,
+      grandTotal,
+      orderStatus: "Pending",
+
+      statusHistory: [
+        {
+          status: "Pending",
+          updatedBy: user._id,
+          note: "Cart order created, waiting for payment",
+        },
+      ],
+    };
+
+    const [result] = await order_model.create([orderData], { session });
+
+    // Create Pending Payment
+    const paymentData = {
+      Order_ID: result._id,
+      User_ID: user._id,
+      Order_Number: result.orderNumber,
+      Amount: result.grandTotal,
+      Subtotal: result.subtotal,
+      Tax: 18,
+      Tax_Amount: result.taxAmount,
+      Grand_Total: result.grandTotal,
+      Payment_Method: "UPI",
+      Payment_Status: "Pending",
+    };
+
+    const [paymentResult] = await payment_model.create([paymentData], {
+      session,
     });
 
-    return result;
+    // Commit Transaction
+    await session.commitTransaction();
+
+    return {
+      order: result,
+      payment: paymentResult,
+    };
   } catch (error) {
     if (session.inTransaction()) {
       await session.abortTransaction();
@@ -429,35 +476,5 @@ export async function Aproved_Request(orderid, adminid) {
     throw error;
   } finally {
     await session.endSession();
-  }
-}
-
-export async function Rejectcancelrequest(orderid, adminid) {
-  try {
-    const order = await order_model.findById(orderid);
-
-    if (!order) {
-      throw new Error("Order not found");
-    }
-
-    if (order.cancellation.status !== "Pending") {
-      throw new Error("No pending cancellation request");
-    }
-
-    const result = await order_model.findByIdAndUpdate(
-      orderid,
-      {
-        $set: {
-          "cancellation.status": "Rejected",
-          "cancellation.reviewedAt": new Date(),
-          "cancellation.reviewedBy": adminid,
-        },
-      },
-      { new: true },
-    );
-
-    return result;
-  } catch (error) {
-    throw error;
   }
 }

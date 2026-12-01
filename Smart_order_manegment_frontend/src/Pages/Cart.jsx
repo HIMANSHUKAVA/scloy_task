@@ -1,21 +1,20 @@
-
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import Swal from "sweetalert2";
 import Drawers1 from "../Component/Drawers1";
 
-import Box from '@mui/material/Box';
-import Grid from '@mui/material/Grid';
-import Card from '@mui/material/Card';
-import CardMedia from '@mui/material/CardMedia';
-import Typography from '@mui/material/Typography';
-import Stack from '@mui/material/Stack';
-import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
-import Divider from '@mui/material/Divider';
-import IconButton from '@mui/material/IconButton';
-import Paper from '@mui/material/Paper';
-import CircularProgress from '@mui/material/CircularProgress';
+import Box from "@mui/material/Box";
+import Grid from "@mui/material/Grid";
+import Card from "@mui/material/Card";
+import CardMedia from "@mui/material/CardMedia";
+import Typography from "@mui/material/Typography";
+import Stack from "@mui/material/Stack";
+import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
+import Divider from "@mui/material/Divider";
+import IconButton from "@mui/material/IconButton";
+import Paper from "@mui/material/Paper";
+import CircularProgress from "@mui/material/CircularProgress";
 import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import AddIcon from "@mui/icons-material/Add";
@@ -38,6 +37,11 @@ export default function Cart() {
         },
       })
       .then((res) => {
+        console.log("Cart", res.data.data);
+        console.log("Full Response:", res.data);
+        console.log("Cart Data:", res.data.data);
+        console.log("Is Array:", Array.isArray(res.data.data));
+
         const products = res.data.data?.flat() || [];
 
         const uniqueProducts = [
@@ -79,7 +83,7 @@ export default function Cart() {
           return { ...item, quantity: newQuantity };
         }
         return item;
-      })
+      }),
     );
   };
 
@@ -124,16 +128,15 @@ export default function Cart() {
 
   const subtotal = deta.reduce(
     (total, item) => total + Number(item.price || 0) * (item.quantity || 1),
-    0
+    0,
   );
 
   const totalItems = deta.reduce(
     (total, item) => total + (item.quantity || 1),
-    0
+    0,
   );
 
-  const formatPrice = (price) =>
-    Number(price || 0).toLocaleString("en-IN");
+  const formatPrice = (price) => Number(price || 0).toLocaleString("en-IN");
 
   const getImage = (image) => {
     if (!image) return "";
@@ -154,7 +157,6 @@ export default function Cart() {
         }}
       >
         <Box sx={{ maxWidth: 1500, mx: "auto" }}>
-
           {/* Header */}
           <Stack
             direction={{ xs: "column", sm: "row" }}
@@ -267,7 +269,6 @@ export default function Cart() {
             </Paper>
           ) : (
             <Grid container spacing={3} alignItems="flex-start">
-
               {/* Product List */}
               <Grid size={{ xs: 12, lg: 8.5 }}>
                 <Stack spacing={2.5}>
@@ -322,9 +323,7 @@ export default function Cart() {
 
                           <Chip
                             size="small"
-                            label={
-                              item.stock > 0 ? "In Stock" : "Out of Stock"
-                            }
+                            label={item.stock > 0 ? "In Stock" : "Out of Stock"}
                             color={item.stock > 0 ? "success" : "error"}
                             sx={{
                               position: "absolute",
@@ -479,7 +478,7 @@ export default function Cart() {
                                 ₹
                                 {formatPrice(
                                   Number(item.price || 0) *
-                                    (item.quantity || 1)
+                                    (item.quantity || 1),
                                 )}
                               </Typography>
                             </Box>
@@ -504,11 +503,7 @@ export default function Cart() {
                     top: 100,
                   }}
                 >
-                  <Stack
-                    direction="row"
-                    alignItems="center"
-                    spacing={1.5}
-                  >
+                  <Stack direction="row" alignItems="center" spacing={1.5}>
                     <Box
                       sx={{
                         width: 42,
@@ -523,11 +518,7 @@ export default function Cart() {
                       <Inventory2OutlinedIcon sx={{ color: "#253b80" }} />
                     </Box>
 
-                    <Typography
-                      variant="h6"
-                      fontWeight={850}
-                      color="#172554"
-                    >
+                    <Typography variant="h6" fontWeight={850} color="#172554">
                       Order Summary
                     </Typography>
                   </Stack>
@@ -535,49 +526,30 @@ export default function Cart() {
                   <Divider sx={{ my: 2.5 }} />
 
                   <Stack spacing={2}>
-                    <Stack
-                      direction="row"
-                      justifyContent="space-between"
-                    >
+                    <Stack direction="row" justifyContent="space-between">
                       <Typography color="text.secondary">
                         Total Products
                       </Typography>
                       <Typography fontWeight={750}>{deta.length}</Typography>
                     </Stack>
 
-                    <Stack
-                      direction="row"
-                      justifyContent="space-between"
-                    >
+                    <Stack direction="row" justifyContent="space-between">
                       <Typography color="text.secondary">
                         Total Quantity
                       </Typography>
                       <Typography fontWeight={750}>{totalItems}</Typography>
                     </Stack>
 
-                    <Stack
-                      direction="row"
-                      justifyContent="space-between"
-                    >
-                      <Typography color="text.secondary">
-                        Subtotal
-                      </Typography>
+                    <Stack direction="row" justifyContent="space-between">
+                      <Typography color="text.secondary">Subtotal</Typography>
                       <Typography fontWeight={750}>
                         ₹{formatPrice(subtotal)}
                       </Typography>
                     </Stack>
 
-                    <Stack
-                      direction="row"
-                      justifyContent="space-between"
-                    >
-                      <Typography color="text.secondary">
-                        Shipping
-                      </Typography>
-                      <Typography
-                        color="success.main"
-                        fontWeight={750}
-                      >
+                    <Stack direction="row" justifyContent="space-between">
+                      <Typography color="text.secondary">Shipping</Typography>
+                      <Typography color="success.main" fontWeight={750}>
                         Free
                       </Typography>
                     </Stack>
@@ -594,11 +566,7 @@ export default function Cart() {
                       Grand Total
                     </Typography>
 
-                    <Typography
-                      variant="h5"
-                      fontWeight={900}
-                      color="#253b80"
-                    >
+                    <Typography variant="h5" fontWeight={900} color="#253b80">
                       ₹{formatPrice(subtotal)}
                     </Typography>
                   </Stack>
@@ -614,12 +582,10 @@ export default function Cart() {
                       textTransform: "none",
                       fontWeight: 800,
                       fontSize: 15,
-                      background:
-                        "linear-gradient(135deg,#253b80,#536dce)",
+                      background: "linear-gradient(135deg,#253b80,#536dce)",
                       boxShadow: "0 7px 18px rgba(37,59,128,0.2)",
                       "&:hover": {
-                        background:
-                          "linear-gradient(135deg,#192c65,#4059b4)",
+                        background: "linear-gradient(135deg,#192c65,#4059b4)",
                         boxShadow: "0 9px 22px rgba(37,59,128,0.28)",
                       },
                     }}
@@ -637,10 +603,7 @@ export default function Cart() {
                     <SecurityOutlinedIcon
                       sx={{ fontSize: 17, color: "#16a34a" }}
                     />
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                    >
+                    <Typography variant="caption" color="text.secondary">
                       Secure checkout experience
                     </Typography>
                   </Stack>
@@ -655,10 +618,7 @@ export default function Cart() {
                       <Typography fontWeight={750} fontSize={13}>
                         Free Shipping
                       </Typography>
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                      >
+                      <Typography variant="caption" color="text.secondary">
                         No extra delivery charges
                       </Typography>
                     </Box>

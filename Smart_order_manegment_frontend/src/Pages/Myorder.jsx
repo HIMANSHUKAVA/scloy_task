@@ -78,22 +78,17 @@ export default function Myorder() {
         },
       });
 
-      console.log("API Response:", res.data);
       console.log("Order Data:", res.data.deta);
-      console.log("Is Array:", Array.isArray(res.data.deta));
 
       setorder(
-        Array.isArray(order) ? order : order ? [order] : [],
+        Array.isArray(res.data.deta)
+          ? res.data.deta
+          : res.data.deta
+            ? [res.data.deta]
+            : [],
       );
     } catch (error) {
       console.log("Order Fetch Error:", error);
-
-      Swal.fire({
-        title: "Unable to Load Orders",
-        text: error.response?.data?.message || "Please try again.",
-        icon: "error",
-        confirmButtonColor: "#4f46e5",
-      });
     } finally {
       setLoading(false);
     }

@@ -23,23 +23,30 @@ export async function add_wish_list(productid, userid) {
 }
 
 export async function viewwishlist(userid) {
-  const result = await wishlist_model.findOne({userId : userid})
+  try {
+    const result = await wishlist_model.findOne({
+      userId: userid,
+    });
 
-  const wishlist = [];
+    if (!result) {
+      return [];
+    }
 
-  for (const item of result) {
-    for (const products of item.products) {
+    const wishlist = [];
+
+    for (const products of result.products) {
       const productdeta = await product_model.findById(products.productId);
 
-      if (products) {
+      if (productdeta) {
         wishlist.push(productdeta);
       }
     }
+
+    return wishlist;
+  } catch (error) {
+    throw error;
   }
-
-  return wishlist;
 }
-
 export async function find_single_wishlist(productid) {
   return product_model.findById(productid);
 }

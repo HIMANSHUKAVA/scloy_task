@@ -23,18 +23,21 @@ export async function Addcart(userid, productid) {
 
 export async function viewcart(userid) {
   try {
-    const deta = await add_to_cart_model.findOne({userId : userid });
+    const deta = await add_to_cart_model.findOne({
+      userId: userid,
+    });
 
-    console.log(deta);
+    if (!deta) {
+      return [];
+    }
+
     const cart = [];
 
-    for (const item of deta) {
-      for (const product of item.products) {
-        const cart_deta = await product_model.find(product.productId);
+    for (const product of deta.products) {
+      const cart_deta = await product_model.findById(product.productId);
 
-        if (cart_deta) {
-          cart.push(cart_deta);
-        }
+      if (cart_deta) {
+        cart.push(cart_deta);
       }
     }
 

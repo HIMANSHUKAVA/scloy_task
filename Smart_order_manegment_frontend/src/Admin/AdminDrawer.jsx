@@ -33,7 +33,8 @@ import PhoneIcon from "@mui/icons-material/Phone";
 import Swal from "sweetalert2";
 import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
 import ShoppingCartCheckoutIcon from "@mui/icons-material/ShoppingCartCheckout";
-import PaymentIcon from '@mui/icons-material/Payment';
+import PaymentIcon from "@mui/icons-material/Payment";
+import axios from "axios";
 const drawerWidth = 260;
 const collapsedWidth = 82;
 
@@ -48,7 +49,7 @@ export default function AdminDrawer({ children }) {
   const location = useLocation();
 
   const username = localStorage.getItem("username") || "Admin";
-  const adminid = localStorage.getItem("userid")
+  const adminid = localStorage.getItem("userid");
 
   const menuItems = [
     {
@@ -88,21 +89,23 @@ export default function AdminDrawer({ children }) {
     },
 
     {
-      text : "Recive Stock",
-      icon:<ShoppingCartCheckoutIcon/>,
-      to:"/admin/recivestock"
+      text: "Recive Stock",
+      icon: <ShoppingCartCheckoutIcon />,
+      to: "/admin/recivestock",
     },
     {
-      text : "View Purchase Order",
-      icon : <ShoppingCartCheckoutIcon/>,
-      to: "/admin/viewpurchaseorder"
+      text: "View Purchase Order",
+      icon: <ShoppingCartCheckoutIcon />,
+      to: "/admin/viewpurchaseorder",
     },
     {
-      text : "payment",
-      icon : <PaymentIcon/>,
-      to : "/admin/viewpayment"
-    }
+      text: "payment",
+      icon: <PaymentIcon />,
+      to: "/admin/viewpayment",
+    },
   ];
+
+  const api_url = import.meta.env.VITE_API_URL;
 
   const handleLogout = async () => {
     const result = await Swal.fire({
@@ -116,7 +119,13 @@ export default function AdminDrawer({ children }) {
     });
 
     if (result.isConfirmed) {
-      localStorage.removeItem("token");
+      axios.post(
+        `${api_url}/auth/logout`,
+        {},
+        {
+          withCredentials: true,
+        },
+      );
       localStorage.removeItem("username");
       localStorage.removeItem("email");
 
@@ -407,9 +416,11 @@ export default function AdminDrawer({ children }) {
             </Badge>
           </IconButton>
 
-          <IconButton onClick={()=>{
-            navigate(`/admin/edit`)
-          }}>
+          <IconButton
+            onClick={() => {
+              navigate(`/admin/edit`);
+            }}
+          >
             <Avatar
               sx={{
                 width: 36,
@@ -418,7 +429,6 @@ export default function AdminDrawer({ children }) {
                 fontSize: 14,
                 fontWeight: 700,
               }}
-              
             >
               {username.charAt(0).toUpperCase()}
             </Avatar>

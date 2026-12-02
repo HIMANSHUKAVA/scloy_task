@@ -35,7 +35,7 @@ import PendingActionsIcon from "@mui/icons-material/PendingActions";
 import DoneAllIcon from "@mui/icons-material/DoneAll";
 import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
 
-const API_BASE_URL = "http://localhost:5600";
+  const api_url = import.meta.env.VITE_API_URL;
 
 const getImageUrl = (image) => {
   if (!image) return "";
@@ -51,7 +51,7 @@ const getImageUrl = (image) => {
     .map((part) => encodeURIComponent(part))
     .join("/");
 
-  return `${API_BASE_URL}${encodedPath}`;
+  return `${api_url}${encodedPath}`;
 };
 
 const trackingSteps = [
@@ -75,11 +75,9 @@ export default function Myorder() {
 
     try {
       const res = await axios.get(
-        `${API_BASE_URL}/order/user/orderview`,
+        `${api_url}/order/user/orderview`,
         {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
+          withCredentials : true
         }
       );
 
@@ -193,11 +191,9 @@ export default function Myorder() {
   const DownloadInvoice = async (orderId) => {
     try {
       const response = await axios.get(
-        `${API_BASE_URL}/pdf/user/${orderId}`,
+        `${api_url}/pdf/user/${orderId}`,
         {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
+         withCredentials : true,
           responseType: "blob",
         }
       );
@@ -294,14 +290,12 @@ export default function Myorder() {
 
     try {
       const res = await axios.post(
-        `${API_BASE_URL}/order/user/cancelrequest/${id}`,
+        `${api_url}/order/user/cancelrequest/${id}`,
         {
           reason: result.value.trim(),
         },
         {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
+          withCredentials : true
         }
       );
 

@@ -40,7 +40,7 @@ export default function Payment() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const token = localStorage.getItem("token");
+  const api_url = import.meta.env.VITE_API_URL;
 
   // Fetch Order and Payment Details
   useEffect(() => {
@@ -49,11 +49,9 @@ export default function Payment() {
         setLoading(true);
 
         const res = await axios.get(
-          `http://localhost:5600/order/user/single-order/${id.trim()}`,
+          `${api_url}/order/user/single-order/${id.trim()}`,
           {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
+            withCredentials: true,
           },
         );
 
@@ -73,10 +71,10 @@ export default function Payment() {
       }
     };
 
-    if (id && token) {
+    if (id) {
       fetchDetails();
     }
-  }, [id, token, navigate]);
+  }, [id, navigate]);
 
   const paymentOptions = [
     {
@@ -120,15 +118,13 @@ export default function Payment() {
 
     try {
       const res = await axios.put(
-        `http://localhost:5600/payment/user/updatepaymentstatus/${payment._id}`,
+        `${api_url}/payment/user/updatepaymentstatus/${payment._id}`,
         {
           Payment_Status: "Paid",
           Payment_Method: paymentMethod,
         },
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          withCredentials: true,
         },
       );
 
@@ -152,11 +148,9 @@ export default function Payment() {
       if (result.isConfirmed) {
         try {
           const invoiceRes = await axios.get(
-            `http://localhost:5600/pdf/user/${order._id}`,
+            `${api_url}/pdf/user/${order._id}`,
             {
-              headers: {
-                Authorization: `Bearer ${token}`,
-              },
+              withCredentials: true,
               responseType: "blob",
             },
           );
@@ -175,7 +169,6 @@ export default function Payment() {
       }
 
       navigate("/home");
-
     } catch (error) {
       Swal.fire({
         icon: "error",
@@ -211,15 +204,13 @@ export default function Payment() {
 
     try {
       const res = await axios.put(
-        `http://localhost:5600/payment/user/updatepaymentstatusfailed/${payment._id}`,
+        `${api_url}/user/updatepaymentstatusfailed/${payment._id}`,
         {
           Payment_Status: "Failed",
           Failure_Reason: "Payment cancelled by user",
         },
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          withCredentials: true,
         },
       );
 

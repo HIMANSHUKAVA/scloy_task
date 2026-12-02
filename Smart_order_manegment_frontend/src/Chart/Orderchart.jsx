@@ -5,13 +5,11 @@ import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 export default function Orderchart() {
   const [orderchart, setorderchart] = useState([]);
-
+  const api_url = import.meta.env.VITE_API_URL;
   useEffect(() => {
     axios
-      .get(`http://localhost:5600/order/admin/orderchart`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
+      .get(`${api_url}/order/admin/orderchart`, {
+        withCredentials: true,
       })
       .then((res) => {
         setorderchart(res.data.data);

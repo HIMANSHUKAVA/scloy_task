@@ -21,13 +21,12 @@ import Swal from "sweetalert2";
 
 export default function Wishlist() {
   const [wishlist, setwishlist] = useState([]);
+  const api_url = import.meta.env.VITE_API_URL;
 
   useEffect(() => {
     axios
-      .get("http://localhost:5600/wish/user/viewlist", {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
+      .get(`${api_url}/wish/user/viewlist`, {
+        withCredentials: true,
       })
       .then((res) => {
         setwishlist(res.data.deta || []);
@@ -50,10 +49,8 @@ export default function Wishlist() {
     }).then((result) => {
       if (result.isConfirmed) {
         axios
-          .delete(`http://localhost:5600/wish/user/delete-wish/${id}`, {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("token")}`,
-            },
+          .delete(`${api_url}/wish/user/delete-wish/${id}`, {
+            withCredentials: true,
           })
           .then((res) => {
             Swal.fire({
@@ -73,7 +70,7 @@ export default function Wishlist() {
               title: "Error!",
               text:
                 er.response?.data?.message ||
-                "Something went wrong. Please try again.",  
+                "Something went wrong. Please try again.",
               icon: "error",
               confirmButtonColor: "#d33",
             });

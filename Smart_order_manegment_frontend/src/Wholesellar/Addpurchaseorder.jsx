@@ -33,8 +33,6 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 
-const API = "http://localhost:5600";
-
 const sectionStyle = {
   p: { xs: 2, sm: 3, md: 3.5 },
   border: "1px solid #E8ECF3",
@@ -64,6 +62,7 @@ const fieldStyle = {
 };
 
 export default function Addpurchaseorder() {
+  const api_url = import.meta.env.VITE_API_URL;
   const navigate = useNavigate();
 
   const token = localStorage.getItem("token");
@@ -116,10 +115,8 @@ export default function Addpurchaseorder() {
   // Fetch Products
   async function productdetails() {
     try {
-      const res = await axios.get(`${API}/view/product/admin/viewdeta`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+      const res = await axios.get(`${api_url}/view/product/admin/viewdeta`, {
+        withCredentials: true,
       });
 
       setproductdetail(res.data.data || []);
@@ -131,10 +128,8 @@ export default function Addpurchaseorder() {
   // Fetch Suppliers
   async function sellardetails() {
     try {
-      const res = await axios.get(`${API}/sellar/viewsellar`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+      const res = await axios.get(`${api_url}/sellar/viewsellar`, {
+        withCredentials: true,
       });
 
       setsellar(res.data.data || []);
@@ -146,7 +141,7 @@ export default function Addpurchaseorder() {
   useEffect(() => {
     productdetails();
     sellardetails();
-  }, [token]);
+  }, []);
 
   // Selected Supplier
   const sellar_detail = sellar.find(

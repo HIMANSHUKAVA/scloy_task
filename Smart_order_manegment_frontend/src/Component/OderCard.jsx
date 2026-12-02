@@ -20,18 +20,16 @@ export default function OderCard() {
   const [deta, setdeta] = useState([]);
   const [loading, setloading] = useState(true);
 
-  const token = localStorage.getItem("token");
+    const api_url = import.meta.env.VITE_API_URL;
 
   const FetchOrders = useCallback(async () => {
     setloading(true);
 
     try {
       const res = await axios.get(
-        "http://localhost:5600/order/admin/fetchorderbyadmin",
+        `${api_url}/order/admin/fetchorderbyadmin`,
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          withCredentials : true
         }
       );
 
@@ -41,7 +39,7 @@ export default function OderCard() {
     } finally {
       setloading(false);
     }
-  }, [token]);
+  }, []);
 
   useEffect(() => {
     FetchOrders();

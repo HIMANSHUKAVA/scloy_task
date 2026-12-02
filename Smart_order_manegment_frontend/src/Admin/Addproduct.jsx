@@ -41,6 +41,8 @@ export default function Addproduct() {
   const [errors, seterrors] = useState({});
   const navigate = useNavigate();
 
+    const api_url = import.meta.env.VITE_API_URL;
+
   const productFields = [
     {
       name: "productName",
@@ -163,10 +165,8 @@ export default function Addproduct() {
     });
 
     axios
-      .post("http://localhost:5600/view/addproduct", formData, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
+      .post(`${api_url}/view/addproduct`, formData, {
+        withCredentials : true
       })
       .then((res) => {
         Swal.fire({

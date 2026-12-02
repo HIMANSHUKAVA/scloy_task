@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
@@ -30,6 +29,9 @@ export default function SingleViewByUser() {
   const [product, setProduct] = useState({});
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
+
+  const api_url = import.meta.env.VITE_API_URL;
+
   const [inputQuantity, setInputQuantity] = useState("1");
 
   const navigate = useNavigate();
@@ -39,10 +41,8 @@ export default function SingleViewByUser() {
     setLoading(true);
 
     axios
-      .get(`http://localhost:5600/view/product/user/single-view/${id}`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
+      .get(`${api_url}/view/product/user/single-view/${id}`, {
+        withCredentials: true,
       })
       .then((res) => {
         const data = res.data.data;
@@ -216,12 +216,10 @@ export default function SingleViewByUser() {
         {/* MAIN CONTENT */}
 
         <Grid container spacing={3} alignItems="flex-start">
-
           {/* LEFT PRODUCT INFORMATION */}
 
           <Grid size={{ xs: 12, md: 7.5 }}>
             <Stack spacing={3}>
-
               {/* PRODUCT OVERVIEW */}
 
               <Paper
@@ -488,11 +486,7 @@ export default function SingleViewByUser() {
                   </Button>
                 </Stack>
 
-                <Typography
-                  color="text.secondary"
-                  fontSize={12}
-                  mt={2}
-                >
+                <Typography color="text.secondary" fontSize={12} mt={2}>
                   Maximum available quantity: {stock} units
                 </Typography>
 
@@ -511,7 +505,6 @@ export default function SingleViewByUser() {
 
           <Grid size={{ xs: 12, md: 4.5 }}>
             <Stack spacing={3}>
-
               {/* IMAGE CARD */}
 
               <Paper

@@ -34,13 +34,14 @@ export default function ViewProduct() {
 
   const navigate = useNavigate();
 
+  const api_url = import.meta.env.VITE_API_URL;
+
+
   // Fetch Products
   useEffect(() => {
     axios
-      .get("http://localhost:5600/view/product/user/getdeta", {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
+      .get(`${api_url}/view/product/user/getdeta`, {
+       withCredentials : true
       })
       .then((re) => {
         setdeta(re.data.data);
@@ -57,12 +58,10 @@ export default function ViewProduct() {
   const HandleAddWishlist = (id) => {
     axios
       .post(
-        `http://localhost:5600/wish/user/add-wish/${id}`,
+        `${api_url}/wish/user/add-wish/${id}`,
         {},
         {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
+          withCredentials : true
         }
       )
       .then((res) => {
@@ -92,12 +91,10 @@ export default function ViewProduct() {
   const HandleAddCart = (id) => {
     axios
       .post(
-        `http://localhost:5600/cart/user/${id}`,
+        `${api_url}/cart/user/${id}`,
         {},
         {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
+          withCredentials : true
         }
       )
       .then((res) => {

@@ -1,5 +1,5 @@
 import e from "express";
-import { deletebyid, findbyid, getdeta, loginuser, ragisteruser, togglebutton, updatebyid } from "../Controller/LoginController.js";
+import { deletebyid, findbyid, getdeta, loginuser, logoutuser, ragisteruser, togglebutton, updatebyid, VerifyUser } from "../Controller/LoginController.js";
 import {VarifyTokenMiddlware , HasRoleMiddlware} from "../MiddleWare/loginMiddlware.js"
 
 const login_router = e.Router();
@@ -12,4 +12,7 @@ login_router.get("/admin/finduserbyid/:id" , VarifyTokenMiddlware ,  HasRoleMidd
 login_router.put("/admin/updatebyuser/:id" , VarifyTokenMiddlware ,  HasRoleMiddlware("Admin") , updatebyid)
 login_router.delete("/admin/deletebyid/:id" , VarifyTokenMiddlware ,  HasRoleMiddlware("Admin") , deletebyid)
 login_router.put("/admin/toggleroute/:id" , VarifyTokenMiddlware ,  HasRoleMiddlware("Admin") , togglebutton)
+
+login_router.get("/verify", VerifyUser);
+login_router.post("/logout", logoutuser);
 export default login_router;

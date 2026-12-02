@@ -34,7 +34,7 @@ import AdminDrawer from "./AdminDrawer";
 import Swal from "sweetalert2";
 
 export default function Singleview() {
-
+  const api_url = import.meta.env.VITE_API_URL;
   const [product, setProduct] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -53,11 +53,9 @@ export default function Singleview() {
         setError(false);
 
         const res = await axios.get(
-          `http://localhost:5600/view/product/admin/single-product/${id}`,
+          `${api_url}/view/product/admin/single-product/${id}`,
           {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("token")}`
-            }
+            withCredentials : true
           }
         );
 

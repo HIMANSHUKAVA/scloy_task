@@ -41,20 +41,19 @@ export default function ReciveStock() {
 
   const navigate = useNavigate();
 
-  const token = localStorage.getItem("token");
 
   const selectedOrder = sellar.find(
     (item) => item._id === selectedPO
   );
 
+    const api_url = import.meta.env.VITE_API_URL;
+
   // ================= LOAD PURCHASE ORDERS =================
 
   useEffect(() => {
     axios
-      .get("http://localhost:5600/purchase/viewpurchaseorder", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+      .get(`${api_url}/purchase/viewpurchaseorder`, {
+        withCredentials : true
       })
       .then((res) => {
         setsellar(res.data.data);
@@ -228,12 +227,10 @@ export default function ReciveStock() {
         if (!confirm.isConfirmed) return;
 
         const res = await axios.put(
-          `http://localhost:5600/purchase/cancelpurchaseorder/${id}`,
+          `${api_url}/purchase/cancelpurchaseorder/${id}`,
           { Status: "Cancelled" },
           {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
+            withCredentials : true
           }
         );
 
@@ -265,12 +262,10 @@ export default function ReciveStock() {
       // NORMAL STATUS UPDATE
 
       const res = await axios.put(
-        `http://localhost:5600/purchase/updatepurchaseorder/${id}`,
+        `${api_url}purchase/updatepurchaseorder/${id}`,
         { Status: status },
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          withCredentials : true
         }
       );
 
@@ -403,14 +398,12 @@ export default function ReciveStock() {
       if (!confirm.isConfirmed) return;
 
       const res = await axios.put(
-        `http://localhost:5600/purchase/receivepurchaseorder/${selectedOrder._id}`,
+        `${api_url}/purchase/receivepurchaseorder/${selectedOrder._id}`,
         {
           Products: productsToReceive,
         },
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          withCredentials : true
         }
       );
 

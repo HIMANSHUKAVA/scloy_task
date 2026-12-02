@@ -124,7 +124,7 @@ export default function Ragister() {
 
     return Object.values(newErrors).every((item) => item === "");
   };
-
+  const api_url = import.meta.env.VITE_API_URL;
   // Submit form
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -143,16 +143,14 @@ export default function Ragister() {
         password: deta.password,
       };
 
-      const res = await axios.post(
-        "http://localhost:5600/auth/ragister",
-        payload,
-      );
+      const res = await axios.post(`${api_url}/auth/ragister`, payload, {
+        withCredentials: true,
+      });
 
-      localStorage.setItem("token", res.data.token);
       localStorage.setItem("role", res.data.data.role);
       localStorage.setItem("username", res.data.data.username);
       localStorage.setItem("email", res.data.data.email);
-      localStorage.setItem("userId" , res.data.data._id);
+      localStorage.setItem("userId", res.data.data._id);
       setdeta({
         username: "",
         email: "",

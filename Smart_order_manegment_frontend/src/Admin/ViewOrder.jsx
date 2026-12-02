@@ -53,8 +53,7 @@ import OderCard from "../Component/OderCard";
 export default function ViewOrder() {
   const navigate = useNavigate();
 
-  const token = localStorage.getItem("token");
-
+  const api_url = import.meta.env.VITE_API_URL;
   // --------------------------------
   // STATES
   // --------------------------------
@@ -79,11 +78,9 @@ export default function ViewOrder() {
   const FetchOrders = useCallback(async () => {
     try {
       const res = await axios.get(
-        "http://localhost:5600/order/admin/fetchorderbyadmin",
+       `${api_url}/order/admin/fetchorderbyadmin`,
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          withCredentials : true
         },
       );
 
@@ -93,7 +90,7 @@ export default function ViewOrder() {
     } finally {
       setloading(false);
     }
-  }, [token]);
+  }, []);
 
   // --------------------------------
   // SOCKET CONNECTION
@@ -227,12 +224,10 @@ export default function ViewOrder() {
 
     try {
       const res = await axios.put(
-        `http://localhost:5600/order/admin/orderstatus/${id}`,
+        `${api_url}/order/admin/orderstatus/${id}`,
         { status: selectedStatus },
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          withCredentials : true
         },
       );
 
@@ -299,12 +294,10 @@ export default function ViewOrder() {
       const endpoint = isApproved ? "approvedrequest" : "rejectrequest";
 
       const res = await axios.put(
-        `http://localhost:5600/order/admin/${endpoint}/${id}`,
+        `${api_url}/order/admin/${endpoint}/${id}`,
         { status: selectedStatus },
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          withCredentials :  true
         },
       );
 
@@ -458,10 +451,8 @@ export default function ViewOrder() {
   const handlinvoicegeneretion = async (id) => {
     console.log("order id ", id);
 
-    const responce = await axios.get(`http://localhost:5600/pdf/admin/${id}`, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("token")}`,
-      },
+    const responce = await axios.get(`${api_url}/pdf/admin/${id}`, {
+      withCredentials : true,
       responseType: "blob",
     });
 

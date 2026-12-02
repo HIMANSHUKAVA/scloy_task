@@ -1,4 +1,3 @@
-
 import React, { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
@@ -60,20 +59,15 @@ export default function AdminHome() {
 
   const token = localStorage.getItem("token");
   const navigate = useNavigate();
-
+  const api_url = import.meta.env.VITE_API_URL;
   // FETCH USERS
   const fetchUsers = async () => {
     setLoading(true);
 
     try {
-      const res = await axios.get(
-        "http://localhost:5600/auth/admin/getdeta",
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+      const res = await axios.get(`${api_url}/auth/admin/getdeta`, {
+        withCredentials: true,
+      });
 
       setdeta(res.data.data || []);
     } catch (er) {
@@ -82,7 +76,7 @@ export default function AdminHome() {
       Swal.fire(
         "Error",
         er.response?.data?.message || "Unable to fetch users",
-        "error"
+        "error",
       );
     } finally {
       setLoading(false);
@@ -96,16 +90,12 @@ export default function AdminHome() {
   // STATISTICS
   const totalUsers = deta.length;
 
-  const activeUsers = deta.filter(
-    (user) => Boolean(user.isActive)
-  ).length;
+  const activeUsers = deta.filter((user) => Boolean(user.isActive)).length;
 
   const disabledUsers = totalUsers - activeUsers;
 
   const activePercentage =
-    totalUsers > 0
-      ? Math.round((activeUsers / totalUsers) * 100)
-      : 0;
+    totalUsers > 0 ? Math.round((activeUsers / totalUsers) * 100) : 0;
 
   // SEARCH AND FILTER
   const filteredUsers = useMemo(() => {
@@ -156,17 +146,13 @@ export default function AdminHome() {
     if (result.isConfirmed) {
       try {
         const res = await axios.delete(
-          `http://localhost:5600/auth/admin/deletebyid/${id}`,
+          `${api_url}/auth/admin/deletebyid/${id}`,
           {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
+            withCredentials: true,
+          },
         );
 
-        const updated = deta.filter(
-          (user) => user._id !== id
-        );
+        const updated = deta.filter((user) => user._id !== id);
 
         setdeta(updated);
 
@@ -185,7 +171,7 @@ export default function AdminHome() {
         Swal.fire(
           "Error!",
           er.response?.data?.message || "Something went wrong",
-          "error"
+          "error",
         );
       }
     }
@@ -195,13 +181,11 @@ export default function AdminHome() {
   const handleToggle = async (id, isActive) => {
     try {
       const res = await axios.put(
-        `http://localhost:5600/auth/admin/toggleroute/${id}`,
+        `${api_url}/auth/admin/toggleroute/${id}`,
         { isActive },
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
+          withCredentials: true,
+        },
       );
 
       setdeta((prev) =>
@@ -211,8 +195,8 @@ export default function AdminHome() {
                 ...user,
                 isActive: res.data.isActive,
               }
-            : user
-        )
+            : user,
+        ),
       );
 
       Swal.fire({
@@ -226,20 +210,13 @@ export default function AdminHome() {
       Swal.fire(
         "Error",
         er.response?.data?.message || "Unable to update status",
-        "error"
+        "error",
       );
     }
   };
 
   // STATISTICS CARD
-  const StatCard = ({
-    title,
-    value,
-    subtitle,
-    icon,
-    color,
-    background,
-  }) => (
+  const StatCard = ({ title, value, subtitle, icon, color, background }) => (
     <Card
       elevation={0}
       sx={{
@@ -355,11 +332,7 @@ export default function AdminHome() {
               User Management
             </Typography>
 
-            <Typography
-              color="#94a3b8"
-              fontSize={12}
-              sx={{ mt: 0.7 }}
-            >
+            <Typography color="#94a3b8" fontSize={12} sx={{ mt: 0.7 }}>
               Dashboard / Users / Manage Users
             </Typography>
           </Box>
@@ -465,10 +438,7 @@ export default function AdminHome() {
 
         {/* USER TABLE SECTION */}
 
-
-     <OderCard/>
-
-
+        <OderCard />
 
         {/* FOOTER */}
 

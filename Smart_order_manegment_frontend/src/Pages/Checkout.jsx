@@ -26,13 +26,13 @@ import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 export default function Checkout() {
   const location = useLocation();
   const navigate = useNavigate();
-
+  const api_url = import.meta.env.VITE_API_URL;
   const [loading, setLoading] = useState(false);
 
   // Cart se received products
   const products = location.state?.products || [];
 
-  const token = localStorage.getItem("token");
+
 
   // Price calculation
   const subtotal = useMemo(() => {
@@ -109,16 +109,7 @@ const HandlePlaceOrder = async () => {
   setLoading(true);
 
   try {
-    const token = localStorage.getItem("token");
 
-    if (!token) {
-      Swal.fire(
-        "Login Required",
-        "Please login first.",
-        "warning"
-      );
-      return;
-    }
 
     // Cart products data
     const orderData = {
@@ -131,12 +122,10 @@ const HandlePlaceOrder = async () => {
 
     // Separate Cart Order API
     const res = await axios.post(
-      "http://localhost:5600/cart/user/cartordercreate",
+      `${api_url}/cart/user/cartordercreate`,
       orderData,
       {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        withCredentials : true
       }
     );
 

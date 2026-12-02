@@ -35,19 +35,15 @@ export default function Notification() {
   const [notifications, setNotifications] = useState([]);
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
+    const api_url = import.meta.env.VITE_API_URL;
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: "",
     severity: "success",
   });
 
-  const token = localStorage.getItem("token");
 
-  const config = {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  };
+  
 
   const showMessage = (message, severity = "success") => {
     setSnackbar({ open: true, message, severity });
@@ -58,7 +54,7 @@ export default function Notification() {
     try {
       setLoading(true);
 
-      const response = await axios.get(`${API}/all`, config);
+      const response = await axios.get(`${api_url}/all`, {withCredentials : true});
 
       const data = response.data.deta;
 
@@ -79,7 +75,7 @@ export default function Notification() {
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, []);
 
   useEffect(() => {
     FetchNotifications();
@@ -88,7 +84,7 @@ export default function Notification() {
   // Mark single notification as read
   const MarkAsRead = async (id) => {
     try {
-      await axios.put(`${API}/read/${id}`, {}, config);
+      await axios.put(`${api_url}/read/${id}`, {}, {withCredentials : true});
 
       setNotifications((prev) =>
         prev.map((item) =>
@@ -105,7 +101,7 @@ export default function Notification() {
   // Mark all notifications as read
   const MarkAllRead = async () => {
     try {
-      await axios.put(`${API}/read-all`, {}, config);
+      await axios.put(`${api_url}/read-all`, {}, {withCredentials : true});
 
       setNotifications((prev) =>
         prev.map((item) => ({ ...item, isRead: true }))
@@ -120,7 +116,7 @@ export default function Notification() {
   // Delete notification
   const DeleteNotification = async (id) => {
     try {
-      await axios.delete(`${API}/delete/${id}`, config);
+      await axios.delete(`${api_url}/delete/${id}`, {withCredentials : true});
 
       setNotifications((prev) =>
         prev.filter((item) => item._id !== id)

@@ -17,6 +17,7 @@ import pdf_reouter from "./Route/InvoiceRoute.js";
 import whole_route from "./Route/WholeRoute.js"
 import purachse_router from "./Route/Purchaseroute.js";
 import payment_route from "./Route/paymentroute.js"
+import cookieParser from "cookie-parser";
 dotenv.config();
 
 const app = express();
@@ -56,6 +57,7 @@ const allowedOrigins = [
   /^http:\/\/127\.0\.0\.1:\d+$/
 ];
 
+app.use(cookieParser());
 app.use(
   cors({
     origin: (origin, callback) => {
@@ -88,6 +90,8 @@ app.use("/uploads", express.static("uploads"));
 
 // Database Connection
 await GetMongoConnection();
+
+
 
 // Routes
 app.use("/auth", login_router);

@@ -41,8 +41,6 @@ import MenuItem from "@mui/material/MenuItem";
 import { useNavigate } from "react-router-dom";
 
 export default function Viewsellar() {
-  const token = localStorage.getItem("token");
-
   const [deta, setdeta] = useState([]);
   const [loading, setloading] = useState(true);
 
@@ -73,6 +71,7 @@ export default function Viewsellar() {
     status: "Active",
   });
 
+  const api_url = import.meta.env.VITE_API_URL;
   const [editloading, seteditloading] = useState(false);
 
   // GET WHOLESALER DATA
@@ -80,10 +79,8 @@ export default function Viewsellar() {
     try {
       setloading(true);
 
-      const res = await axios.get("http://localhost:5600/sellar/viewsellar", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+      const res = await axios.get(`${api_url}/sellar/viewsellar`, {
+        withCredentials: true,
       });
 
       setdeta(res.data.data || []);
@@ -102,7 +99,7 @@ export default function Viewsellar() {
 
   useEffect(() => {
     fetchdata();
-  }, [token]);
+  }, []);
 
   // PAGE CHANGE
   const handlpagechange = (e, newpage) => {
@@ -252,7 +249,7 @@ export default function Viewsellar() {
       seteditloading(true);
 
       const res = await axios.put(
-        `http://localhost:5600/sellar/updatesellar/${editdata._id}`,
+        `${api_url}/sellar/updatesellar/${editdata._id}`,
         {
           Wholesaler_Name: editdata.Wholesaler_Name,
           Company_Name: editdata.Company_Name,
@@ -264,9 +261,7 @@ export default function Viewsellar() {
           status: editdata.status,
         },
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          withCredentials: true,
         },
       );
 
@@ -313,14 +308,9 @@ export default function Viewsellar() {
     if (!result.isConfirmed) return;
 
     try {
-      const res = await axios.delete(
-        `http://localhost:5600/sellar/deletesellar/${id}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
+      const res = await axios.delete(`${api_url}/sellar/deletesellar/${id}`, {
+        withCredentials: true,
+      });
 
       setdeta((prev) => prev.filter((item) => item._id !== id));
 

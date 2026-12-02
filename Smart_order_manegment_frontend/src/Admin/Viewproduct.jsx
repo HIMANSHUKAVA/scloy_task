@@ -48,11 +48,10 @@ import RefreshIcon from "@mui/icons-material/Refresh";
 import CategoryOutlinedIcon from "@mui/icons-material/CategoryOutlined";
 import SortIcon from "@mui/icons-material/Sort";
 
-const API = "http://localhost:5600";
 
 export default function Viewproduct() {
   const navigate = useNavigate();
-
+  const api_url = import.meta.env.VITE_API_URL;
   const [product, setproduct] = useState([]);
   const [loading, setloading] = useState(true);
 
@@ -74,10 +73,8 @@ export default function Viewproduct() {
     setloading(true);
 
     try {
-      const res = await axios.get(`${API}/view/product/admin/viewdeta`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+      const res = await axios.get(`${api_url}/view/product/admin/viewdeta`, {
+        withCredentials : true
       });
 
       setproduct(res.data.data || []);
@@ -224,10 +221,8 @@ export default function Viewproduct() {
     if (!result.isConfirmed) return;
 
     try {
-      const res = await axios.delete(`${API}/view/delete-product/${id}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+      const res = await axios.delete(`${api_url}/view/delete-product/${id}`, {
+        withCredentials :  true
       });
 
       setproduct((prev) => prev.filter((item) => item._id !== id));
@@ -838,7 +833,7 @@ export default function Viewproduct() {
                       const imageUrl = item.productImage
                         ? item.productImage.startsWith("http")
                           ? item.productImage
-                          : `${API}/${item.productImage.replace(/^\/+/, "")}`
+                          : `${api_url}/${item.productImage.replace(/^\/+/, "")}`
                         : "";
 
                       const stock = getStockStatus(item.stock);

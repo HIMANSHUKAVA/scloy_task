@@ -27,20 +27,14 @@ export default function PriceSummary({
   const [buttondisabled, setbuttondisabled] = useState(false);
 
   const navigate = useNavigate();
-
+  const api_url = import.meta.env.VITE_API_URL;
   const HandlCreateOrder = async () => {
     setbuttondisabled(true);
 
     try {
-      const res = await axios.post(
-        "http://localhost:5600/order/user/ordercreate",
-        deta,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        },
-      );
+      const res = await axios.post(`${api_url}/order/user/ordercreate`, deta, {
+        withCredentials: true,
+      });
 
       Swal.fire({
         icon: "success",

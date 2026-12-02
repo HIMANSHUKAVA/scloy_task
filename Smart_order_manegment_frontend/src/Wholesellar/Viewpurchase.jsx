@@ -53,19 +53,16 @@ export default function Viewpurchase() {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [openDialog, setOpenDialog] = useState(false);
 
+  const api_url = import.meta.env.VITE_API_URL;
+
   // Fetch Purchase Orders
   const ViewPurchaseOrder = async () => {
     setLoading(true);
 
     try {
-      const res = await axios.get(
-        "http://localhost:5600/purchase/viewpurchaseorder",
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        },
-      );
+      const res = await axios.get(`${api_url}purchase/viewpurchaseorder`, {
+        withCredentials: true,
+      });
 
       setdeta(res.data.data || []);
     } catch (er) {
@@ -207,14 +204,12 @@ export default function Viewpurchase() {
 
     try {
       const res = await axios.put(
-        `http://localhost:5600/purchase/cancelpurchaseorder/${id}`,
+        `${api_url}/purchase/cancelpurchaseorder/${id}`,
         {
           Status: "Cancelled",
         },
         {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
+          withCredentials: true,
         },
       );
 

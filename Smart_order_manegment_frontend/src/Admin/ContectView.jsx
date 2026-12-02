@@ -33,19 +33,16 @@ export default function ContectView() {
   const [reply, setReply] = useState({});
   const [updatingId, setUpdatingId] = useState(null);
 
-  const token = localStorage.getItem("token");
-
+  const api_url = import.meta.env.VITE_API_URL;
   // Fetch All Contact Messages
   const FetchContact = async () => {
     setLoading(true);
 
     try {
       const res = await axios.get(
-        "http://localhost:5600/contect/admin/contect/view",
+        `${api_url}/contect/admin/contect/view`,
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          withCredentials : true
         },
       );
 
@@ -95,14 +92,12 @@ export default function ContectView() {
 
     try {
       const res = await axios.put(
-        `http://localhost:5600/contect/admin/contect/update/${id}`,
+        `${api_url}/contect/admin/contect/update/${id}`,
         {
           adminReply: adminReply,
         },
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          withCredentials : true
         },
       );
 

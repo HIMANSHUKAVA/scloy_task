@@ -10,8 +10,10 @@ export function Generettoke(user) {
     },
     process.env.JWT_SECRET,
     {
-      expiresIn: "1h",
+      expiresIn: "30d",
     },
+
+   
   );
 }
 
@@ -38,12 +40,10 @@ export async function GetUserById(id) {
 }
 
 export async function UpdateById(id, user) {
-
-
-  const existing_user =await  loginmodel.findOne({
-    email : user.email,
-    _id : {$ne: id},
-  })
+  const existing_user = await loginmodel.findOne({
+    email: user.email,
+    _id: { $ne: id },
+  });
 
   if (existing_user) {
     throw new Error("Email already registered. Please use a different email.");
@@ -63,7 +63,7 @@ export async function DeleteById(id) {
   return result;
 }
 
-export async function ToggleActiveButton(id , isActive) {
+export async function ToggleActiveButton(id, isActive) {
   const result = await loginmodel.findByIdAndUpdate(
     id,
     {

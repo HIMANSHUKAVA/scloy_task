@@ -1,35 +1,34 @@
-import jwt from "jsonwebtoken";
 
+import jwt from "jsonwebtoken";
 
 export function VarifyTokenMiddlware(req, resp, next) {
   try {
-    const header = req.headers.authorization;
-
-    if (!header) {
-      return resp.status(401).json({
-        message: "JWT not provided",
-      });
-    }
-
-    const token = header.split(" ")[1];
+    // JWT cookie se read hoga
+    const token = req.cookies?.token;
 
     if (!token) {
       return resp.status(401).json({
-        message: "Invalid token format",
+        message: "JWT not provided. Please login.",
       });
     }
 
-    const decode = jwt.verify(token, process.env.JWT_SECRET);
+    // Verify JWT
+    const decode = jwt.verify(
+      token,
+      process.env.JWT_SECRET
+    );
 
     req.user = decode;
 
     next();
+
   } catch (error) {
     return resp.status(401).json({
       message: "Invalid or expired token",
     });
   }
 }
+
 export function HasRoleMiddlware(role) {
   return (req, resp, next) => {
     if (!req.user || req.user.role !== role) {
@@ -41,4 +40,3 @@ export function HasRoleMiddlware(role) {
     next();
   };
 }
-

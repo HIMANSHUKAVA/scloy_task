@@ -33,7 +33,6 @@ export default function Login() {
 
   const navigate = useNavigate();
 
-  
   const handleChange = (e) => {
     setError("");
 
@@ -43,6 +42,11 @@ export default function Login() {
     });
   };
 
+  const api_url = import.meta.env.VITE_API_URL;
+
+  console.log(api_url);
+  
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -50,35 +54,25 @@ export default function Login() {
     setError("");
 
     try {
-      const res = await axios.post(
-        "http://localhost:5600/auth/login-check",
-        deta,
-      );
+      const res = await axios.post(`${api_url}/auth/login-check`, deta, {
+        withCredentials: true,
+      });
 
-      localStorage.setItem("token", res.data.token);
       localStorage.setItem("username", res.data.data.username);
       localStorage.setItem("email", res.data.data.email);
       localStorage.setItem("role", res.data.data.role);
-      localStorage.setItem("userId" , res.data.data.id);
-
-
-      
-      
+      localStorage.setItem("userId", res.data.data.id);
 
       setdeta({
         email: "",
         password: "",
       });
 
-
-        Swal.fire("log in", res.data.message, "success");
+      Swal.fire("log in", res.data.message, "success");
       if (res.data.data.role === "User") {
-          navigate("/home");
-        
+        navigate("/home");
       } else if (res.data.data.role === "Admin") {
-        
-          navigate("/admin/home");
-        
+        navigate("/admin/home");
       } else {
         localStorage.clear();
         setError("Invalid user role");
@@ -86,11 +80,10 @@ export default function Login() {
     } catch (error) {
       setError(error.response?.data?.message || "Invalid email or password");
       Swal.fire({
-        icon : "error",
-        title : "wrong...",
-        text : error.response?.data?.message || "Invalid email or password",
-
-      })
+        icon: "error",
+        title: "wrong...",
+        text: error.response?.data?.message || "Invalid email or password",
+      });
     } finally {
       setLoading(false);
     }
@@ -237,7 +230,6 @@ export default function Login() {
               {loading ? "Logging in..." : "Login"}
             </Button>
           </Box>
-        
 
           {/* Register Link */}
           <Typography

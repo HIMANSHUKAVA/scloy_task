@@ -41,6 +41,7 @@ import Swal from "sweetalert2";
 
 export default function Users() {
   const navigate = useNavigate();
+    const api_url = import.meta.env.VITE_API_URL;
 
   // STATES
   const [deta, setdeta] = useState([]);
@@ -64,11 +65,9 @@ export default function Users() {
 
     try {
       const res = await axios.get(
-        "http://localhost:5600/auth/admin/getdeta",
+        `${api_url}/auth/admin/getdeta`,
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          withCredentials : true
         }
       );
 
@@ -186,11 +185,9 @@ export default function Users() {
     if (result.isConfirmed) {
       try {
         const res = await axios.delete(
-          `http://localhost:5600/auth/admin/deletebyid/${id}`,
+          `${api_url}/auth/admin/deletebyid/${id}`,
           {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
+            withCredentials : true
           }
         );
 
@@ -242,12 +239,10 @@ export default function Users() {
   const handleToggle = async (id, isActive) => {
     try {
       const res = await axios.put(
-        `http://localhost:5600/auth/admin/toggleroute/${id}`,
+        `${api_url}/auth/admin/toggleroute/${id}`,
         { isActive },
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          withCredentials : true
         }
       );
 

@@ -43,6 +43,13 @@ export async function ragisteruser(req, resp) {
     // 5. Generate token
     const token = Generettoke(result);
 
+    resp.cookie("token", token, {
+      httpOnly: true,
+      secure: false,
+      sameSite: "lax",
+      maxAge: 30 * 24 * 60 * 60 * 1000,
+    });
+
     return resp.status(201).json({
       message: "User created successfully",
       data: {
@@ -75,13 +82,13 @@ export async function loginuser(req, resp) {
 
     if (!result) {
       return resp.status(401).json({
-        message: "Invalid username and password",
+        message: "Invalid username or password",
       });
     }
 
     if (result.isActive === false) {
-      return resp.status(500).json({
-        message: "Admin Disabled Your Login Account Try Some Time Later",
+      return resp.status(403).json({
+        message: "Admin Disabled Your Login Account. Try Some Time Later",
       });
     }
 
@@ -93,11 +100,19 @@ export async function loginuser(req, resp) {
       });
     }
 
+    // Generate JWT
     const token = Generettoke(result);
+
+    // Set HttpOnly Cookie
+    resp.cookie("token", token, {
+      httpOnly: true,
+      secure: false,
+      sameSite: "lax",
+      maxAge: 30 * 24 * 60 * 60 * 1000,
+    });
 
     return resp.status(200).json({
       message: "Login successful",
-      token,
       data: {
         id: result._id,
         username: result.username,
@@ -167,7 +182,7 @@ export async function updatebyid(req, resp) {
     });
   } catch (error) {
     if (error.message.includes("Email already registered")) {
-       resp.status(409).json({
+      resp.status(409).json({
         message: error.message,
       });
     }
@@ -211,6 +226,54 @@ export async function togglebutton(req, resp) {
         ? "User enabled successfully"
         : "User disabled successfully",
       isActive: result.isActive,
+    });
+  } catch (error) {
+    return resp.status(500).json({
+      message: error.message,
+    });
+  }
+}
+
+import jwt from "jsonwebtoken";
+
+export async function VerifyUser(req, res) {
+  try {
+    const token = req.cookies.token;
+
+    if (!token) {
+      return res.status(401).json({
+        message: "Please login first",
+      });
+    }
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    return res.status(200).json({
+      message: "User authenticated",
+      data: {
+        user_id: decoded.user_id,
+        username: decoded.username,
+        role: decoded.role,
+      },
+    });
+  } catch (error) {
+    return res.status(401).json({
+      message: "Session expired. Please login again",
+    });
+  }
+}
+
+
+export async function logoutuser(req, resp) {
+  try {
+    resp.clearCookie("token", {
+      httpOnly: true,
+      secure: false,
+      sameSite: "lax",
+    });
+
+    return resp.status(200).json({
+      message: "Logout Successfully",
     });
   } catch (error) {
     return resp.status(500).json({

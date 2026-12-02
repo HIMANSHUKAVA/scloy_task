@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 
 import Box from "@mui/material/Box";
@@ -32,6 +31,7 @@ import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
 
 import AccountCircleIcon from "@mui/icons-material/AccountCircle";
 import Swal from "sweetalert2";
+import axios from "axios";
 
 export default function Drawers1({ children }) {
   // const [open, setOpen] = useState(true);
@@ -81,6 +81,8 @@ export default function Drawers1({ children }) {
     },
   ];
 
+  const api_url = import.meta.env.VITE_API_URL;
+
   const handleLogout = () => {
     Swal.fire({
       title: "Logout?",
@@ -95,7 +97,13 @@ export default function Drawers1({ children }) {
       color: "#172033",
     }).then((result) => {
       if (result.isConfirmed) {
-        localStorage.removeItem("token");
+        axios.post(
+          `${api_url}/auth/logout`,
+          {},
+          {
+            withCredentials: true,
+          },
+        );
         localStorage.removeItem("username");
         localStorage.removeItem("email");
 

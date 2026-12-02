@@ -29,13 +29,13 @@ import { useNavigate } from "react-router-dom";
 export default function Cart() {
   const [deta, setdeta] = useState([]);
   const [loading, setloading] = useState(true);
+  
+    const api_url = import.meta.env.VITE_API_URL;
 
   const FetchCart = () => {
     axios
-      .get("http://localhost:5600/cart/user/cartlist", {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
+      .get(`${api_url}/cart/user/cartlist`, {
+        withCredentials : true
       })
       .then((res) => {
         console.log("Cart", res.data.data);

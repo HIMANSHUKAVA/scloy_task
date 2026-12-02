@@ -17,10 +17,10 @@ import Box from "@mui/material/Box";
 export default function GetOrder() {
 
   const [order, setorder] = useState([]);
-
+  const api_url = import.meta.env.VITE_API_URL;
   useEffect(() => {
 
-    axios.get("http://localhost:5600/api/check-order")
+    axios.get(`${api_url}/api/check-order`)
       .then((res) => {
         setorder(res.data);
       })

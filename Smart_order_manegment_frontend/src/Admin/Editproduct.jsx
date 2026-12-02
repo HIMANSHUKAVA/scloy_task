@@ -29,6 +29,7 @@ const dark = "#111827";
 const muted = "#64748b";
 
 export default function Editproduct() {
+    const api_url = import.meta.env.VITE_API_URL;
   const [product, setProduct] = useState({});
   const [loading, setLoading] = useState(true);
 
@@ -39,11 +40,9 @@ export default function Editproduct() {
   useEffect(() => {
     axios
       .get(
-        `http://localhost:5600/view/product/admin/single-product/${id}`,
+        `${api_url}/view/product/admin/single-product/${id}`,
         {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
+          withCredentials : true
         }
       )
       .then((res) => {
@@ -144,12 +143,10 @@ export default function Editproduct() {
         }
 
         const res = await axios.put(
-          `http://localhost:5600/view/updateproductbyid/${id}`,
+          `${api_url}/view/updateproductbyid/${id}`,
           formData,
           {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("token")}`,
-            },
+            withCredentials : true
           }
         );
 

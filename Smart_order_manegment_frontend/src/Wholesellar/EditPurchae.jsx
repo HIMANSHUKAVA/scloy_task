@@ -28,14 +28,13 @@ export default function EditPurchae() {
 
   const [order, setorder] = useState(null);
   const [loading, setloading] = useState(true);
+    const api_url = import.meta.env.VITE_API_URL;
   const [saving, setsaving] = useState(false);
 
   useEffect(() => {
     axios
-      .get(`http://localhost:5600/purchase/viewpurchaseorder/${id}`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
+      .get(`${api_url}/purchase/viewpurchaseorder/${id}`, {
+       withCredentials : true
       })
       .then((res) => {
         setorder(res.data.data);
@@ -102,12 +101,10 @@ export default function EditPurchae() {
       };
 
       const res = await axios.put(
-        `http://localhost:5600/purchase/updatequantity/${id}`,
+        `${api_url}/purchase/updatequantity/${id}`,
         data,
         {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
+          withCredentials : true
         },
       );
 

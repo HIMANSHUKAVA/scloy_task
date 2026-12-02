@@ -24,15 +24,13 @@ export default function Editadmin() {
     password: "",
     confirmpassword: "",
   });
-
+  const api_url = import.meta.env.VITE_API_URL;
   useEffect(() => {
     axios
       .get(
-        `http://localhost:5600/auth/admin/finduserbyid/${localStorage.getItem("userId")}`,
+        `${api_url}/auth/admin/finduserbyid/${localStorage.getItem("userId")}`,
         {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
+          withCredentials: true,
         },
       )
       .then((res) => {
@@ -146,7 +144,6 @@ export default function Editadmin() {
 
   const navigate = useNavigate();
 
-
   const handlesubmit = async (e) => {
     e.preventDefault();
 
@@ -171,12 +168,10 @@ export default function Editadmin() {
 
         if (result.isConfirmed) {
           await axios.put(
-            `http://localhost:5600/auth/admin/updatebyuser/${localStorage.getItem("userId")}`,
+            `${api_url}/auth/admin/updatebyuser/${localStorage.getItem("userId")}`,
             updatedData,
             {
-              headers: {
-                Authorization: `Bearer ${localStorage.getItem("token")}`,
-              },
+              withCredentials: true,
             },
           );
 

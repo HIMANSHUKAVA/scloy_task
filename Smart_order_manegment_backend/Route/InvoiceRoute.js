@@ -22,4 +22,5 @@ pdf_router.get(
   HasRoleMiddlware("Admin"),
   pdfcontroller,
 );
+
 export default pdf_router;

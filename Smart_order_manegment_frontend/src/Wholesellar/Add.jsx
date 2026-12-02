@@ -42,6 +42,7 @@ export default function Add() {
   });
 
   const [validate, setvalidate] = useState({});
+  const api_url = import.meta.env.VITE_API_URL;
 
   // VALIDATION FUNCTION
   const validetion = () => {
@@ -125,9 +126,7 @@ export default function Add() {
     }));
   };
 
-
   const navigate = useNavigate();
-
 
   // SAVE BUTTON
   const handlesubmit = async () => {
@@ -144,15 +143,9 @@ export default function Add() {
     }
 
     try {
-      const res = await axios.post(
-        "http://localhost:5600/sellar/addsellar",
-        wholesellar,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        },
-      );
+      const res = await axios.post(`${api_url}/sellar/addsellar`, wholesellar, {
+        withCredentials: true,
+      });
 
       Swal.fire({
         icon: "success",
@@ -161,7 +154,7 @@ export default function Add() {
         confirmButtonColor: "#16a34a",
       });
 
-      navigate("/admin/viewsellar")
+      navigate("/admin/viewsellar");
 
       // Form reset
       setwholesellar({

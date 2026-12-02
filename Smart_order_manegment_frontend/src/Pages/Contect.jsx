@@ -82,7 +82,7 @@ export default function Contect() {
   };
 
   // Submit form
-
+  const api_url = import.meta.env.VITE_API_URL;
   const HandleSubmit = async (e) => {
     e.preventDefault();
 
@@ -102,17 +102,13 @@ export default function Contect() {
     try {
       const token = localStorage.getItem("token");
 
-
       const response = await axios.post(
-        "http://localhost:5600/contect/user/contect/add",
+        `${api_url}/contect/user/contect/add`,
         {
           payload,
         },
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
+          withCredentials: true,
         },
       );
 

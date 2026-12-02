@@ -47,15 +47,12 @@ export default function Paymentview() {
 
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(5);
-
+  const api_url = import.meta.env.VITE_API_URL;
   // Fetch Payments
   useEffect(() => {
     axios
-      .get(`http://localhost:5600/payment/admin/viewpayment`, {
-        headers: {
-            
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
+      .get(`${api_url}/payment/admin/viewpayment`, {
+        withCredentials : true
       })
       .then((res) => {
         console.log(res);

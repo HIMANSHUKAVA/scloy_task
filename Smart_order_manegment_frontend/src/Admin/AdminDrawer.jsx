@@ -99,10 +99,16 @@ export default function AdminDrawer({ children }) {
       to: "/admin/viewpurchaseorder",
     },
     {
-      text: "payment",
+      text: "user payment list",
       icon: <PaymentIcon />,
       to: "/admin/viewpayment",
     },
+
+    {
+      text: "suplier payment",
+      icon: <PaymentIcon />,
+      to : "/admin/viewsellarpayment"
+    }
   ];
 
   const api_url = import.meta.env.VITE_API_URL;

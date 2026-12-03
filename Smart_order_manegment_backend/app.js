@@ -18,6 +18,7 @@ import whole_route from "./Route/WholeRoute.js"
 import purachse_router from "./Route/Purchaseroute.js";
 import payment_route from "./Route/paymentroute.js"
 import cookieParser from "cookie-parser";
+import pay_route from "./Route/sellarpaymentroute.js"
 dotenv.config();
 
 const app = express();
@@ -105,6 +106,7 @@ app.use("/notification", notification_routes);
 app.use("/sellar" , whole_route)
 app.use("/purchase" , purachse_router)
 app.use("/payment" , payment_route)
+app.use("/sellarpayment" , pay_route)
 // Start Server
 http_server.listen(5600, () => {
   console.log("Server running on port 5600");

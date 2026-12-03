@@ -262,7 +262,7 @@ export default function ReciveStock() {
       // NORMAL STATUS UPDATE
 
       const res = await axios.put(
-        `${api_url}purchase/updatepurchaseorder/${id}`,
+        `${api_url}/purchase/updatepurchaseorder/${id}`,
         { Status: status },
         {
           withCredentials : true
@@ -293,6 +293,8 @@ export default function ReciveStock() {
         icon: "success",
       });
     } catch (er) {
+      console.log(er);
+      
       Swal.fire({
         title: "Error!",
         text:

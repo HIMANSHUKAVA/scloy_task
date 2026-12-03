@@ -37,6 +37,8 @@ import Editadmin from "./Admin/Editadmin";
 import Payment from "./Pages/Payment";
 import Paymentview from "./Admin/Paymentview";
 import Checkout from "./Pages/Checkout";
+import CreatePayment from "./Admin/CreatePayment";
+import ViewSellarPayment from "./Admin/ViewSellarPayment";
 export default function App() {
   return (
     <BrowserRouter>
@@ -81,6 +83,8 @@ export default function App() {
           <Route path="/admin/editpurchaseorder/:id" element={<EditPurchae/>}/>
           <Route path="/admin/edit" element={<Editadmin/>}/>
           <Route path="/admin/viewpayment" element={<Paymentview/>}/>
+          <Route path="/admin/createpaymentorder/:id" element={<CreatePayment/>}/>
+          <Route path="/admin/viewsellarpayment" element={<ViewSellarPayment/>}/>
           
           
         </Route>

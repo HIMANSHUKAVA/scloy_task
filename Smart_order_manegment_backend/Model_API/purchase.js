@@ -14,7 +14,12 @@ export async function Createpurchaseorder(order) {
     throw error;
   }
 
-  const result = await purchase_model.create(order);
+  const result = await purchase_model.create({
+    ...order,
+    Total_Paid: 0,
+    Remaining_Amount: order.Grand_Total,
+    Payment_Status: "Unpaid",
+  });
 
   return result;
 }

@@ -18,6 +18,9 @@ export async function Finddetailwholsellar(id) {
   return result;
 }
 
+
+
+
 export async function UpdateWholesellar(id, wholesellar) {
   const result = await whole_model.findByIdAndUpdate(id, wholesellar, {
     returnDocument: "after",

@@ -321,12 +321,10 @@ export default function Addpurchaseorder() {
       setLoading(true);
 
       const res = await axios.post(
-        `${API}/purchase/addpurchaseorder`,
+        `${api_url}/purchase/addpurchaseorder`,
         purchase,
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          withCredentials : true
         },
       );
 
@@ -337,7 +335,11 @@ export default function Addpurchaseorder() {
         confirmButtonColor: "#4F46E5",
       });
 
-      navigate("/admin/home");
+      console.log(res);
+      
+
+      navigate(`/admin/createpaymentorder/${res.data.data._id}`)
+
     } catch (er) {
       Swal.fire({
         title: "Error!",

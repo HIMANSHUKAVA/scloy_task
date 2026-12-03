@@ -57,7 +57,7 @@ export default function ProtectedRoute({ allowedRole }) {
       return <Navigate to="/home" replace />;
     }
 
-    return <Navigate to="/" replace />;
+    return <Navigate to="/login" replace />;
   }
 
   return <Outlet />;

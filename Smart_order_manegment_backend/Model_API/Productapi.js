@@ -56,7 +56,7 @@ export async function Addproduct(product) {
 
 // View All Products
 export async function viewproduct() {
-  const result = await product_model.find();
+  const result = await product_model.find().sort({ createdAt: -1 });
   return result;
 }
 

@@ -7,7 +7,7 @@ export async function Addwholesellar(wholesellar) {
 }
 
 export async function Viewwholesellar() {
-  const result = await whole_model.find();
+  const result = await whole_model.find().sort({ createdAt: -1 })
 
   return result;
 }

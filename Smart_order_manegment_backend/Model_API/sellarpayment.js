@@ -1,6 +1,6 @@
 import sellar_paymentmodel from "../Model/paymentsellar.js";
 import purchase_model from "../Model/purchasemodel.js";
-
+import Counter from "../Schema/Counter.js";
 import whole_model from "../Model/whallsellarmodel.js";
 export async function createpayment(payment) {
   try {
@@ -32,7 +32,26 @@ export async function createpayment(payment) {
       throw new Error("Payment amount greater than remaining amount");
     }
 
-    const result = await sellar_paymentmodel.create(payment);
+    // Generate Transaction ID
+    const year = new Date().getFullYear();
+
+    const counter = await Counter.findOneAndUpdate(
+      { name: `TXN-${year}` },
+      { $inc: { seq: 1 } },
+      {
+        new: true,
+        upsert: true,
+        setDefaultsOnInsert: true,
+      },
+    );
+
+    const transactionId = `TXN-${year}-${String(counter.seq).padStart(6, "0")}`;
+
+    // Create Payment
+    const result = await sellar_paymentmodel.create({
+      ...payment,
+      Transaction_ID: transactionId,
+    });
 
     // Calculate updated payment details
     const updated_total_paid = total_paid + payment.Amount;
@@ -57,7 +76,18 @@ export async function createpayment(payment) {
   }
 }
 export async function ViewSellarPayment() {
-  const result = sellar_paymentmodel.find();
+  const result = await sellar_paymentmodel
+    .find()
+    .populate(
+      "Purchase_Order_ID",
+      "PO_Number Total_Paid Remaining_Amount Payment_Status Products Subtotal Tax Grand_Total Order_Date Expected_Delivery_Date Status",
+    )
+    .populate(
+      "Wholesaler_ID",
+      "Wholesaler_Name Company_Name Contact_person Mobile_number Email Address GST_Number status",
+    )
+    .populate("Paid_By", "name username")
+    .sort({ createdAt: -1 });
 
   return result;
 }
@@ -95,26 +125,27 @@ export async function getpaymentbywholid(id) {
 
     const purchase_order = await purchase_model.find({
       Wholesaler_ID: id,
-      Status: { $in: ["Ordered", "Partially Received", "Received" , "Draft"] },
+      Status: {
+        $in: ["Ordered", "Partially Received", "Received", "Draft"],
+      },
     });
 
-    if (!purchase_order.length) {
-      return {
-        wholesaler,
-        orders: [],
-      };
-    }
-
-    const success_payment = await Promise.all(
+    const all_orders = await Promise.all(
       purchase_order.map(async (order) => {
         const payment = await sellar_paymentmodel.find({
           Purchase_Order_ID: order._id,
-          Payment_Status: ["Success"],
+          Payment_Status: "Success",
         });
 
-        const total_paid = payment.reduce((sum, item) => sum + item.Amount, 0);
+        const total_paid = payment.reduce(
+          (sum, item) => sum + Number(item.Amount || 0),
+          0,
+        );
 
-        const remaining_amount = order.Grand_Total - total_paid;
+        const remaining_amount = Math.max(
+          0,
+          Number(order.Grand_Total || 0) - total_paid,
+        );
 
         return {
           ...order.toObject(),
@@ -130,13 +161,9 @@ export async function getpaymentbywholid(id) {
       }),
     );
 
-    const pending_orders = success_payment.filter(
-      (order) => order.Remaining_Amount > 0,
-    );
-
     return {
       wholesaler,
-      orders: pending_orders,
+      orders: all_orders,
     };
   } catch (error) {
     throw new Error(error.message);

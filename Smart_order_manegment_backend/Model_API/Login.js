@@ -28,7 +28,7 @@ export async function LoginApi(email) {
 }
 
 export async function GetRagisterdUser() {
-  const result = await loginmodel.find({ role: "User" }).select("-password");
+  const result = await loginmodel.find({ role: "User" }).select("-password").sort({ createdAt: -1 });
 
   return result;
 }

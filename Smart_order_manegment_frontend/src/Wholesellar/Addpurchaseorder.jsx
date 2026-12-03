@@ -65,14 +65,11 @@ export default function Addpurchaseorder() {
   const api_url = import.meta.env.VITE_API_URL;
   const navigate = useNavigate();
 
-  const token = localStorage.getItem("token");
-
   const [sellar, setsellar] = useState([]);
   const [productdetail, setproductdetail] = useState([]);
   const [loading, setLoading] = useState(false);
 
   const [purchase, setpurchase] = useState({
-    PO_Number: "",
     Wholesaler_ID: "",
 
     Products: [
@@ -272,11 +269,6 @@ export default function Addpurchaseorder() {
 
   // Create Purchase Order
   const handlordercreate = async () => {
-    if (!purchase.PO_Number.trim()) {
-      Swal.fire("Required", "Please enter Purchase Order Number.", "warning");
-      return;
-    }
-
     if (!purchase.Wholesaler_ID) {
       Swal.fire("Required", "Please select a supplier.", "warning");
       return;
@@ -324,7 +316,7 @@ export default function Addpurchaseorder() {
         `${api_url}/purchase/addpurchaseorder`,
         purchase,
         {
-          withCredentials : true
+          withCredentials: true,
         },
       );
 
@@ -336,10 +328,8 @@ export default function Addpurchaseorder() {
       });
 
       console.log(res);
-      
 
-      navigate(`/admin/createpaymentorder/${res.data.data._id}`)
-
+      navigate(`/admin/createpaymentorder/${res.data.data._id}`);
     } catch (er) {
       Swal.fire({
         title: "Error!",
@@ -542,16 +532,6 @@ export default function Addpurchaseorder() {
               gap: 2.5,
             }}
           >
-            <TextField
-              fullWidth
-              label="Purchase Order Number"
-              placeholder="PO-2026-001"
-              value={purchase.PO_Number}
-              onChange={(e) =>
-                handlePurchaseChange("PO_Number", e.target.value)
-              }
-              sx={fieldStyle}
-            />
             <TextField
               fullWidth
               type="date"

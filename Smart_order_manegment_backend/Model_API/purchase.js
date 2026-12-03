@@ -1,11 +1,28 @@
 import purchase_model from "../Model/purchasemodel.js";
 import product_model from "../Model/ProductModel.js";
 import whole_model from "../Model/whallsellarmodel.js";
+import Counter from "../Schema/Counter.js";
 import mongoose from "mongoose";
+
 export async function Createpurchaseorder(order) {
+  const year = new Date().getFullYear();
+
+  // Generate PO Number
+  const counter = await Counter.findOneAndUpdate(
+    { name: `PO-${year}` },
+    { $inc: { seq: 1 } },
+    {
+      new: true,
+      upsert: true,
+      setDefaultsOnInsert: true,
+    },
+  );
+
+  const poNumber = `PO-${year}-${String(counter.seq).padStart(4, "0")}`;
+
   // Check duplicate PO Number
   const existingPO = await purchase_model.findOne({
-    PO_Number: order.PO_Number,
+    PO_Number: poNumber,
   });
 
   if (existingPO) {
@@ -16,6 +33,7 @@ export async function Createpurchaseorder(order) {
 
   const result = await purchase_model.create({
     ...order,
+    PO_Number: poNumber,
     Total_Paid: 0,
     Remaining_Amount: order.Grand_Total,
     Payment_Status: "Unpaid",
@@ -34,7 +52,7 @@ export async function ViewPurchase() {
     .populate(
       "Wholesaler_ID",
       "Wholesaler_Name Company_Name Mobile_number  Email Address Contact_person",
-    );
+    ).sort({ createdAt: -1 });
   return result;
 }
 

@@ -31,12 +31,11 @@ export default function CreatePayment() {
   const [paymentType, setPaymentType] = useState("Partial Payment");
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("UPI");
-  const [transactionId, setTransactionId] = useState("");
   const [notes, setNotes] = useState("");
   const navigate = useNavigate();
   const { id } = useParams();
 
-    const api_url = import.meta.env.VITE_API_URL;
+  const api_url = import.meta.env.VITE_API_URL;
 
   useEffect(() => {
     axios
@@ -77,8 +76,6 @@ export default function CreatePayment() {
 
   const wholesaler = deta.Wholesaler_ID || {};
 
-
-
   const handlpayment = async () => {
     if (currentAmount <= 0) {
       return Swal.fire({
@@ -116,7 +113,6 @@ export default function CreatePayment() {
       Wholesaler_ID: wholesaler._id,
       Amount: currentAmount,
       Payment_Method: paymentMethod,
-      Transaction_ID: transactionId,
       Payment_Date: Date.now(),
       Payment_Status: "Success",
       Paid_By: localStorage.getItem("userId"),
@@ -454,16 +450,6 @@ export default function CreatePayment() {
                 <MenuItem value="Bank Transfer">Bank Transfer</MenuItem>
                 <MenuItem value="Cheque">Cheque</MenuItem>
               </TextField>
-            </Grid>
-
-            <Grid item xs={12} md={6}>
-              <TextField
-                fullWidth
-                label="Transaction ID"
-                value={transactionId}
-                onChange={(e) => setTransactionId(e.target.value)}
-                placeholder="Enter transaction reference"
-              />
             </Grid>
 
             <Grid item xs={12}>

@@ -26,8 +26,7 @@ export async function viewwishlist(userid) {
   try {
     const result = await wishlist_model.findOne({
       userId: userid,
-    });
-
+    }).sort({ createdAt: -1 });
     if (!result) {
       return [];
     }

@@ -25,7 +25,7 @@ export async function viewcart(userid) {
   try {
     const deta = await add_to_cart_model.findOne({
       userId: userid,
-    });
+    }).sort({ createdAt: -1 });
 
     if (!deta) {
       return [];

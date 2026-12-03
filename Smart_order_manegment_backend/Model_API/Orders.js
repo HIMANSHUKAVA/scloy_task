@@ -13,6 +13,7 @@ import {
   SendLowStockEmail,
 } from "../Mail/MailAPI.js";
 import { GenretInvoice } from "./Invoice.js";
+import Counter from "../Schema/Counter.js";
 
 async function SendNotification(type, message, title) {
   try {

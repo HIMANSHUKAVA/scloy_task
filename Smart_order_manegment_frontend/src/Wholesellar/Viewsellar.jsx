@@ -1,7 +1,9 @@
-import React, { useEffect, useMemo, useState } from "react";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import AdminDrawer from "../Admin/AdminDrawer";
 import axios from "axios";
 import Swal from "sweetalert2";
+import { useNavigate } from "react-router-dom";
 
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
@@ -26,10 +28,11 @@ import DialogTitle from "@mui/material/DialogTitle";
 import DialogContent from "@mui/material/DialogContent";
 import DialogActions from "@mui/material/DialogActions";
 import Divider from "@mui/material/Divider";
+import MenuItem from "@mui/material/MenuItem";
+
 import SearchIcon from "@mui/icons-material/Search";
 import BusinessIcon from "@mui/icons-material/Business";
 import StorefrontIcon from "@mui/icons-material/Storefront";
-import RefreshIcon from "@mui/icons-material/Refresh";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutlined";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import PhoneOutlinedIcon from "@mui/icons-material/PhoneOutlined";
@@ -37,12 +40,14 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
-import MenuItem from "@mui/material/MenuItem";
-import { useNavigate } from "react-router-dom";
 
 export default function Viewsellar() {
+  const navigate = useNavigate();
+  const api_url = import.meta.env.VITE_API_URL;
+
   const [deta, setdeta] = useState([]);
   const [loading, setloading] = useState(true);
+  const [editloading, seteditloading] = useState(false);
 
   // Pagination
   const [page, setpage] = useState(0);
@@ -71,11 +76,8 @@ export default function Viewsellar() {
     status: "Active",
   });
 
-  const api_url = import.meta.env.VITE_API_URL;
-  const [editloading, seteditloading] = useState(false);
-
   // GET WHOLESALER DATA
-  const fetchdata = async () => {
+  const fetchdata = useCallback(async () => {
     try {
       setloading(true);
 
@@ -95,11 +97,11 @@ export default function Viewsellar() {
     } finally {
       setloading(false);
     }
-  };
+  }, [api_url]);
 
   useEffect(() => {
     fetchdata();
-  }, []);
+  }, [fetchdata]);
 
   // PAGE CHANGE
   const handlpagechange = (e, newpage) => {
@@ -125,9 +127,9 @@ export default function Viewsellar() {
 
   // SEARCH + SORT
   const filtereddata = useMemo(() => {
-    const searchdata = deta.filter((item) => {
-      const value = search.toLowerCase().trim();
+    const value = search.toLowerCase().trim();
 
+    const searchdata = deta.filter((item) => {
       return (
         item.Wholesaler_Name?.toLowerCase().includes(value) ||
         item.Company_Name?.toLowerCase().includes(value) ||
@@ -143,10 +145,14 @@ export default function Viewsellar() {
       const first = a[sort.field] ?? "";
       const second = b[sort.field] ?? "";
 
-      const result = String(first).localeCompare(String(second), undefined, {
-        numeric: true,
-        sensitivity: "base",
-      });
+      const result = String(first).localeCompare(
+        String(second),
+        undefined,
+        {
+          numeric: true,
+          sensitivity: "base",
+        },
+      );
 
       return sort.direction === "asc" ? result : -result;
     });
@@ -308,9 +314,12 @@ export default function Viewsellar() {
     if (!result.isConfirmed) return;
 
     try {
-      const res = await axios.delete(`${api_url}/sellar/deletesellar/${id}`, {
-        withCredentials: true,
-      });
+      const res = await axios.delete(
+        `${api_url}/sellar/deletesellar/${id}`,
+        {
+          withCredentials: true,
+        },
+      );
 
       setdeta((prev) => prev.filter((item) => item._id !== id));
 
@@ -342,7 +351,6 @@ export default function Viewsellar() {
     },
   };
 
-  const navigate = useNavigate();
   return (
     <AdminDrawer>
       <Box
@@ -357,10 +365,12 @@ export default function Viewsellar() {
           {/* PAGE HEADER */}
           <Stack
             direction={{ xs: "column", sm: "row" }}
-            justifyContent="space-between"
-            alignItems={{ xs: "flex-start", sm: "center" }}
             spacing={2}
-            mb={3}
+            sx={{
+              justifyContent: "space-between",
+              alignItems: { xs: "flex-start", sm: "center" },
+              mb: 3,
+            }}
           >
             <Box sx={{ flexGrow: 1 }}>
               <Typography
@@ -371,10 +381,15 @@ export default function Viewsellar() {
                 Wholesaler Management
               </Typography>
 
-              <Typography color="#64748b" fontSize={14} mt={0.5}>
+              <Typography
+                color="#64748b"
+                fontSize={14}
+                sx={{ mt: 0.5 }}
+              >
                 View, search and manage all your wholesalers.
               </Typography>
             </Box>
+
             <Box>
               <Button
                 variant="contained"
@@ -389,16 +404,13 @@ export default function Viewsellar() {
                   color: "#fff",
                   boxShadow: "0 4px 12px rgba(79, 70, 229, 0.25)",
                   transition: "all 0.3s ease",
-
                   "&:hover": {
                     bgcolor: "#4338CA",
                     boxShadow: "0 6px 16px rgba(79, 70, 229, 0.35)",
                     transform: "translateY(-2px)",
                   },
                 }}
-                onClick={() => {
-                  navigate("/admin/addwholesaller");
-                }}
+                onClick={() => navigate("/admin/addwholesaller")}
               >
                 + Add Wholesaler
               </Button>
@@ -426,7 +438,11 @@ export default function Viewsellar() {
                 borderRadius: 3,
               }}
             >
-              <Stack direction="row" alignItems="center" spacing={2}>
+              <Stack
+                direction="row"
+                spacing={2}
+                sx={{ alignItems: "center" }}
+              >
                 <Avatar sx={{ bgcolor: "#eef2ff", color: "#4f46e5" }}>
                   <StorefrontIcon />
                 </Avatar>
@@ -450,7 +466,11 @@ export default function Viewsellar() {
                 borderRadius: 3,
               }}
             >
-              <Stack direction="row" alignItems="center" spacing={2}>
+              <Stack
+                direction="row"
+                spacing={2}
+                sx={{ alignItems: "center" }}
+              >
                 <Avatar sx={{ bgcolor: "#dcfce7", color: "#16a34a" }}>
                   <BusinessIcon />
                 </Avatar>
@@ -474,7 +494,11 @@ export default function Viewsellar() {
                 borderRadius: 3,
               }}
             >
-              <Stack direction="row" alignItems="center" spacing={2}>
+              <Stack
+                direction="row"
+                spacing={2}
+                sx={{ alignItems: "center" }}
+              >
                 <Avatar sx={{ bgcolor: "#fee2e2", color: "#dc2626" }}>
                   <PersonOutlineIcon />
                 </Avatar>
@@ -518,7 +542,11 @@ export default function Viewsellar() {
                   All Wholesalers
                 </Typography>
 
-                <Typography fontSize={13} color="#64748b" mt={0.5}>
+                <Typography
+                  fontSize={13}
+                  color="#64748b"
+                  sx={{ mt: 0.5 }}
+                >
                   {filtereddata.length} records found
                 </Typography>
               </Box>
@@ -538,12 +566,14 @@ export default function Viewsellar() {
                     backgroundColor: "#fff",
                   },
                 }}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <SearchIcon color="action" />
-                    </InputAdornment>
-                  ),
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchIcon color="action" />
+                      </InputAdornment>
+                    ),
+                  },
                 }}
               />
             </Box>
@@ -593,7 +623,10 @@ export default function Viewsellar() {
                     <TableRow>
                       <TableCell colSpan={9} align="center" sx={{ py: 7 }}>
                         <CircularProgress size={32} />
-                        <Typography color="text.secondary" mt={1}>
+                        <Typography
+                          color="text.secondary"
+                          sx={{ mt: 1 }}
+                        >
                           Loading wholesalers...
                         </Typography>
                       </TableCell>
@@ -618,7 +651,11 @@ export default function Viewsellar() {
                           No Wholesalers Found
                         </Typography>
 
-                        <Typography fontSize={13} color="#64748b" mt={0.5}>
+                        <Typography
+                          fontSize={13}
+                          color="#64748b"
+                          sx={{ mt: 0.5 }}
+                        >
                           Try changing your search keyword.
                         </Typography>
                       </TableCell>
@@ -638,15 +675,15 @@ export default function Viewsellar() {
                           },
                         }}
                       >
-                        <TableCell color="text.secondary">
+                        <TableCell sx={{ color: "text.secondary" }}>
                           {page * rowperpage + index + 1}
                         </TableCell>
 
                         <TableCell>
                           <Stack
                             direction="row"
-                            alignItems="center"
                             spacing={1.5}
+                            sx={{ alignItems: "center" }}
                           >
                             <Avatar
                               sx={{
@@ -670,8 +707,8 @@ export default function Viewsellar() {
                         <TableCell>
                           <Stack
                             direction="row"
-                            alignItems="center"
                             spacing={1}
+                            sx={{ alignItems: "center" }}
                           >
                             <BusinessIcon
                               sx={{ fontSize: 17, color: "#94a3b8" }}
@@ -685,8 +722,8 @@ export default function Viewsellar() {
                         <TableCell>
                           <Stack
                             direction="row"
-                            alignItems="center"
                             spacing={1}
+                            sx={{ alignItems: "center" }}
                           >
                             <PersonOutlineIcon
                               sx={{ fontSize: 17, color: "#94a3b8" }}
@@ -700,8 +737,8 @@ export default function Viewsellar() {
                         <TableCell>
                           <Stack
                             direction="row"
-                            alignItems="center"
                             spacing={1}
+                            sx={{ alignItems: "center" }}
                           >
                             <PhoneOutlinedIcon
                               sx={{ fontSize: 16, color: "#94a3b8" }}
@@ -715,13 +752,15 @@ export default function Viewsellar() {
                         <TableCell>
                           <Stack
                             direction="row"
-                            alignItems="center"
                             spacing={1}
+                            sx={{ alignItems: "center" }}
                           >
                             <EmailOutlinedIcon
                               sx={{ fontSize: 16, color: "#94a3b8" }}
                             />
-                            <Typography fontSize={13}>{item.Email}</Typography>
+                            <Typography fontSize={13}>
+                              {item.Email}
+                            </Typography>
                           </Stack>
                         </TableCell>
 
@@ -754,9 +793,11 @@ export default function Viewsellar() {
                         <TableCell align="center">
                           <Stack
                             direction="row"
-                            alignItems="center"
-                            justifyContent="center"
                             spacing={1.5}
+                            sx={{
+                              alignItems: "center",
+                              justifyContent: "center",
+                            }}
                           >
                             <Button
                               size="small"
@@ -838,10 +879,12 @@ export default function Viewsellar() {
         onClose={() => setopenedit(false)}
         fullWidth
         maxWidth="sm"
-        PaperProps={{
-          sx: {
-            borderRadius: 3,
-            p: 0.5,
+        slotProps={{
+          paper: {
+            sx: {
+              borderRadius: 3,
+              p: 0.5,
+            },
           },
         }}
       >
@@ -858,7 +901,12 @@ export default function Viewsellar() {
             <Typography fontSize={20} fontWeight={800} color="#172554">
               Edit Wholesaler
             </Typography>
-            <Typography fontSize={13} color="#64748b" mt={0.4}>
+
+            <Typography
+              fontSize={13}
+              color="#64748b"
+              sx={{ mt: 0.4 }}
+            >
               Update wholesaler information
             </Typography>
           </Box>
@@ -918,7 +966,11 @@ export default function Viewsellar() {
               name="Mobile_number"
               value={editdata.Mobile_number}
               onChange={handleeditchange}
-              inputProps={{ maxLength: 10 }}
+              slotProps={{
+                htmlInput: {
+                  maxLength: 10,
+                },
+              }}
               sx={editInputStyle}
             />
 
@@ -950,7 +1002,11 @@ export default function Viewsellar() {
               name="GST_Number"
               value={editdata.GST_Number}
               onChange={handleeditchange}
-              inputProps={{ maxLength: 15 }}
+              slotProps={{
+                htmlInput: {
+                  maxLength: 15,
+                },
+              }}
               sx={editInputStyle}
             />
 

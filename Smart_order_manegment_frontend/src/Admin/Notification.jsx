@@ -3,71 +3,71 @@ import React, { useEffect, useState, useCallback } from "react";
 import axios from "axios";
 import AdminDrawer from "./AdminDrawer";
 
-import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
-import Paper from '@mui/material/Paper';
-import Stack from '@mui/material/Stack';
-import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
-import IconButton from '@mui/material/IconButton';
-import Divider from '@mui/material/Divider';
-import Avatar from '@mui/material/Avatar';
-import CircularProgress from '@mui/material/CircularProgress';
-import Tabs from '@mui/material/Tabs';
-import Tab from '@mui/material/Tab';
-import Tooltip from '@mui/material/Tooltip';
-import Snackbar from '@mui/material/Snackbar';
-import Alert from '@mui/material/Alert';
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Paper from "@mui/material/Paper";
+import Stack from "@mui/material/Stack";
+import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
+import IconButton from "@mui/material/IconButton";
+import Divider from "@mui/material/Divider";
+import Avatar from "@mui/material/Avatar";
+import CircularProgress from "@mui/material/CircularProgress";
+import Tabs from "@mui/material/Tabs";
+import Tab from "@mui/material/Tab";
+import Tooltip from "@mui/material/Tooltip";
+import Snackbar from "@mui/material/Snackbar";
+import Alert from "@mui/material/Alert";
+
 import NotificationsActiveIcon from "@mui/icons-material/NotificationsActive";
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
 import Inventory2Icon from "@mui/icons-material/Inventory2";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
-import MailIcon from '@mui/icons-material/Mail';
-import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
+import MailIcon from "@mui/icons-material/Mail";
 import DoneAllIcon from "@mui/icons-material/DoneAll";
 import MarkEmailReadIcon from "@mui/icons-material/MarkEmailRead";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
-import DeleteIcon from '@mui/icons-material/Delete';
-const API = "http://localhost:5600/notification";
+import DeleteIcon from "@mui/icons-material/Delete";
 
 export default function Notification() {
+  const api_url = import.meta.env.VITE_API_URL;
+
   const [notifications, setNotifications] = useState([]);
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
-    const api_url = import.meta.env.VITE_API_URL;
+
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: "",
     severity: "success",
   });
 
-
-  
-
-  const showMessage = (message, severity = "success") => {
-    setSnackbar({ open: true, message, severity });
-  };
+  const showMessage = useCallback((message, severity = "success") => {
+    setSnackbar({
+      open: true,
+      message,
+      severity,
+    });
+  }, []);
 
   // Fetch all notifications
   const FetchNotifications = useCallback(async () => {
     try {
       setLoading(true);
 
-      const response = await axios.get(`${api_url}/all`, {withCredentials : true});
+      const response = await axios.get(`${api_url}/all`, {
+        withCredentials: true,
+      });
 
       const data = response.data.deta;
 
       const list = Array.isArray(data)
         ? data
-        : data.notifications ||
-          data.result ||
-          data.data ||
-          [];
+        : data?.notifications || data?.result || data?.data || [];
 
       setNotifications(Array.isArray(list) ? list : []);
     } catch (error) {
-      console.log("Notification Fetch Error:", error);
       showMessage(
         error.response?.data?.message || "Unable to fetch notifications",
         "error"
@@ -75,7 +75,7 @@ export default function Notification() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [api_url, showMessage]);
 
   useEffect(() => {
     FetchNotifications();
@@ -84,7 +84,11 @@ export default function Notification() {
   // Mark single notification as read
   const MarkAsRead = async (id) => {
     try {
-      await axios.put(`${api_url}/read/${id}`, {}, {withCredentials : true});
+      await axios.put(
+        `${api_url}/read/${id}`,
+        {},
+        { withCredentials: true }
+      );
 
       setNotifications((prev) =>
         prev.map((item) =>
@@ -94,14 +98,22 @@ export default function Notification() {
 
       showMessage("Notification marked as read");
     } catch (error) {
-      showMessage("Unable to mark notification as read", "error");
+      showMessage(
+        error.response?.data?.message ||
+          "Unable to mark notification as read",
+        "error"
+      );
     }
   };
 
   // Mark all notifications as read
   const MarkAllRead = async () => {
     try {
-      await axios.put(`${api_url}/read-all`, {}, {withCredentials : true});
+      await axios.put(
+        `${api_url}/read-all`,
+        {},
+        { withCredentials: true }
+      );
 
       setNotifications((prev) =>
         prev.map((item) => ({ ...item, isRead: true }))
@@ -109,14 +121,19 @@ export default function Notification() {
 
       showMessage("All notifications marked as read");
     } catch (error) {
-      showMessage("Unable to mark all as read", "error");
+      showMessage(
+        error.response?.data?.message || "Unable to mark all as read",
+        "error"
+      );
     }
   };
 
   // Delete notification
   const DeleteNotification = async (id) => {
     try {
-      await axios.delete(`${api_url}/delete/${id}`, {withCredentials : true});
+      await axios.delete(`${api_url}/delete/${id}`, {
+        withCredentials: true,
+      });
 
       setNotifications((prev) =>
         prev.filter((item) => item._id !== id)
@@ -124,7 +141,10 @@ export default function Notification() {
 
       showMessage("Notification deleted successfully");
     } catch (error) {
-      showMessage("Unable to delete notification", "error");
+      showMessage(
+        error.response?.data?.message || "Unable to delete notification",
+        "error"
+      );
     }
   };
 
@@ -187,7 +207,13 @@ export default function Notification() {
   const FormatDate = (date) => {
     if (!date) return "Date unavailable";
 
-    return new Date(date).toLocaleString("en-IN", {
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "Date unavailable";
+    }
+
+    return parsedDate.toLocaleString("en-IN", {
       day: "2-digit",
       month: "short",
       year: "numeric",
@@ -208,31 +234,36 @@ export default function Notification() {
         {/* Header */}
         <Stack
           direction={{ xs: "column", sm: "row" }}
-          justifyContent="space-between"
-          alignItems={{ xs: "flex-start", sm: "center" }}
           spacing={2}
-          mb={3}
+          sx={{
+            justifyContent: "space-between",
+            alignItems: { xs: "flex-start", sm: "center" },
+            mb: 3,
+          }}
         >
           <Box>
-            <Typography
-              variant="h4"
-              fontWeight={800}
-              color="#0f172a"
-            >
+            <Typography variant="h4" fontWeight={800} color="#0f172a">
               Notifications
             </Typography>
 
-            <Typography color="text.secondary" mt={0.5}>
+            <Typography
+              color="text.secondary"
+              sx={{ mt: 0.5 }}
+            >
               Manage all your store activities and updates
             </Typography>
           </Box>
 
-          <Stack direction="row" spacing={1} >
+          <Stack direction="row" spacing={1}>
             <Button
               variant="outlined"
               startIcon={<RefreshIcon />}
               onClick={FetchNotifications}
-              sx={{ borderRadius: 2, textTransform: "none" }}
+              disabled={loading}
+              sx={{
+                borderRadius: 2,
+                textTransform: "none",
+              }}
             >
               Refresh
             </Button>
@@ -246,7 +277,9 @@ export default function Notification() {
                 borderRadius: 2,
                 textTransform: "none",
                 bgcolor: "#4f46e5",
-                "&:hover": { bgcolor: "#4338ca" },
+                "&:hover": {
+                  bgcolor: "#4338ca",
+                },
               }}
             >
               Mark all read
@@ -264,7 +297,7 @@ export default function Notification() {
             },
             gap: 2,
             mb: 3,
-            mt:6
+            mt: 6,
           }}
         >
           {[
@@ -289,9 +322,9 @@ export default function Notification() {
               color: "#059669",
               bg: "#ecfdf5",
             },
-          ].map((item, index) => (
+          ].map((item) => (
             <Paper
-              key={index}
+              key={item.title}
               elevation={0}
               sx={{
                 p: 2.5,
@@ -299,17 +332,23 @@ export default function Notification() {
                 borderRadius: 3,
               }}
             >
-              <Stack direction="row" justifyContent="space-between">
+              <Stack
+                direction="row"
+                sx={{ justifyContent: "space-between" }}
+              >
                 <Box>
-                  <Typography color="text.secondary" fontSize={14}>
+                  <Typography
+                    color="text.secondary"
+                    sx={{ fontSize: 14 }}
+                  >
                     {item.title}
                   </Typography>
 
                   <Typography
                     variant="h4"
                     fontWeight={800}
-                    mt={1}
                     color="#0f172a"
+                    sx={{ mt: 1 }}
                   >
                     {item.value}
                   </Typography>
@@ -342,9 +381,11 @@ export default function Notification() {
           <Box sx={{ px: 2.5, pt: 2 }}>
             <Stack
               direction={{ xs: "column", sm: "row" }}
-              justifyContent="space-between"
-              alignItems={{ xs: "flex-start", sm: "center" }}
               spacing={1}
+              sx={{
+                justifyContent: "space-between",
+                alignItems: { xs: "flex-start", sm: "center" },
+              }}
             >
               <Typography variant="h6" fontWeight={800}>
                 Recent Activity
@@ -378,14 +419,18 @@ export default function Notification() {
           <Divider />
 
           {loading ? (
-            <Box py={8} textAlign="center">
+            <Box sx={{ py: 8, textAlign: "center" }}>
               <CircularProgress />
-              <Typography color="text.secondary" mt={2}>
+
+              <Typography
+                color="text.secondary"
+                sx={{ mt: 2 }}
+              >
                 Loading notifications...
               </Typography>
             </Box>
           ) : filteredNotifications.length === 0 ? (
-            <Box py={8} textAlign="center">
+            <Box sx={{ py: 8, textAlign: "center" }}>
               <Avatar
                 sx={{
                   width: 64,
@@ -399,11 +444,14 @@ export default function Notification() {
                 <NotificationsActiveIcon fontSize="large" />
               </Avatar>
 
-              <Typography fontWeight={700} fontSize={18}>
+              <Typography fontWeight={700} sx={{ fontSize: 18 }}>
                 No notifications found
               </Typography>
 
-              <Typography color="text.secondary" mt={0.5}>
+              <Typography
+                color="text.secondary"
+                sx={{ mt: 0.5 }}
+              >
                 You're all caught up!
               </Typography>
             </Box>
@@ -419,18 +467,20 @@ export default function Notification() {
                       p: { xs: 2, md: 2.5 },
                       bgcolor: item.isRead ? "#fff" : "#f8faff",
                       transition: "0.2s",
-                      "&:hover": { bgcolor: "#f1f5f9" },
+                      "&:hover": {
+                        bgcolor: "#f1f5f9",
+                      },
                     }}
                   >
                     <Stack
                       direction="row"
                       spacing={2}
-                      alignItems="flex-start"
+                      sx={{ alignItems: "flex-start" }}
                     >
                       <Avatar
                         sx={{
                           bgcolor: `${color}15`,
-                          color: color,
+                          color,
                           width: 46,
                           height: 46,
                         }}
@@ -438,12 +488,14 @@ export default function Notification() {
                         {GetNotificationIcon(item.type)}
                       </Avatar>
 
-                      <Box flex={1} minWidth={0}>
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Stack
                           direction="row"
-                          alignItems="center"
-                          flexWrap="wrap"
-                          gap={1}
+                          sx={{
+                            alignItems: "center",
+                            flexWrap: "wrap",
+                            gap: 1,
+                          }}
                         >
                           <Typography fontWeight={700} color="#0f172a">
                             {item.title}
@@ -454,32 +506,45 @@ export default function Notification() {
                               label="New"
                               size="small"
                               color="primary"
-                              sx={{ height: 22, fontSize: 11 }}
+                              sx={{
+                                height: 22,
+                                fontSize: 11,
+                              }}
                             />
                           )}
                         </Stack>
 
                         <Typography
                           color="text.secondary"
-                          fontSize={14}
-                          mt={0.5}
+                          sx={{
+                            fontSize: 14,
+                            mt: 0.5,
+                          }}
                         >
                           {item.message}
                         </Typography>
 
                         <Stack
                           direction="row"
-                          alignItems="center"
                           spacing={0.7}
-                          mt={1.2}
+                          sx={{
+                            alignItems: "center",
+                            mt: 1.2,
+                            flexWrap: "wrap",
+                          }}
                         >
                           <AccessTimeIcon
-                            sx={{ fontSize: 15, color: "#94a3b8" }}
+                            sx={{
+                              fontSize: 15,
+                              color: "#94a3b8",
+                            }}
                           />
 
                           <Typography
-                            fontSize={12}
-                            color="text.secondary"
+                            sx={{
+                              fontSize: 12,
+                              color: "text.secondary",
+                            }}
                           >
                             {FormatDate(item.createdAt)}
                           </Typography>
@@ -491,7 +556,7 @@ export default function Notification() {
                               height: 21,
                               fontSize: 11,
                               bgcolor: `${color}15`,
-                              color: color,
+                              color,
                               fontWeight: 700,
                             }}
                           />
@@ -517,7 +582,9 @@ export default function Notification() {
                             onClick={() => DeleteNotification(item._id)}
                             sx={{
                               color: "#ef4444",
-                              "&:hover": { bgcolor: "#fef2f2" },
+                              "&:hover": {
+                                bgcolor: "#fef2f2",
+                              },
                             }}
                           >
                             <DeleteIcon fontSize="small" />
@@ -539,7 +606,10 @@ export default function Notification() {
         onClose={() =>
           setSnackbar((prev) => ({ ...prev, open: false }))
         }
-        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+        anchorOrigin={{
+          vertical: "bottom",
+          horizontal: "right",
+        }}
       >
         <Alert
           severity={snackbar.severity}

@@ -251,10 +251,13 @@ export default function Home() {
 
           <Stack
             direction={{ xs: "column", md: "row" }}
-            alignItems={{ xs: "flex-start", md: "center" }}
-            justifyContent="space-between"
             spacing={{ xs: 2.5, md: 3 }}
-            sx={{ position: "relative", zIndex: 1 }}
+            sx={{
+              position: "relative",
+              zIndex: 1,
+              alignItems: { xs: "flex-start", md: "center" },
+              justifyContent: "space-between",
+            }}
           >
             <Box sx={{ maxWidth: 650, width: "100%", minWidth: 0 }}>
               <Chip
@@ -291,8 +294,8 @@ export default function Home() {
                   mb: 3,
                 }}
               >
-                Your shopping journey starts here. Explore our products,
-                manage your cart and keep track of your orders.
+                Your shopping journey starts here. Explore our products, manage
+                your cart and keep track of your orders.
               </Typography>
 
               <Stack
@@ -396,9 +399,11 @@ export default function Home() {
               >
                 <Stack
                   direction="row"
-                  alignItems="center"
-                  justifyContent="space-between"
                   spacing={1}
+                  sx={{
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                  }}
                 >
                   <Box
                     sx={{
@@ -415,9 +420,7 @@ export default function Home() {
                     {item.icon}
                   </Box>
 
-                  <ArrowForwardIcon
-                    sx={{ color: "#94a3b8", flexShrink: 0 }}
-                  />
+                  <ArrowForwardIcon sx={{ color: "#94a3b8", flexShrink: 0 }} />
                 </Stack>
 
                 <Typography
@@ -462,9 +465,11 @@ export default function Home() {
           >
             <Stack
               direction="row"
-              alignItems="center"
               spacing={1.5}
-              sx={{ mb: 2.5 }}
+              sx={{
+                mb: 2.5,
+                alignItems: "center",
+              }}
             >
               <Box
                 sx={{
@@ -495,9 +500,11 @@ export default function Home() {
 
             <Stack
               direction="row"
-              alignItems="center"
               spacing={2}
-              sx={{ mb: 2.5 }}
+              sx={{
+                mb: 2.5,
+                alignItems: "center",
+              }}
             >
               <Avatar
                 sx={{
@@ -529,7 +536,11 @@ export default function Home() {
 
             <Divider sx={{ mb: 2.5, borderColor: "#edf0f5" }} />
 
-            <Stack direction="row" alignItems="center" spacing={2}>
+            <Stack
+              direction="row"
+              spacing={2}
+              sx={{ alignItems: "center" }}
+            >
               <Box
                 sx={{
                   width: 42,
@@ -654,10 +665,12 @@ export default function Home() {
         <Box sx={{ mb: { xs: 3, md: 4 }, mt: { xs: 4, md: 7 } }}>
           <Stack
             direction={{ xs: "column", sm: "row" }}
-            justifyContent="space-between"
-            alignItems={{ xs: "flex-start", sm: "center" }}
             spacing={1}
-            sx={{ mb: 2 }}
+            sx={{
+              mb: 2,
+              justifyContent: "space-between",
+              alignItems: { xs: "flex-start", sm: "center" },
+            }}
           >
             <Box>
               <Typography
@@ -793,7 +806,7 @@ export default function Home() {
                   {item.title}
                 </Typography>
 
-                <Typography
+                {/* <Typography
                   fontSize={12}
                   color="#94a3b8"
                   lineHeight={1.8}
@@ -801,6 +814,7 @@ export default function Home() {
                 >
                   {item.description}
                 </Typography>
+                 */}
               </Paper>
             ))}
           </Box>
@@ -864,19 +878,17 @@ export default function Home() {
                   {step.number}
                 </Typography>
 
-                <Typography
-                  fontWeight={800}
-                  color="#172554"
-                  sx={{ mt: 1 }}
-                >
+                <Typography fontWeight={800} color="#172554" sx={{ mt: 1 }}>
                   {step.title}
                 </Typography>
 
                 <Typography
                   fontSize={12}
                   color="#94a3b8"
-                  lineHeight={1.7}
-                  sx={{ mt: 0.7 }}
+                  sx={{
+                    mt: 0.7,
+                    lineHeight: 1.8,
+                  }}
                 >
                   {step.description}
                 </Typography>
@@ -897,9 +909,11 @@ export default function Home() {
         >
           <Stack
             direction={{ xs: "column", md: "row" }}
-            alignItems={{ xs: "flex-start", md: "center" }}
-            justifyContent="space-between"
             spacing={2}
+            sx={{
+              alignItems: { xs: "flex-start", md: "center" },
+              justifyContent: "space-between",
+            }}
           >
             <Box sx={{ minWidth: 0 }}>
               <Typography
@@ -916,8 +930,8 @@ export default function Home() {
                 color="#64748b"
                 sx={{ mt: 0.8, maxWidth: 550, lineHeight: 1.8 }}
               >
-                Discover products, find what you need and enjoy your
-                shopping experience with us.
+                Discover products, find what you need and enjoy your shopping
+                experience with us.
               </Typography>
             </Box>
 

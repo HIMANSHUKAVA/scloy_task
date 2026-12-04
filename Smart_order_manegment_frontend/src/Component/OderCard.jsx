@@ -1,18 +1,19 @@
 
-import axios from "axios";
 import React, { useCallback, useEffect, useState } from "react";
+import axios from "axios";
 import { io } from "socket.io-client";
 
-import Grid from '@mui/material/Grid';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import Stack from '@mui/material/Stack';
-import Avatar from '@mui/material/Avatar';
-import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
-import LinearProgress from '@mui/material/LinearProgress';
-import Divider from '@mui/material/Divider';
-import Chip from '@mui/material/Chip';
+import Grid from "@mui/material/Grid";
+import Card from "@mui/material/Card";
+import CardContent from "@mui/material/CardContent";
+import Stack from "@mui/material/Stack";
+import Avatar from "@mui/material/Avatar";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import LinearProgress from "@mui/material/LinearProgress";
+import Divider from "@mui/material/Divider";
+import Chip from "@mui/material/Chip";
+
 import TrendingUpRoundedIcon from "@mui/icons-material/TrendingUpRounded";
 import CancelPresentationRoundedIcon from "@mui/icons-material/CancelPresentationRounded";
 
@@ -20,16 +21,15 @@ export default function OderCard() {
   const [deta, setdeta] = useState([]);
   const [loading, setloading] = useState(true);
 
-    const api_url = import.meta.env.VITE_API_URL;
+  const api_url = import.meta.env.VITE_API_URL;
 
+  // FETCH ORDERS
   const FetchOrders = useCallback(async () => {
-    setloading(true);
-
     try {
       const res = await axios.get(
         `${api_url}/order/admin/fetchorderbyadmin`,
         {
-          withCredentials : true
+          withCredentials: true,
         }
       );
 
@@ -39,12 +39,15 @@ export default function OderCard() {
     } finally {
       setloading(false);
     }
-  }, []);
+  }, [api_url]);
 
+  // FETCH + SOCKET
   useEffect(() => {
     FetchOrders();
 
-    const socket = io("http://localhost:5600");
+    const socket = io(api_url, {
+      withCredentials: true,
+    });
 
     const handleStockUpdate = () => {
       FetchOrders();
@@ -56,9 +59,9 @@ export default function OderCard() {
       socket.off("stockupdated", handleStockUpdate);
       socket.disconnect();
     };
-  }, [FetchOrders]);
+  }, [FetchOrders, api_url]);
 
-  // Order Calculations
+  // ORDER CALCULATIONS
 
   const totalOrders = deta.length;
 
@@ -90,28 +93,52 @@ export default function OderCard() {
       : 0;
 
   if (loading) {
-    return <Typography>Loading order overview...</Typography>;
+    return (
+      <Box sx={{ width: "100%", py: 3 }}>
+        <Typography color="#64748b" fontSize={14}>
+          Loading order overview...
+        </Typography>
+      </Box>
+    );
   }
 
   return (
-    <Grid container spacing={2.5} sx={{ mt: 0.5 }}>
+    <Grid
+      container
+      spacing={{ xs: 2, sm: 2.5 }}
+      sx={{
+        mt: 0.5,
+        width: "100%",
+        minWidth: 0,
+      }}
+    >
       {/* DELIVERY OVERVIEW */}
 
-      <Grid item xs={12} md={7}>
+      <Grid size={{ xs: 12, md: 7 }}>
         <Card
           elevation={0}
           sx={{
             height: "100%",
+            minWidth: 0,
             border: "1px solid #e5e7eb",
             borderRadius: 3,
           }}
         >
-          <CardContent sx={{ p: 3 }}>
+          <CardContent
+            sx={{
+              p: { xs: 2, sm: 3 },
+              "&:last-child": {
+                pb: { xs: 2, sm: 3 },
+              },
+            }}
+          >
             <Stack
               direction="row"
-              alignItems="center"
               spacing={1.5}
-              sx={{ mb: 3 }}
+              sx={{
+                alignItems: "center",
+                mb: 3,
+              }}
             >
               <Avatar
                 variant="rounded"
@@ -119,13 +146,18 @@ export default function OderCard() {
                   bgcolor: "#eef2ff",
                   color: "#4f46e5",
                   borderRadius: 2,
+                  flexShrink: 0,
                 }}
               >
                 <TrendingUpRoundedIcon />
               </Avatar>
 
-              <Box>
-                <Typography fontSize={16} fontWeight={800} color="#111827">
+              <Box sx={{ minWidth: 0 }}>
+                <Typography
+                  fontSize={{ xs: 14, sm: 16 }}
+                  fontWeight={800}
+                  color="#111827"
+                >
                   Order Fulfillment Overview
                 </Typography>
 
@@ -137,14 +169,23 @@ export default function OderCard() {
 
             <Stack
               direction="row"
-              justifyContent="space-between"
-              sx={{ mb: 1 }}
+              spacing={1}
+              sx={{
+                justifyContent: "space-between",
+                alignItems: "center",
+                mb: 1,
+              }}
             >
               <Typography fontSize={12} color="#475569" fontWeight={600}>
                 Delivered Orders
               </Typography>
 
-              <Typography fontSize={12} color="#059669" fontWeight={800}>
+              <Typography
+                fontSize={12}
+                color="#059669"
+                fontWeight={800}
+                sx={{ flexShrink: 0 }}
+              >
                 {deliveredOrders} ({deliveredPercentage}%)
               </Typography>
             </Stack>
@@ -165,30 +206,45 @@ export default function OderCard() {
 
             <Divider sx={{ my: 3 }} />
 
-            <Grid container spacing={2}>
-              <Grid item xs={4}>
+            <Grid container spacing={{ xs: 1, sm: 2 }}>
+              <Grid size={{ xs: 4 }}>
                 <Typography fontSize={11} color="#94a3b8">
                   Total Orders
                 </Typography>
-                <Typography fontWeight={800} fontSize={19} color="#111827">
+
+                <Typography
+                  fontWeight={800}
+                  fontSize={{ xs: 17, sm: 19 }}
+                  color="#111827"
+                >
                   {totalOrders}
                 </Typography>
               </Grid>
 
-              <Grid item xs={4}>
+              <Grid size={{ xs: 4 }}>
                 <Typography fontSize={11} color="#94a3b8">
                   Delivered
                 </Typography>
-                <Typography fontWeight={800} fontSize={19} color="#059669">
+
+                <Typography
+                  fontWeight={800}
+                  fontSize={{ xs: 17, sm: 19 }}
+                  color="#059669"
+                >
                   {deliveredOrders}
                 </Typography>
               </Grid>
 
-              <Grid item xs={4}>
+              <Grid size={{ xs: 4 }}>
                 <Typography fontSize={11} color="#94a3b8">
                   Pending
                 </Typography>
-                <Typography fontWeight={800} fontSize={19} color="#d97706">
+
+                <Typography
+                  fontWeight={800}
+                  fontSize={{ xs: 17, sm: 19 }}
+                  color="#d97706"
+                >
                   {pendingOrders}
                 </Typography>
               </Grid>
@@ -199,21 +255,31 @@ export default function OderCard() {
 
       {/* CANCELLATION OVERVIEW */}
 
-      <Grid item xs={12} md={5}>
+      <Grid size={{ xs: 12, md: 5 }}>
         <Card
           elevation={0}
           sx={{
             height: "100%",
+            minWidth: 0,
             border: "1px solid #e5e7eb",
             borderRadius: 3,
           }}
         >
-          <CardContent sx={{ p: 3 }}>
+          <CardContent
+            sx={{
+              p: { xs: 2, sm: 3 },
+              "&:last-child": {
+                pb: { xs: 2, sm: 3 },
+              },
+            }}
+          >
             <Stack
               direction="row"
-              alignItems="center"
               spacing={1.5}
-              sx={{ mb: 2.5 }}
+              sx={{
+                alignItems: "center",
+                mb: 2.5,
+              }}
             >
               <Avatar
                 variant="rounded"
@@ -221,13 +287,18 @@ export default function OderCard() {
                   bgcolor: "#fee2e2",
                   color: "#dc2626",
                   borderRadius: 2,
+                  flexShrink: 0,
                 }}
               >
                 <CancelPresentationRoundedIcon />
               </Avatar>
 
-              <Box>
-                <Typography fontSize={16} fontWeight={800} color="#111827">
+              <Box sx={{ minWidth: 0 }}>
+                <Typography
+                  fontSize={{ xs: 14, sm: 16 }}
+                  fontWeight={800}
+                  color="#111827"
+                >
                   Cancellation Overview
                 </Typography>
 
@@ -240,8 +311,10 @@ export default function OderCard() {
             <Stack spacing={2}>
               <Stack
                 direction="row"
-                justifyContent="space-between"
-                alignItems="center"
+                sx={{
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
               >
                 <Typography fontSize={12} color="#64748b">
                   Awaiting Review
@@ -262,8 +335,10 @@ export default function OderCard() {
 
               <Stack
                 direction="row"
-                justifyContent="space-between"
-                alignItems="center"
+                sx={{
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
               >
                 <Typography fontSize={12} color="#64748b">
                   Approved Requests
@@ -280,8 +355,10 @@ export default function OderCard() {
 
               <Stack
                 direction="row"
-                justifyContent="space-between"
-                alignItems="center"
+                sx={{
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
               >
                 <Typography fontSize={12} color="#64748b">
                   Rejected Requests

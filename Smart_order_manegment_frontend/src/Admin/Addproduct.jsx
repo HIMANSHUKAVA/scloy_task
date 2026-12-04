@@ -1,15 +1,16 @@
+import React, { useEffect, useMemo, useState } from "react";
 
-import React, { useState } from "react";
-import Box from '@mui/material/Box';
-import Stack from '@mui/material/Stack';
-import Avatar from '@mui/material/Avatar';
-import Typography from '@mui/material/Typography';
-import Grid from '@mui/material/Grid';
-import TextField from '@mui/material/TextField';
-import Button from '@mui/material/Button';
-import Paper from '@mui/material/Paper';
-import Divider from '@mui/material/Divider';
-import Chip from '@mui/material/Chip';
+import Box from "@mui/material/Box";
+import Stack from "@mui/material/Stack";
+import Avatar from "@mui/material/Avatar";
+import Typography from "@mui/material/Typography";
+import Grid from "@mui/material/Grid";
+import TextField from "@mui/material/TextField";
+import Button from "@mui/material/Button";
+import Paper from "@mui/material/Paper";
+import Divider from "@mui/material/Divider";
+import Chip from "@mui/material/Chip";
+
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
 import SettingsIcon from "@mui/icons-material/Settings";
 import AddIcon from "@mui/icons-material/Add";
@@ -28,6 +29,8 @@ const primary = "#6366f1";
 const dark = "#111827";
 const muted = "#64748b";
 
+const API_URL = import.meta.env.VITE_API_URL;
+
 export default function Addproduct() {
   const [product, setProduct] = useState({
     productName: "",
@@ -38,10 +41,9 @@ export default function Addproduct() {
     productImage: null,
   });
 
-  const [errors, seterrors] = useState({});
-  const navigate = useNavigate();
+  const [errors, setErrors] = useState({});
 
-    const api_url = import.meta.env.VITE_API_URL;
+  const navigate = useNavigate();
 
   const productFields = [
     {
@@ -81,33 +83,48 @@ export default function Addproduct() {
     },
   ];
 
+  const imagePreview = useMemo(() => {
+    if (!product.productImage) return "";
+
+    return URL.createObjectURL(product.productImage);
+  }, [product.productImage]);
+
+  useEffect(() => {
+    return () => {
+      if (imagePreview) {
+        URL.revokeObjectURL(imagePreview);
+      }
+    };
+  }, [imagePreview]);
+
   const handlreset = () => {
     setProduct({
       productName: "",
-      price: "",
-      productImage: null,
-      description: "",
-      stock: "",
       sku: "",
+      price: "",
+      stock: "",
+      description: "",
+      productImage: null,
     });
-    seterrors({});
+
+    setErrors({});
   };
 
   const validateProduct = () => {
-    const errors = {};
+    const validationErrors = {};
 
     if (!product.productName.trim()) {
-      errors.productName = "Product name is required";
+      validationErrors.productName = "Product name is required";
     } else if (product.productName.trim().length < 3) {
-      errors.productName = "Minimum 3 characters required";
+      validationErrors.productName = "Minimum 3 characters required";
     }
 
     if (!product.sku.trim()) {
-      errors.sku = "SKU is required";
+      validationErrors.sku = "SKU is required";
     }
 
     if (!product.price || Number(product.price) <= 0) {
-      errors.price = "Enter a valid price";
+      validationErrors.price = "Enter a valid price";
     }
 
     if (
@@ -115,31 +132,30 @@ export default function Addproduct() {
       !Number.isInteger(Number(product.stock)) ||
       Number(product.stock) < 0
     ) {
-      errors.stock = "Enter valid stock quantity";
+      validationErrors.stock = "Enter valid stock quantity";
     }
 
     if (!product.productImage) {
-      errors.productImage = "Product image is required";
+      validationErrors.productImage = "Product image is required";
     } else {
       const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
       if (!allowedTypes.includes(product.productImage.type)) {
-        errors.productImage = "Only JPG, PNG and WEBP allowed";
-      }
-
-      if (product.productImage.size > 5 * 1024 * 1024) {
-        errors.productImage = "Image size must be below 5 MB";
+        validationErrors.productImage = "Only JPG, PNG and WEBP allowed";
+      } else if (product.productImage.size > 5 * 1024 * 1024) {
+        validationErrors.productImage = "Image size must be below 5 MB";
       }
     }
 
-    return errors;
+    return validationErrors;
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
 
     const validationErrors = validateProduct();
-    seterrors(validationErrors);
+
+    setErrors(validationErrors);
 
     if (Object.keys(validationErrors).length > 0) {
       return;
@@ -165,8 +181,8 @@ export default function Addproduct() {
     });
 
     axios
-      .post(`${api_url}/view/addproduct`, formData, {
-        withCredentials : true
+      .post(`${API_URL}/view/addproduct`, formData, {
+        withCredentials: true,
       })
       .then((res) => {
         Swal.fire({
@@ -185,8 +201,6 @@ export default function Addproduct() {
           icon: "error",
           confirmButtonColor: "#d33",
         });
-
-        console.log(er);
       });
   };
 
@@ -199,11 +213,27 @@ export default function Addproduct() {
         productImage: file,
       }));
 
-      seterrors((prev) => ({
+      setErrors((prev) => ({
         ...prev,
         productImage: "",
       }));
     }
+
+    e.target.value = "";
+  };
+
+  const handleFieldChange = (e) => {
+    const { name, value } = e.target;
+
+    setProduct((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    setErrors((prev) => ({
+      ...prev,
+      [name]: "",
+    }));
   };
 
   const inputSx = {
@@ -240,12 +270,14 @@ export default function Addproduct() {
         {/* Page Heading */}
         <Stack
           direction={{ xs: "column", sm: "row" }}
-          justifyContent="space-between"
-          alignItems={{ xs: "flex-start", sm: "center" }}
           spacing={2}
-          sx={{ mb: 4 }}
+          sx={{
+            mb: 4,
+            justifyContent: "space-between",
+            alignItems: { xs: "flex-start", sm: "center" },
+          }}
         >
-          <Stack direction="row" spacing={2} alignItems="center">
+          <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
             <Avatar
               variant="rounded"
               sx={{
@@ -290,8 +322,7 @@ export default function Addproduct() {
         </Stack>
 
         <Box component="form" onSubmit={handleSubmit}>
-          <Grid container spacing={3} alignItems="flex-start">
-
+          <Grid container spacing={3} sx={{ alignItems: "flex-start" }}>
             {/* Product Form */}
             <Grid size={{ xs: 12, lg: 7.5 }}>
               <Paper
@@ -304,7 +335,11 @@ export default function Addproduct() {
                 }}
               >
                 <Box sx={{ p: { xs: 2.5, sm: 3.5 } }}>
-                  <Stack direction="row" spacing={1.5} alignItems="center">
+                  <Stack
+                    direction="row"
+                    spacing={1.5}
+                    sx={{ alignItems: "center" }}
+                  >
                     <Avatar
                       sx={{
                         width: 42,
@@ -321,6 +356,7 @@ export default function Addproduct() {
                       <Typography fontWeight={800} color={dark}>
                         Product Information
                       </Typography>
+
                       <Typography variant="caption" color={muted}>
                         Enter the basic details of your product
                       </Typography>
@@ -331,10 +367,7 @@ export default function Addproduct() {
 
                   <Grid container spacing={2.5}>
                     {productFields.map((field) => (
-                      <Grid
-                        key={field.name}
-                        size={{ xs: 12, sm: field.size }}
-                      >
+                      <Grid key={field.name} size={{ xs: 12, sm: field.size }}>
                         <TextField
                           fullWidth
                           label={field.label}
@@ -344,20 +377,20 @@ export default function Addproduct() {
                           value={product[field.name]}
                           error={Boolean(errors[field.name])}
                           helperText={errors[field.name] || ""}
-                          onChange={(e) => {
-                            setProduct({
-                              ...product,
-                              [field.name]: e.target.value,
-                            });
-
-                            seterrors({
-                              ...errors,
-                              [field.name]: "",
-                            });
-                          }}
+                          onChange={handleFieldChange}
                           sx={inputSx}
-                          InputLabelProps={{
-                            shrink: field.type === "number" ? true : undefined,
+                          slotProps={{
+                            inputLabel: {
+                              shrink:
+                                field.type === "number" ? true : undefined,
+                            },
+                            htmlInput:
+                              field.type === "number"
+                                ? {
+                                    min: field.name === "stock" ? 0 : undefined,
+                                    step: field.name === "stock" ? 1 : "any",
+                                  }
+                                : {},
                           }}
                         />
                       </Grid>
@@ -385,7 +418,9 @@ export default function Addproduct() {
                         borderRadius: 2.5,
                         borderStyle: "dashed",
                         borderWidth: 1.5,
-                        borderColor: errors.productImage ? "#ef4444" : "#c7d2fe",
+                        borderColor: errors.productImage
+                          ? "#ef4444"
+                          : "#c7d2fe",
                         backgroundColor: "#f8faff",
                         color: primary,
                         fontWeight: 700,
@@ -434,7 +469,7 @@ export default function Addproduct() {
                   <Stack
                     direction={{ xs: "column-reverse", sm: "row" }}
                     spacing={1.5}
-                    justifyContent="flex-end"
+                    sx={{ justifyContent: "flex-end" }}
                   >
                     <Button
                       variant="outlined"
@@ -466,7 +501,8 @@ export default function Addproduct() {
                         textTransform: "none",
                         boxShadow: "0 6px 16px rgba(99,102,241,0.25)",
                         "&:hover": {
-                          background: "linear-gradient(135deg, #4f46e5, #4338ca)",
+                          background:
+                            "linear-gradient(135deg, #4f46e5, #4338ca)",
                           boxShadow: "0 8px 20px rgba(99,102,241,0.35)",
                         },
                       }}
@@ -499,7 +535,7 @@ export default function Addproduct() {
                     color: "white",
                   }}
                 >
-                  <Stack direction="row" spacing={1.5} alignItems="center">
+                  <Stack direction="row" spacing={1.5}  sx={{alignItems:"center"}}>
                     <Avatar
                       sx={{
                         bgcolor: "rgba(255,255,255,0.12)",
@@ -511,13 +547,8 @@ export default function Addproduct() {
                     </Avatar>
 
                     <Box>
-                      <Typography fontWeight={800}>
-                        Live Preview
-                      </Typography>
-                      <Typography
-                        variant="caption"
-                        sx={{ color: "#cbd5e1" }}
-                      >
+                      <Typography fontWeight={800}>Live Preview</Typography>
+                      <Typography variant="caption" sx={{ color: "#cbd5e1" }}>
                         Preview your product card
                       </Typography>
                     </Box>
@@ -539,7 +570,7 @@ export default function Addproduct() {
                   >
                     {product.productImage ? (
                       <img
-                        src={URL.createObjectURL(product.productImage)}
+                        src={imagePreview}
                         alt="Product Preview"
                         style={{
                           width: "100%",
@@ -549,14 +580,12 @@ export default function Addproduct() {
                         }}
                       />
                     ) : (
-                      <Stack alignItems="center" spacing={1}>
+                      <Stack sx={{ alignItems: "center" }} spacing={1}>
                         <ImageOutlinedIcon
                           sx={{ fontSize: 55, color: "#94a3b8" }}
                         />
-                        <Typography
-                          variant="body2"
-                          color="text.secondary"
-                        >
+
+                        <Typography variant="body2" color="text.secondary">
                           Product image will appear here
                         </Typography>
                       </Stack>
@@ -564,19 +593,11 @@ export default function Addproduct() {
                   </Box>
 
                   <Box sx={{ mt: 2.5 }}>
-                    <Typography
-                      variant="h6"
-                      fontWeight={800}
-                      color={dark}
-                    >
+                    <Typography variant="h6" fontWeight={800} color={dark}>
                       {product.productName || "Product Name"}
                     </Typography>
 
-                    <Typography
-                      variant="body2"
-                      color={muted}
-                      sx={{ mt: 0.7 }}
-                    >
+                    <Typography variant="body2" color={muted} sx={{ mt: 0.7 }}>
                       SKU: {product.sku || "SKU"}
                     </Typography>
 
@@ -593,8 +614,10 @@ export default function Addproduct() {
 
                     <Stack
                       direction="row"
-                      justifyContent="space-between"
-                      alignItems="center"
+                      sx={{
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
                     >
                       <Typography
                         variant="body2"

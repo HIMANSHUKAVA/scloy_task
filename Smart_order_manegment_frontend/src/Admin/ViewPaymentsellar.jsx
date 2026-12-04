@@ -1,5 +1,5 @@
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 
@@ -40,8 +40,44 @@ import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import Swal from "sweetalert2";
 import AdminDrawer from "./AdminDrawer";
 
+const formatCurrency = (amount) => {
+  return `₹${Number(amount || 0).toLocaleString("en-IN", {
+    maximumFractionDigits: 2,
+  })}`;
+};
+
+const formatDate = (date) => {
+  if (!date) return "-";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) return "-";
+
+  return parsedDate.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
+const GetStatusColor = (status) => {
+  switch (status) {
+    case "Success":
+      return "success";
+    case "Pending":
+      return "warning";
+    case "Failed":
+      return "error";
+    default:
+      return "default";
+  }
+};
+
 export default function ViewPurchasePayment() {
   const navigate = useNavigate();
+  const api_url = import.meta.env.VITE_API_URL;
 
   const [deta, setdeta] = useState([]);
   const [loading, setloading] = useState(true);
@@ -57,66 +93,38 @@ export default function ViewPurchasePayment() {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(5);
 
-  const api_url = import.meta.env.VITE_API_URL;
-
   // Fetch Payment History
-  useEffect(() => {
-    const FetchPaymentHistory = async () => {
-      try {
-        const res = await axios.get(
-          `${api_url}/sellarpayment/admin/viewpaymenthistory`,
-          {
-            withCredentials: true,
-          }
-        );
+  const FetchPaymentHistory = useCallback(async () => {
+    setloading(true);
 
-        console.log("Sellar Payment History:", res.data.data);
+    try {
+      const res = await axios.get(
+        `${api_url}/sellarpayment/admin/viewpaymenthistory`,
+        {
+          withCredentials: true,
+        }
+      );
 
-        setdeta(
-          Array.isArray(res.data.data)
-            ? res.data.data
-            : []
-        );
-      } catch (error) {
-        Swal.fire({
-          icon: "error",
-          title: "Failed to Load",
-          text:
-            error.response?.data?.message ||
-            "Unable to fetch payment history.",
-          confirmButtonColor: "#4F46E5",
-        });
-      } finally {
-        setloading(false);
-      }
-    };
+      setdeta(Array.isArray(res.data.data) ? res.data.data : []);
+    } catch (error) {
+      setdeta([]);
 
-    FetchPaymentHistory();
+      Swal.fire({
+        icon: "error",
+        title: "Failed to Load",
+        text:
+          error.response?.data?.message ||
+          "Unable to fetch payment history.",
+        confirmButtonColor: "#4F46E5",
+      });
+    } finally {
+      setloading(false);
+    }
   }, [api_url]);
 
-  // Currency Format
-  const formatCurrency = (amount) => {
-    return `₹${Number(amount || 0).toLocaleString("en-IN", {
-      maximumFractionDigits: 2,
-    })}`;
-  };
-
-  // Date Format
-  const formatDate = (date) => {
-    if (!date) return "-";
-
-    const parsedDate = new Date(date);
-
-    if (isNaN(parsedDate.getTime())) return "-";
-
-    return parsedDate.toLocaleString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
+  useEffect(() => {
+    FetchPaymentHistory();
+  }, [FetchPaymentHistory]);
 
   // Search and Filter
   const filteredData = useMemo(() => {
@@ -144,8 +152,7 @@ export default function ViewPurchasePayment() {
       );
 
       const matchesStatus =
-        statusFilter === "All" ||
-        item.Payment_Status === statusFilter;
+        statusFilter === "All" || item.Payment_Status === statusFilter;
 
       return matchesSearch && matchesStatus;
     });
@@ -220,9 +227,7 @@ export default function ViewPurchasePayment() {
         typeof valueA === "number" &&
         typeof valueB === "number"
       ) {
-        return order === "asc"
-          ? valueA - valueB
-          : valueB - valueA;
+        return order === "asc" ? valueA - valueB : valueB - valueA;
       }
 
       return order === "asc"
@@ -243,7 +248,7 @@ export default function ViewPurchasePayment() {
   };
 
   // Pagination
-  const HandleChangePage = (event, newPage) => {
+  const HandleChangePage = (_, newPage) => {
     setPage(newPage);
   };
 
@@ -262,28 +267,11 @@ export default function ViewPurchasePayment() {
 
   const successfulAmount = deta
     .filter((item) => item.Payment_Status === "Success")
-    .reduce(
-      (sum, item) => sum + Number(item.Amount || 0),
-      0
-    );
+    .reduce((sum, item) => sum + Number(item.Amount || 0), 0);
 
   const successfulTransactions = deta.filter(
     (item) => item.Payment_Status === "Success"
   ).length;
-
-  // Payment Status Color
-  const GetStatusColor = (status) => {
-    switch (status) {
-      case "Success":
-        return "success";
-      case "Pending":
-        return "warning";
-      case "Failed":
-        return "error";
-      default:
-        return "default";
-    }
-  };
 
   // Current Page Data
   const paginatedData = sortedData.slice(
@@ -314,7 +302,11 @@ export default function ViewPurchasePayment() {
         }}
       >
         {/* Header */}
-        <Stack direction="row" alignItems="center" spacing={1.5}>
+        <Stack
+          direction="row"
+          spacing={1.5}
+          sx={{ alignItems: "center" }}
+        >
           <Box
             sx={{
               p: 1.3,
@@ -360,18 +352,36 @@ export default function ViewPurchasePayment() {
               border: "1px solid #E2E8F0",
             }}
           >
-            <Stack direction="row" justifyContent="space-between" alignItems="center">
+            <Stack
+              direction="row"
+              sx={{
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
               <Box>
                 <Typography color="text.secondary" variant="body2">
                   Total Transactions
                 </Typography>
 
-                <Typography variant="h5" fontWeight={700} mt={1}>
+                <Typography
+                  variant="h5"
+                  fontWeight={700}
+                  sx={{ mt: 1 }}
+                >
                   {totalTransactions}
                 </Typography>
               </Box>
 
-              <Box sx={{ p: 1.3, borderRadius: 2, bgcolor: "#EEF2FF", color: "#4F46E5", display: "flex" }}>
+              <Box
+                sx={{
+                  p: 1.3,
+                  borderRadius: 2,
+                  bgcolor: "#EEF2FF",
+                  color: "#4F46E5",
+                  display: "flex",
+                }}
+              >
                 <ReceiptLongIcon />
               </Box>
             </Stack>
@@ -386,18 +396,36 @@ export default function ViewPurchasePayment() {
               border: "1px solid #E2E8F0",
             }}
           >
-            <Stack direction="row" justifyContent="space-between" alignItems="center">
+            <Stack
+              direction="row"
+              sx={{
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
               <Box>
                 <Typography color="text.secondary" variant="body2">
                   Total Payment Amount
                 </Typography>
 
-                <Typography variant="h5" fontWeight={700} mt={1}>
+                <Typography
+                  variant="h5"
+                  fontWeight={700}
+                  sx={{ mt: 1 }}
+                >
                   {formatCurrency(totalPaymentAmount)}
                 </Typography>
               </Box>
 
-              <Box sx={{ p: 1.3, borderRadius: 2, bgcolor: "#EFF6FF", color: "#2563EB", display: "flex" }}>
+              <Box
+                sx={{
+                  p: 1.3,
+                  borderRadius: 2,
+                  bgcolor: "#EFF6FF",
+                  color: "#2563EB",
+                  display: "flex",
+                }}
+              >
                 <PaymentsIcon />
               </Box>
             </Stack>
@@ -412,13 +440,24 @@ export default function ViewPurchasePayment() {
               border: "1px solid #E2E8F0",
             }}
           >
-            <Stack direction="row" justifyContent="space-between" alignItems="center">
+            <Stack
+              direction="row"
+              sx={{
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
               <Box>
                 <Typography color="text.secondary" variant="body2">
                   Successful Payment
                 </Typography>
 
-                <Typography variant="h5" fontWeight={700} color="#16A34A" mt={1}>
+                <Typography
+                  variant="h5"
+                  fontWeight={700}
+                  color="#16A34A"
+                  sx={{ mt: 1 }}
+                >
                   {formatCurrency(successfulAmount)}
                 </Typography>
 
@@ -427,7 +466,15 @@ export default function ViewPurchasePayment() {
                 </Typography>
               </Box>
 
-              <Box sx={{ p: 1.3, borderRadius: 2, bgcolor: "#F0FDF4", color: "#16A34A", display: "flex" }}>
+              <Box
+                sx={{
+                  p: 1.3,
+                  borderRadius: 2,
+                  bgcolor: "#F0FDF4",
+                  color: "#16A34A",
+                  display: "flex",
+                }}
+              >
                 <CheckCircleIcon />
               </Box>
             </Stack>
@@ -465,7 +512,10 @@ export default function ViewPurchasePayment() {
               </Typography>
             </Box>
 
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+            <Stack
+              direction={{ xs: "column", sm: "row" }}
+              spacing={2}
+            >
               <TextField
                 size="small"
                 placeholder="Search PO, wholesaler, transaction..."
@@ -475,12 +525,14 @@ export default function ViewPurchasePayment() {
                   setPage(0);
                 }}
                 sx={{ width: { xs: "100%", sm: 310 } }}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <SearchIcon fontSize="small" />
-                    </InputAdornment>
-                  ),
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchIcon fontSize="small" />
+                      </InputAdornment>
+                    ),
+                  },
                 }}
               />
 
@@ -510,7 +562,7 @@ export default function ViewPurchasePayment() {
           {loading ? (
             <Box sx={{ py: 8, textAlign: "center" }}>
               <CircularProgress />
-              <Typography mt={2} color="text.secondary">
+              <Typography sx={{ mt: 2 }} color="text.secondary">
                 Loading payment history...
               </Typography>
             </Box>
@@ -518,7 +570,7 @@ export default function ViewPurchasePayment() {
             <Box sx={{ py: 8, textAlign: "center" }}>
               <ReceiptLongIcon sx={{ fontSize: 48, color: "#94A3B8" }} />
 
-              <Typography fontWeight={600} mt={1}>
+              <Typography fontWeight={600} sx={{ mt: 1 }}>
                 No Payment Records Found
               </Typography>
 
@@ -532,7 +584,9 @@ export default function ViewPurchasePayment() {
                 <Table sx={{ minWidth: 1600 }}>
                   <TableHead sx={{ bgcolor: "#F1F5F9" }}>
                     <TableRow>
-                      <TableCell sx={{ fontWeight: 700 }}>Sr.</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>
+                        Sr.
+                      </TableCell>
 
                       {headers.map((heading) => (
                         <TableCell
@@ -545,7 +599,9 @@ export default function ViewPurchasePayment() {
                         >
                           <TableSortLabel
                             active={orderBy === heading.key}
-                            direction={orderBy === heading.key ? order : "asc"}
+                            direction={
+                              orderBy === heading.key ? order : "asc"
+                            }
                             onClick={() => HandleSort(heading.key)}
                           >
                             {heading.label}
@@ -585,7 +641,7 @@ export default function ViewPurchasePayment() {
                               <Typography
                                 fontWeight={600}
                                 color="#4F46E5"
-                                whiteSpace="nowrap"
+                                sx={{ whiteSpace: "nowrap" }}
                               >
                                 {po.PO_Number || "-"}
                               </Typography>
@@ -598,7 +654,10 @@ export default function ViewPurchasePayment() {
                                   {wholesaler.Wholesaler_Name || "-"}
                                 </Typography>
 
-                                <Typography variant="caption" color="text.secondary">
+                                <Typography
+                                  variant="caption"
+                                  color="text.secondary"
+                                >
                                   {wholesaler.Company_Name || "-"}
                                 </Typography>
                               </Box>
@@ -606,7 +665,10 @@ export default function ViewPurchasePayment() {
 
                             {/* Grand Total */}
                             <TableCell>
-                              <Typography fontWeight={600} whiteSpace="nowrap">
+                              <Typography
+                                fontWeight={600}
+                                sx={{ whiteSpace: "nowrap" }}
+                              >
                                 {formatCurrency(po.Grand_Total)}
                               </Typography>
                             </TableCell>
@@ -616,7 +678,7 @@ export default function ViewPurchasePayment() {
                               <Typography
                                 fontWeight={600}
                                 color="#16A34A"
-                                whiteSpace="nowrap"
+                                sx={{ whiteSpace: "nowrap" }}
                               >
                                 {formatCurrency(po.Total_Paid)}
                               </Typography>
@@ -626,8 +688,10 @@ export default function ViewPurchasePayment() {
                             <TableCell>
                               <Typography
                                 fontWeight={600}
-                                color={remainingAmount > 0 ? "#DC2626" : "#16A34A"}
-                                whiteSpace="nowrap"
+                                color={
+                                  remainingAmount > 0 ? "#DC2626" : "#16A34A"
+                                }
+                                sx={{ whiteSpace: "nowrap" }}
                               >
                                 {formatCurrency(remainingAmount)}
                               </Typography>
@@ -645,14 +709,20 @@ export default function ViewPurchasePayment() {
 
                             {/* Transaction ID */}
                             <TableCell>
-                              <Typography variant="body2" whiteSpace="nowrap">
+                              <Typography
+                                variant="body2"
+                                sx={{ whiteSpace: "nowrap" }}
+                              >
                                 {item.Transaction_ID || "-"}
                               </Typography>
                             </TableCell>
 
                             {/* Payment Date */}
                             <TableCell>
-                              <Typography variant="body2" whiteSpace="nowrap">
+                              <Typography
+                                variant="body2"
+                                sx={{ whiteSpace: "nowrap" }}
+                              >
                                 {formatDate(item.Payment_Date)}
                               </Typography>
                             </TableCell>
@@ -738,7 +808,10 @@ export default function ViewPurchasePayment() {
                                 unmountOnExit
                               >
                                 <Box sx={{ p: 3, bgcolor: "#F8FAFC" }}>
-                                  <Typography fontWeight={700} mb={2}>
+                                  <Typography
+                                    fontWeight={700}
+                                    sx={{ mb: 2 }}
+                                  >
                                     Payment Details
                                   </Typography>
 
@@ -754,7 +827,10 @@ export default function ViewPurchasePayment() {
                                     }}
                                   >
                                     <Box>
-                                      <Typography variant="caption" color="text.secondary">
+                                      <Typography
+                                        variant="caption"
+                                        color="text.secondary"
+                                      >
                                         Payment ID
                                       </Typography>
                                       <Typography variant="body2" fontWeight={600}>
@@ -763,7 +839,10 @@ export default function ViewPurchasePayment() {
                                     </Box>
 
                                     <Box>
-                                      <Typography variant="caption" color="text.secondary">
+                                      <Typography
+                                        variant="caption"
+                                        color="text.secondary"
+                                      >
                                         Purchase Order Status
                                       </Typography>
                                       <Typography variant="body2" fontWeight={600}>
@@ -772,7 +851,10 @@ export default function ViewPurchasePayment() {
                                     </Box>
 
                                     <Box>
-                                      <Typography variant="caption" color="text.secondary">
+                                      <Typography
+                                        variant="caption"
+                                        color="text.secondary"
+                                      >
                                         PO Payment Status
                                       </Typography>
                                       <Typography variant="body2" fontWeight={600}>
@@ -781,7 +863,10 @@ export default function ViewPurchasePayment() {
                                     </Box>
 
                                     <Box>
-                                      <Typography variant="caption" color="text.secondary">
+                                      <Typography
+                                        variant="caption"
+                                        color="text.secondary"
+                                      >
                                         Subtotal
                                       </Typography>
                                       <Typography variant="body2" fontWeight={600}>
@@ -790,7 +875,10 @@ export default function ViewPurchasePayment() {
                                     </Box>
 
                                     <Box>
-                                      <Typography variant="caption" color="text.secondary">
+                                      <Typography
+                                        variant="caption"
+                                        color="text.secondary"
+                                      >
                                         Tax
                                       </Typography>
                                       <Typography variant="body2" fontWeight={600}>
@@ -799,7 +887,10 @@ export default function ViewPurchasePayment() {
                                     </Box>
 
                                     <Box>
-                                      <Typography variant="caption" color="text.secondary">
+                                      <Typography
+                                        variant="caption"
+                                        color="text.secondary"
+                                      >
                                         Grand Total
                                       </Typography>
                                       <Typography variant="body2" fontWeight={600}>
@@ -808,7 +899,10 @@ export default function ViewPurchasePayment() {
                                     </Box>
 
                                     <Box>
-                                      <Typography variant="caption" color="text.secondary">
+                                      <Typography
+                                        variant="caption"
+                                        color="text.secondary"
+                                      >
                                         Contact Person
                                       </Typography>
                                       <Typography variant="body2" fontWeight={600}>
@@ -817,7 +911,10 @@ export default function ViewPurchasePayment() {
                                     </Box>
 
                                     <Box>
-                                      <Typography variant="caption" color="text.secondary">
+                                      <Typography
+                                        variant="caption"
+                                        color="text.secondary"
+                                      >
                                         Mobile Number
                                       </Typography>
                                       <Typography variant="body2" fontWeight={600}>
@@ -826,7 +923,10 @@ export default function ViewPurchasePayment() {
                                     </Box>
 
                                     <Box>
-                                      <Typography variant="caption" color="text.secondary">
+                                      <Typography
+                                        variant="caption"
+                                        color="text.secondary"
+                                      >
                                         Email
                                       </Typography>
                                       <Typography variant="body2" fontWeight={600}>
@@ -835,7 +935,10 @@ export default function ViewPurchasePayment() {
                                     </Box>
 
                                     <Box>
-                                      <Typography variant="caption" color="text.secondary">
+                                      <Typography
+                                        variant="caption"
+                                        color="text.secondary"
+                                      >
                                         Address
                                       </Typography>
                                       <Typography variant="body2" fontWeight={600}>
@@ -844,7 +947,10 @@ export default function ViewPurchasePayment() {
                                     </Box>
 
                                     <Box>
-                                      <Typography variant="caption" color="text.secondary">
+                                      <Typography
+                                        variant="caption"
+                                        color="text.secondary"
+                                      >
                                         GST Number
                                       </Typography>
                                       <Typography variant="body2" fontWeight={600}>
@@ -853,7 +959,10 @@ export default function ViewPurchasePayment() {
                                     </Box>
 
                                     <Box>
-                                      <Typography variant="caption" color="text.secondary">
+                                      <Typography
+                                        variant="caption"
+                                        color="text.secondary"
+                                      >
                                         Paid By
                                       </Typography>
                                       <Typography variant="body2" fontWeight={600}>
@@ -864,7 +973,10 @@ export default function ViewPurchasePayment() {
                                     </Box>
 
                                     <Box>
-                                      <Typography variant="caption" color="text.secondary">
+                                      <Typography
+                                        variant="caption"
+                                        color="text.secondary"
+                                      >
                                         Notes
                                       </Typography>
                                       <Typography variant="body2" fontWeight={600}>
@@ -873,7 +985,10 @@ export default function ViewPurchasePayment() {
                                     </Box>
 
                                     <Box>
-                                      <Typography variant="caption" color="text.secondary">
+                                      <Typography
+                                        variant="caption"
+                                        color="text.secondary"
+                                      >
                                         PO Order Date
                                       </Typography>
                                       <Typography variant="body2" fontWeight={600}>
@@ -882,7 +997,10 @@ export default function ViewPurchasePayment() {
                                     </Box>
 
                                     <Box>
-                                      <Typography variant="caption" color="text.secondary">
+                                      <Typography
+                                        variant="caption"
+                                        color="text.secondary"
+                                      >
                                         Expected Delivery
                                       </Typography>
                                       <Typography variant="body2" fontWeight={600}>
@@ -892,7 +1010,10 @@ export default function ViewPurchasePayment() {
                                   </Box>
 
                                   {/* Products */}
-                                  <Typography fontWeight={700} mt={3} mb={1}>
+                                  <Typography
+                                    fontWeight={700}
+                                    sx={{ mt: 3, mb: 1 }}
+                                  >
                                     Purchase Order Products
                                   </Typography>
 
@@ -940,9 +1061,7 @@ export default function ViewPurchasePayment() {
                                               </TableCell>
 
                                               <TableCell>
-                                                {formatCurrency(
-                                                  product.Purchase_Price
-                                                )}
+                                                {formatCurrency(product.Purchase_Price)}
                                               </TableCell>
 
                                               <TableCell>

@@ -44,7 +44,7 @@ export default function Login() {
 
   const api_url = import.meta.env.VITE_API_URL;
 
-  console.log(api_url);
+  // console.log(api_url);
   
 
   const handleSubmit = async (e) => {

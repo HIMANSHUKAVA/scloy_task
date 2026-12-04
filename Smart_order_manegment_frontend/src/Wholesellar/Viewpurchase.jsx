@@ -1,7 +1,9 @@
-import React, { useEffect, useMemo, useState } from "react";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import AdminDrawer from "../Admin/AdminDrawer";
 import axios from "axios";
 import CreateOutlinedIcon from "@mui/icons-material/CreateOutlined";
+
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
 import Paper from "@mui/material/Paper";
@@ -15,8 +17,8 @@ import TableCell from "@mui/material/TableCell";
 import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
+import TablePagination from "@mui/material/TablePagination";
 import Chip from "@mui/material/Chip";
-import IconButton from "@mui/material/IconButton";
 import Dialog from "@mui/material/Dialog";
 import DialogTitle from "@mui/material/DialogTitle";
 import DialogContent from "@mui/material/DialogContent";
@@ -24,6 +26,7 @@ import DialogActions from "@mui/material/DialogActions";
 import Divider from "@mui/material/Divider";
 import InputAdornment from "@mui/material/InputAdornment";
 import CircularProgress from "@mui/material/CircularProgress";
+
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
@@ -34,6 +37,9 @@ import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import SearchIcon from "@mui/icons-material/Search";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
+import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
+import AddShoppingCartOutlinedIcon from "@mui/icons-material/AddShoppingCartOutlined";
+
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 
@@ -45,6 +51,13 @@ const statusColors = {
   Cancelled: "error",
 };
 
+const PAGE_ROUTES = {
+  allPayment: "/admin/viewallpaymentbyadmin",
+  supplierPayment: "/admin/viewsellarpayment",
+  receiveStock: "/admin/recivestock",
+  addPurchaseOrder: "/admin/addpurchaseorder",
+};
+
 export default function Viewpurchase() {
   const [deta, setdeta] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -53,46 +66,59 @@ export default function Viewpurchase() {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [openDialog, setOpenDialog] = useState(false);
 
+  // Pagination State
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(5);
+
   const api_url = import.meta.env.VITE_API_URL;
+  const navigate = useNavigate();
 
   // Fetch Purchase Orders
-  const ViewPurchaseOrder = async () => {
+  const ViewPurchaseOrder = useCallback(async () => {
     setLoading(true);
 
     try {
-      const res = await axios.get(`${api_url}purchase/viewpurchaseorder`, {
-        withCredentials: true,
-      });
+      const res = await axios.get(
+        `${api_url}/purchase/viewpurchaseorder`,
+        {
+          withCredentials: true,
+        }
+      );
 
       setdeta(res.data.data || []);
     } catch (er) {
-      console.log(er);
+      console.error("Error fetching purchase orders:", er);
     } finally {
       setLoading(false);
     }
-  };
+  }, [api_url]);
 
   useEffect(() => {
     ViewPurchaseOrder();
-  }, []);
+  }, [ViewPurchaseOrder]);
+
+  // Reset pagination when search or filter changes
+  useEffect(() => {
+    setPage(0);
+  }, [search, filterStatus]);
 
   // Calculate Summary
   const totalOrders = deta.length;
 
-  const draftOrders = deta.filter((item) => item.Status === "Draft").length;
+  const draftOrders = deta.filter(
+    (item) => item.Status === "Draft"
+  ).length;
 
-  const orderedOrders = deta.filter((item) => item.Status === "Ordered").length;
+  const orderedOrders = deta.filter(
+    (item) => item.Status === "Ordered"
+  ).length;
 
   const partialOrders = deta.filter(
-    (item) => item.Status === "Partially Received",
+    (item) => item.Status === "Partially Received"
   ).length;
 
   const receivedOrders = deta.filter(
-    (item) => item.Status === "Received",
-  ).length;
-
-  const cancelledOrders = deta.filter(
-    (item) => item.Status === "Cancelled",
+    (item) => item.Status === "Received"
   ).length;
 
   // Search and Filter
@@ -103,9 +129,11 @@ export default function Viewpurchase() {
       const matchSearch =
         item.PO_Number?.toLowerCase().includes(searchValue) ||
         item.Wholesaler_ID?.Wholesaler_Name?.toLowerCase().includes(
-          searchValue,
+          searchValue
         ) ||
-        item.Wholesaler_ID?.Company_Name?.toLowerCase().includes(searchValue);
+        item.Wholesaler_ID?.Company_Name?.toLowerCase().includes(
+          searchValue
+        );
 
       const matchStatus =
         filterStatus === "All" || item.Status === filterStatus;
@@ -114,12 +142,32 @@ export default function Viewpurchase() {
     });
   }, [deta, search, filterStatus]);
 
+  // Pagination Data
+  const paginatedOrders = useMemo(() => {
+    const startIndex = page * rowsPerPage;
+
+    return filteredOrders.slice(
+      startIndex,
+      startIndex + rowsPerPage
+    );
+  }, [filteredOrders, page, rowsPerPage]);
+
+  // Pagination Handlers
+  const handleChangePage = (event, newPage) => {
+    setPage(newPage);
+  };
+
+  const handleChangeRowsPerPage = (event) => {
+    setRowsPerPage(parseInt(event.target.value, 10));
+    setPage(0);
+  };
+
   // Quantity Calculation
   const getOrderQuantity = (order) => {
     return (
       order.Products?.reduce(
         (sum, item) => sum + Number(item.Quantity || 0),
-        0,
+        0
       ) || 0
     );
   };
@@ -127,24 +175,27 @@ export default function Viewpurchase() {
   const getReceivedQuantity = (order) => {
     return (
       order.Products?.reduce(
-        (sum, item) => sum + Number(item.Received_Quantity || 0),
-        0,
+        (sum, item) =>
+          sum + Number(item.Received_Quantity || 0),
+        0
       ) || 0
     );
   };
 
-  const navigate = useNavigate();
-
+  // View Details
   const handleView = (order) => {
     setSelectedOrder(order);
     setOpenDialog(true);
   };
 
+  // Date Format
   const formatDate = (date) => {
-    return date ? new Date(date).toLocaleDateString("en-IN") : "-";
+    return date
+      ? new Date(date).toLocaleDateString("en-IN")
+      : "-";
   };
 
-  // Summary Card
+  // Summary Cards
   const summaryCards = [
     {
       title: "Total Orders",
@@ -188,6 +239,7 @@ export default function Viewpurchase() {
     },
   ];
 
+  // Cancel Purchase Order
   const handleCancel = async (id) => {
     const result = await Swal.fire({
       title: "Cancel Purchase Order?",
@@ -205,17 +257,15 @@ export default function Viewpurchase() {
     try {
       const res = await axios.put(
         `${api_url}/purchase/cancelpurchaseorder/${id}`,
-        {
-          Status: "Cancelled",
-        },
-        {
-          withCredentials: true,
-        },
+        { Status: "Cancelled" },
+        { withCredentials: true }
       );
 
       await Swal.fire({
         title: "Cancelled!",
-        text: res.data.message || "Purchase Order cancelled successfully.",
+        text:
+          res.data.message ||
+          "Purchase Order cancelled successfully.",
         icon: "success",
         confirmButtonColor: "#6554e8",
       });
@@ -223,7 +273,7 @@ export default function Viewpurchase() {
       setOpenDialog(false);
       setSelectedOrder(null);
 
-      ViewPurchaseOrder();
+      await ViewPurchaseOrder();
     } catch (error) {
       Swal.fire({
         title: "Cancellation Failed!",
@@ -235,6 +285,7 @@ export default function Viewpurchase() {
       });
     }
   };
+
   return (
     <AdminDrawer>
       <Box
@@ -245,7 +296,7 @@ export default function Viewpurchase() {
         }}
       >
         {/* Header */}
-        <Box mb={4}>
+        <Box sx={{ mb: 4 }}>
           <Box
             sx={{
               width: 58,
@@ -275,33 +326,109 @@ export default function Viewpurchase() {
             Manage and monitor all your purchase orders
           </Typography>
 
-          <Button
-            variant="outlined"
-            startIcon={<RefreshIcon />}
-            onClick={ViewPurchaseOrder}
-            disabled={loading}
+          {/* Navigation Buttons */}
+          <Box
             sx={{
-              mt: 2,
-              textTransform: "none",
-              borderRadius: 2,
-              px: 2.5,
-              py: 1,
+              display: "flex",
+              gap: 1.5,
+              flexWrap: "wrap",
+              mt: 2.5,
             }}
           >
-            Refresh
-          </Button>
+            <Button
+              variant="contained"
+              startIcon={<PaymentsOutlinedIcon />}
+              onClick={() => navigate(PAGE_ROUTES.allPayment)}
+              sx={{
+                bgcolor: "#6554e8",
+                "&:hover": { bgcolor: "#5141c9" },
+                textTransform: "none",
+                borderRadius: 2,
+                px: 2.5,
+                py: 1,
+                fontWeight: 600,
+              }}
+            >
+              View All Payment
+            </Button>
+
+            <Button
+              variant="contained"
+              color="secondary"
+              startIcon={<PaymentsOutlinedIcon />}
+              onClick={() => navigate(PAGE_ROUTES.supplierPayment)}
+              sx={{
+                textTransform: "none",
+                borderRadius: 2,
+                px: 2.5,
+                py: 1,
+                fontWeight: 600,
+              }}
+            >
+              View Payment By Supplier
+            </Button>
+
+            <Button
+              variant="contained"
+              color="success"
+              startIcon={<Inventory2OutlinedIcon />}
+              onClick={() => navigate(PAGE_ROUTES.receiveStock)}
+              sx={{
+                textTransform: "none",
+                borderRadius: 2,
+                px: 2.5,
+                py: 1,
+                fontWeight: 600,
+              }}
+            >
+              Receive Stock
+            </Button>
+
+            <Button
+              variant="contained"
+              color="primary"
+              startIcon={<AddShoppingCartOutlinedIcon />}
+              onClick={() => navigate(PAGE_ROUTES.addPurchaseOrder)}
+              sx={{
+                textTransform: "none",
+                borderRadius: 2,
+                px: 2.5,
+                py: 1,
+                fontWeight: 600,
+              }}
+            >
+              Add Purchase Order
+            </Button>
+
+            <Button
+              variant="outlined"
+              startIcon={<RefreshIcon />}
+              onClick={ViewPurchaseOrder}
+              disabled={loading}
+              sx={{
+                textTransform: "none",
+                borderRadius: 2,
+                px: 2.5,
+                py: 1,
+              }}
+            >
+              Refresh
+            </Button>
+          </Box>
         </Box>
 
         {/* Summary Cards */}
         <Grid container spacing={2.5} sx={{ mb: 4 }}>
           {summaryCards.map((card) => (
-            <Grid item xs={12} sm={6} md={4} lg={2} key={card.title}>
+            <Grid
+              key={card.title}
+              size={{ xs: 12, sm: 6, md: 4, lg: 2 }}
+            >
               <Paper
                 elevation={0}
                 sx={{
                   p: 2.5,
                   mt: 1,
-                  //   height: "100%",
                   minHeight: 185,
                   border: "1px solid #e9e9f2",
                   borderRadius: 3,
@@ -384,20 +511,30 @@ export default function Viewpurchase() {
             }}
           >
             <Box>
-              <Typography fontWeight={800} fontSize={20} color="#191944">
+              <Typography
+                fontWeight={800}
+                fontSize={20}
+                color="#191944"
+              >
                 All Purchase Orders
               </Typography>
 
-              <Typography color="text.secondary" fontSize={13} mt={0.5}>
+              <Typography
+                color="text.secondary"
+                fontSize={13}
+                sx={{ mt: 0.5 }}
+              >
                 {filteredOrders.length} orders found
               </Typography>
             </Box>
 
             <Box
-              display="flex"
-              gap={2}
-              flexWrap="wrap"
-              width={{ xs: "100%", md: "auto" }}
+              sx={{
+                display: "flex",
+                gap: 2,
+                flexWrap: "wrap",
+                width: { xs: "100%", md: "auto" },
+              }}
             >
               <TextField
                 size="small"
@@ -411,12 +548,14 @@ export default function Viewpurchase() {
                     borderRadius: 2,
                   },
                 }}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <SearchIcon color="action" />
-                    </InputAdornment>
-                  ),
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchIcon color="action" />
+                      </InputAdornment>
+                    ),
+                  },
                 }}
               />
 
@@ -441,6 +580,7 @@ export default function Viewpurchase() {
                   Partially Received
                 </MenuItem>
                 <MenuItem value="Received">Received</MenuItem>
+                <MenuItem value="Cancelled">Cancelled</MenuItem>
               </TextField>
             </Box>
           </Box>
@@ -482,29 +622,49 @@ export default function Viewpurchase() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={10} align="center" sx={{ py: 6 }}>
+                    <TableCell
+                      colSpan={10}
+                      align="center"
+                      sx={{ py: 6 }}
+                    >
                       <CircularProgress />
-                      <Typography color="text.secondary" mt={2}>
+
+                      <Typography
+                        color="text.secondary"
+                        sx={{ mt: 2 }}
+                      >
                         Loading purchase orders...
                       </Typography>
                     </TableCell>
                   </TableRow>
                 ) : filteredOrders.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={10} align="center" sx={{ py: 6 }}>
+                    <TableCell
+                      colSpan={10}
+                      align="center"
+                      sx={{ py: 6 }}
+                    >
                       <ReceiptLongOutlinedIcon
-                        sx={{ fontSize: 45, color: "#bdbdbd" }}
+                        sx={{
+                          fontSize: 45,
+                          color: "#bdbdbd",
+                        }}
                       />
-                      <Typography fontWeight={600} mt={1}>
+
+                      <Typography fontWeight={600} sx={{ mt: 1 }}>
                         No Purchase Orders Found
                       </Typography>
-                      <Typography color="text.secondary" fontSize={13}>
+
+                      <Typography
+                        color="text.secondary"
+                        fontSize={13}
+                      >
                         Try changing your search or status filter
                       </Typography>
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredOrders.map((item) => {
+                  paginatedOrders.map((item) => {
                     const ordered = getOrderQuantity(item);
                     const received = getReceivedQuantity(item);
                     const pending = ordered - received;
@@ -521,7 +681,10 @@ export default function Viewpurchase() {
                         }}
                       >
                         <TableCell
-                          sx={{ fontWeight: 700, whiteSpace: "nowrap" }}
+                          sx={{
+                            fontWeight: 700,
+                            whiteSpace: "nowrap",
+                          }}
                         >
                           {item.PO_Number}
                         </TableCell>
@@ -530,7 +693,11 @@ export default function Viewpurchase() {
                           <Typography fontWeight={600}>
                             {item.Wholesaler_ID?.Wholesaler_Name || "-"}
                           </Typography>
-                          <Typography color="text.secondary" fontSize={12}>
+
+                          <Typography
+                            color="text.secondary"
+                            fontSize={12}
+                          >
                             {item.Wholesaler_ID?.Company_Name || ""}
                           </Typography>
                         </TableCell>
@@ -543,7 +710,9 @@ export default function Viewpurchase() {
                           {formatDate(item.Expected_Delivery_Date)}
                         </TableCell>
 
-                        <TableCell>{item.Products?.length || 0}</TableCell>
+                        <TableCell>
+                          {item.Products?.length || 0}
+                        </TableCell>
 
                         <TableCell>{ordered}</TableCell>
 
@@ -553,7 +722,9 @@ export default function Viewpurchase() {
                           <Typography
                             fontWeight={700}
                             color={
-                              pending > 0 ? "warning.main" : "success.main"
+                              pending > 0
+                                ? "warning.main"
+                                : "success.main"
                             }
                           >
                             {pending}
@@ -563,7 +734,9 @@ export default function Viewpurchase() {
                         <TableCell>
                           <Chip
                             label={item.Status}
-                            color={statusColors[item.Status] || "default"}
+                            color={
+                              statusColors[item.Status] || "default"
+                            }
                             size="small"
                             sx={{
                               fontWeight: 700,
@@ -573,60 +746,69 @@ export default function Viewpurchase() {
                         </TableCell>
 
                         <TableCell>
-                          <Button
-                            variant="outlined"
-                            size="small"
-                            startIcon={<VisibilityOutlinedIcon />}
-                            onClick={() => handleView(item)}
+                          <Box
                             sx={{
-                              textTransform: "none",
-                              borderRadius: 2,
-                              whiteSpace: "nowrap",
-                              m: 1,
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 1,
+                              flexWrap: "wrap",
                             }}
                           >
-                            View
-                          </Button>
-
-                          {["Ordered", "Draft"].includes(item.Status) ? (
                             <Button
                               variant="outlined"
                               size="small"
-                              startIcon={<CreateOutlinedIcon />}
+                              startIcon={<VisibilityOutlinedIcon />}
+                              onClick={() => handleView(item)}
                               sx={{
                                 textTransform: "none",
                                 borderRadius: 2,
                                 whiteSpace: "nowrap",
                               }}
-                              onClick={() => {
-                                navigate(
-                                  `/admin/editpurchaseorder/${item._id}`,
-                                );
-                              }}
                             >
-                              Edit
+                              View
                             </Button>
-                          ) : (
-                            ""
-                          )}
 
-                          {item.Status === "Ordered" && (
-                            <Button
-                              variant="outlined"
-                              color="error"
-                              size="small"
-                              startIcon={<CancelOutlinedIcon />}
-                              onClick={() => handleCancel(item._id)}
-                              sx={{
-                                textTransform: "none",
-                                borderRadius: 2,
-                                whiteSpace: "nowrap",
-                                ml: 1,
-                              }}
-                            >
-                              Cancel
-                            </Button>
-                          )}
+                            {["Ordered", "Draft"].includes(
+                              item.Status
+                            ) && (
+                              <Button
+                                variant="outlined"
+                                size="small"
+                                startIcon={<CreateOutlinedIcon />}
+                                sx={{
+                                  textTransform: "none",
+                                  borderRadius: 2,
+                                  whiteSpace: "nowrap",
+                                }}
+                                onClick={() =>
+                                  navigate(
+                                    `/admin/editpurchaseorder/${item._id}`
+                                  )
+                                }
+                              >
+                                Edit
+                              </Button>
+                            )}
+
+                            {item.Status === "Ordered" && (
+                              <Button
+                                variant="outlined"
+                                color="error"
+                                size="small"
+                                startIcon={<CancelOutlinedIcon />}
+                                onClick={() =>
+                                  handleCancel(item._id)
+                                }
+                                sx={{
+                                  textTransform: "none",
+                                  borderRadius: 2,
+                                  whiteSpace: "nowrap",
+                                }}
+                              >
+                                Cancel
+                              </Button>
+                            )}
+                          </Box>
                         </TableCell>
                       </TableRow>
                     );
@@ -635,6 +817,25 @@ export default function Viewpurchase() {
               </TableBody>
             </Table>
           </TableContainer>
+
+          {/* Pagination */}
+          <TablePagination
+            component="div"
+            count={filteredOrders.length}
+            page={page}
+            onPageChange={handleChangePage}
+            rowsPerPage={rowsPerPage}
+            onRowsPerPageChange={handleChangeRowsPerPage}
+            rowsPerPageOptions={[5, 10, 25, 50]}
+            sx={{
+              borderTop: "1px solid #eeeeF4",
+              ".MuiTablePagination-selectLabel, .MuiTablePagination-displayedRows":
+                {
+                  fontWeight: 600,
+                  color: "#64748b",
+                },
+            }}
+          />
         </Paper>
 
         {/* Purchase Order Details Dialog */}
@@ -644,76 +845,109 @@ export default function Viewpurchase() {
           fullWidth
           maxWidth="md"
         >
-          <DialogTitle fontWeight={800}>Purchase Order Details</DialogTitle>
+          <DialogTitle sx={{ fontWeight: 800 }}>
+            Purchase Order Details
+          </DialogTitle>
 
           <Divider />
 
           {selectedOrder && (
             <DialogContent sx={{ p: 3 }}>
               <Grid container spacing={3}>
-                <Grid item xs={12} sm={6}>
+                <Grid size={{ xs: 12, sm: 6 }}>
                   <Typography color="text.secondary" fontSize={13}>
                     PO Number
                   </Typography>
+
                   <Typography fontWeight={700}>
                     {selectedOrder.PO_Number}
                   </Typography>
                 </Grid>
 
-                <Grid item xs={12} sm={6}>
+                <Grid size={{ xs: 12, sm: 6 }}>
                   <Typography color="text.secondary" fontSize={13}>
                     Status
                   </Typography>
+
                   <Chip
                     label={selectedOrder.Status}
-                    color={statusColors[selectedOrder.Status] || "default"}
+                    color={
+                      statusColors[selectedOrder.Status] || "default"
+                    }
                     size="small"
                   />
                 </Grid>
 
-                <Grid item xs={12} sm={6}>
+                <Grid size={{ xs: 12, sm: 6 }}>
                   <Typography color="text.secondary" fontSize={13}>
                     Order Date
                   </Typography>
+
                   <Typography fontWeight={600}>
                     {formatDate(selectedOrder.Order_Date)}
                   </Typography>
                 </Grid>
 
-                <Grid item xs={12} sm={6}>
+                <Grid size={{ xs: 12, sm: 6 }}>
                   <Typography color="text.secondary" fontSize={13}>
                     Expected Delivery
                   </Typography>
+
                   <Typography fontWeight={600}>
                     {formatDate(selectedOrder.Expected_Delivery_Date)}
                   </Typography>
                 </Grid>
 
-                <Grid item xs={12}>
+                <Grid size={12}>
                   <Divider />
-                  <Typography fontWeight={700} mt={1}>
+
+                  <Typography fontWeight={700} sx={{ mt: 1 }}>
                     Supplier Information
                   </Typography>
-                  <Typography mt={1}>
+
+                  <Typography sx={{ mt: 1 }}>
                     {selectedOrder.Wholesaler_ID?.Wholesaler_Name || "-"}
                   </Typography>
-                  <Typography color="text.secondary" fontSize={13}>
+
+                  <Typography
+                    color="text.secondary"
+                    fontSize={13}
+                  >
                     {selectedOrder.Wholesaler_ID?.Company_Name || "-"}
                   </Typography>
-                  <Typography color="text.secondary" fontSize={13}>
-                    Mobile: {selectedOrder.Wholesaler_ID?.Mobile_number || "-"}
+
+                  <Typography
+                    color="text.secondary"
+                    fontSize={13}
+                  >
+                    Mobile:{" "}
+                    {selectedOrder.Wholesaler_ID?.Mobile_number || "-"}
                   </Typography>
-                  <Typography color="text.secondary" fontSize={13}>
-                    Email: {selectedOrder.Wholesaler_ID?.Email || "-"}
+
+                  <Typography
+                    color="text.secondary"
+                    fontSize={13}
+                  >
+                    Email:{" "}
+                    {selectedOrder.Wholesaler_ID?.Email || "-"}
                   </Typography>
-                  <Typography color="text.secondary" fontSize={13}>
-                    Address: {selectedOrder.Wholesaler_ID?.Address || "-"}
+
+                  <Typography
+                    color="text.secondary"
+                    fontSize={13}
+                  >
+                    Address:{" "}
+                    {selectedOrder.Wholesaler_ID?.Address || "-"}
                   </Typography>
                 </Grid>
 
-                <Grid item xs={12}>
+                <Grid size={12}>
                   <Divider />
-                  <Typography fontWeight={700} mt={1} mb={2}>
+
+                  <Typography
+                    fontWeight={700}
+                    sx={{ mt: 1, mb: 2 }}
+                  >
                     Product Details
                   </Typography>
 
@@ -724,12 +958,15 @@ export default function Viewpurchase() {
                           <TableCell sx={{ fontWeight: 700 }}>
                             Product
                           </TableCell>
+
                           <TableCell sx={{ fontWeight: 700 }}>
                             Ordered
                           </TableCell>
+
                           <TableCell sx={{ fontWeight: 700 }}>
                             Received
                           </TableCell>
+
                           <TableCell sx={{ fontWeight: 700 }}>
                             Pending
                           </TableCell>
@@ -739,14 +976,23 @@ export default function Viewpurchase() {
                       <TableBody>
                         {selectedOrder.Products?.map((product) => (
                           <TableRow key={product._id}>
-                            <TableCell>{product.Product_Name}</TableCell>
-                            <TableCell>{product.Quantity}</TableCell>
+                            <TableCell>
+                              {product.Product_Name}
+                            </TableCell>
+
+                            <TableCell>
+                              {product.Quantity}
+                            </TableCell>
+
                             <TableCell>
                               {product.Received_Quantity || 0}
                             </TableCell>
+
                             <TableCell>
                               {Number(product.Quantity) -
-                                Number(product.Received_Quantity || 0)}
+                                Number(
+                                  product.Received_Quantity || 0
+                                )}
                             </TableCell>
                           </TableRow>
                         ))}
@@ -762,7 +1008,10 @@ export default function Viewpurchase() {
             <Button
               variant="contained"
               onClick={() => setOpenDialog(false)}
-              sx={{ textTransform: "none", borderRadius: 2 }}
+              sx={{
+                textTransform: "none",
+                borderRadius: 2,
+              }}
             >
               Close
             </Button>

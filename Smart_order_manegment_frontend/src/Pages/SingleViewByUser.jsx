@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -26,56 +26,96 @@ import Drawers1 from "../Component/Drawers1";
 import PriceSummary from "../ReuseComponent/PriceSummary";
 
 export default function SingleViewByUser() {
-  const [product, setProduct] = useState({});
+  const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
+  const [inputQuantity, setInputQuantity] = useState("1");
 
   const api_url = import.meta.env.VITE_API_URL;
-
-  const [inputQuantity, setInputQuantity] = useState("1");
 
   const navigate = useNavigate();
   const { id } = useParams();
 
-  useEffect(() => {
-    setLoading(true);
+  const fetchProduct = useCallback(
+    async (signal) => {
+      if (!id || !api_url) {
+        setProduct(null);
+        setLoading(false);
+        return;
+      }
 
-    axios
-      .get(`${api_url}/view/product/user/single-view/${id}`, {
-        withCredentials: true,
-      })
-      .then((res) => {
-        const data = res.data.data;
+      setLoading(true);
+
+      try {
+        const res = await axios.get(
+          `${api_url}/view/product/user/single-view/${id}`,
+          {
+            withCredentials: true,
+            signal,
+          },
+        );
+
+        const data = res.data?.data || null;
+
         setProduct(data);
         setQuantity(1);
         setInputQuantity("1");
-      })
-      .catch((er) => {
-        console.log(er);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  }, [id]);
+      } catch (error) {
+        if (error.code !== "ERR_CANCELED") {
+          console.error("Product Fetch Error:", error);
+          setProduct(null);
+        }
+      } finally {
+        if (!signal.aborted) {
+          setLoading(false);
+        }
+      }
+    },
+    [api_url, id],
+  );
 
-  const stock = Math.max(0, Number(product.stock) || 0);
+  useEffect(() => {
+    const controller = new AbortController();
 
-  const imagePath = product.productImage;
+    fetchProduct(controller.signal);
 
-  const imageUrl = imagePath
-    ? imagePath instanceof File
-      ? URL.createObjectURL(imagePath)
-      : imagePath.startsWith("http")
-        ? imagePath
-        : `http://localhost:5600/${imagePath.replace(/^\/+/, "")}`
-    : "";
+    return () => {
+      controller.abort();
+    };
+  }, [fetchProduct]);
+
+  const stock = useMemo(() => {
+    return Math.max(0, Number(product?.stock) || 0);
+  }, [product?.stock]);
+
+  const imagePath = product?.productImage || "";
+
+  const imageUrl = useMemo(() => {
+    if (!imagePath) return "";
+
+    const path = String(imagePath);
+
+    if (/^https?:\/\//i.test(path)) {
+      return path;
+    }
+
+    const baseUrl = api_url?.replace(/\/+$/, "");
+
+    if (!baseUrl) return "";
+
+    return `${baseUrl}/${path.replace(/^\/+/, "")}`;
+  }, [imagePath, api_url]);
 
   const handleQuantityChange = (value) => {
     const newQuantity = Number(value);
 
-    if (!Number.isInteger(newQuantity) || newQuantity < 1) return;
-
-    if (newQuantity > stock) return;
+    if (
+      !Number.isInteger(newQuantity) ||
+      newQuantity < 1 ||
+      newQuantity > stock
+    ) {
+      return;
+    }
 
     setQuantity(newQuantity);
     setInputQuantity(String(newQuantity));
@@ -101,6 +141,7 @@ export default function SingleViewByUser() {
     const newQuantity = Number(inputQuantity);
 
     if (
+      inputQuantity.trim() === "" ||
       !Number.isInteger(newQuantity) ||
       newQuantity < 1 ||
       newQuantity > stock
@@ -110,6 +151,7 @@ export default function SingleViewByUser() {
     }
 
     setQuantity(newQuantity);
+    setInputQuantity(String(newQuantity));
   };
 
   if (loading) {
@@ -119,8 +161,8 @@ export default function SingleViewByUser() {
           sx={{
             minHeight: "80vh",
             display: "flex",
-            justifyContent: "center",
             alignItems: "center",
+            justifyContent: "center",
           }}
         >
           <CircularProgress />
@@ -129,14 +171,18 @@ export default function SingleViewByUser() {
     );
   }
 
-  if (!product || !product._id) {
+  if (!product?._id) {
     return (
       <Drawers1>
         <Box sx={{ p: 4, textAlign: "center", mt: 8 }}>
           <Typography variant="h5" fontWeight={700}>
             Product Not Found
           </Typography>
-          <Button sx={{ mt: 2 }} onClick={() => navigate(-1)}>
+
+          <Button
+            sx={{ mt: 2, textTransform: "none" }}
+            onClick={() => navigate(-1)}
+          >
             Go Back
           </Button>
         </Box>
@@ -155,16 +201,16 @@ export default function SingleViewByUser() {
           pt: { xs: 8, md: 9 },
         }}
       >
-        {/* PAGE HEADER */}
-
         <Stack
           direction={{ xs: "column", sm: "row" }}
-          justifyContent="space-between"
-          alignItems={{ xs: "flex-start", sm: "center" }}
+          sx={{
+            alignItems: { xs: "flex-start", sm: "center" },
+            justifyContent: "space-between",
+          }}
           spacing={2}
           mb={3}
         >
-          <Stack direction="row" spacing={2} alignItems="center">
+          <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
             <Box
               sx={{
                 width: 52,
@@ -174,6 +220,7 @@ export default function SingleViewByUser() {
                 color: "#4f46e5",
                 display: "grid",
                 placeItems: "center",
+                flexShrink: 0,
               }}
             >
               <ShoppingBagIcon fontSize="large" />
@@ -213,15 +260,9 @@ export default function SingleViewByUser() {
           </Button>
         </Stack>
 
-        {/* MAIN CONTENT */}
-
-        <Grid container spacing={3} alignItems="flex-start">
-          {/* LEFT PRODUCT INFORMATION */}
-
+        <Grid container spacing={3} sx={{ alignItems: "flex-start" }}>
           <Grid size={{ xs: 12, md: 7.5 }}>
             <Stack spacing={3}>
-              {/* PRODUCT OVERVIEW */}
-
               <Paper
                 elevation={0}
                 sx={{
@@ -232,9 +273,12 @@ export default function SingleViewByUser() {
                 }}
               >
                 <Stack
-                  direction="row"
-                  justifyContent="space-between"
-                  alignItems="center"
+                  direction={{ xs: "column", sm: "row" }}
+                  sx={{
+                    alignItems: { xs: "flex-start", sm: "center" },
+                    justifyContent: "space-between",
+                  }}
+                  spacing={1.5}
                   mb={3}
                 >
                   <Typography variant="h6" fontWeight={800} color="#172554">
@@ -282,7 +326,7 @@ export default function SingleViewByUser() {
                   </Typography>
                 </Box>
 
-                <Grid container spacing={2} mt={1}>
+                <Grid container spacing={2} sx={{ mt: 1 }}>
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <Box
                       sx={{
@@ -292,8 +336,13 @@ export default function SingleViewByUser() {
                         border: "1px solid #edf0f5",
                       }}
                     >
-                      <Stack direction="row" spacing={1} alignItems="center">
+                      <Stack
+                        direction="row"
+                        spacing={1}
+                        sx={{ alignItems: "center" }}
+                      >
                         <LocalOfferOutlinedIcon color="primary" />
+
                         <Typography color="text.secondary" fontSize={13}>
                           Product Price
                         </Typography>
@@ -319,8 +368,13 @@ export default function SingleViewByUser() {
                         border: "1px solid #edf0f5",
                       }}
                     >
-                      <Stack direction="row" spacing={1} alignItems="center">
+                      <Stack
+                        direction="row"
+                        spacing={1}
+                        sx={{ alignItems: "center" }}
+                      >
                         <Inventory2OutlinedIcon color="primary" />
+
                         <Typography color="text.secondary" fontSize={13}>
                           Available Stock
                         </Typography>
@@ -354,8 +408,10 @@ export default function SingleViewByUser() {
                     <Stack
                       key={label}
                       direction="row"
-                      justifyContent="space-between"
-                      alignItems="flex-start"
+                      sx={{
+                        justifyContent: "space-between",
+                        alignItems: "flex-start",
+                      }}
                       spacing={2}
                     >
                       <Typography
@@ -367,13 +423,19 @@ export default function SingleViewByUser() {
                       </Typography>
 
                       <Typography
-                        color="#1e293b"
-                        fontSize={14}
-                        fontWeight={700}
-                        textAlign="right"
-                        sx={{ wordBreak: "break-word" }}
+                        sx={{
+                          minWidth: 0,
+                          maxWidth: "65%",
+                          overflowWrap: "anywhere",
+                          textAlign: "right",
+                          fontWeight: 700,
+                          fontSize: 14,
+                          color: "#1e293b",
+                        }}
                       >
-                        {value || "N/A"}
+                        {value !== null && value !== undefined && value !== ""
+                          ? String(value)
+                          : "N/A"}
                       </Typography>
                     </Stack>
                   ))}
@@ -386,16 +448,16 @@ export default function SingleViewByUser() {
                 </Typography>
 
                 <Typography
-                  color="text.secondary"
-                  lineHeight={1.9}
-                  fontSize={14}
-                  sx={{ whiteSpace: "pre-wrap" }}
+                  sx={{
+                    color: "text.secondary",
+                    lineHeight: 1.9,
+                    fontSize: 14,
+                    whiteSpace: "pre-wrap",
+                  }}
                 >
                   {product.description || "No description available."}
                 </Typography>
               </Paper>
-
-              {/* QUANTITY SELECTOR */}
 
               <Paper
                 elevation={0}
@@ -416,23 +478,30 @@ export default function SingleViewByUser() {
                 <Stack
                   direction={{ xs: "column", sm: "row" }}
                   spacing={2}
-                  alignItems={{ xs: "stretch", sm: "center" }}
+                  // alignItems={{ xs: "flex-start", sm: "center" }}
+                  sx={{
+                    alignItems: { xs: "flex-start", sm: "center" },
+                  }}
                   mt={3}
                 >
                   <Stack
                     direction="row"
-                    alignItems="center"
+                    // alignItems="center"
+
                     sx={{
                       border: "1px solid #cbd5e1",
                       borderRadius: 2,
                       width: "fit-content",
+                      maxWidth: "100%",
+                      alignItems: "center",
                       overflow: "hidden",
                     }}
                   >
                     <IconButton
-                      disabled={quantity <= 1}
+                      disabled={quantity <= 1 || stock <= 0}
                       onClick={() => handleQuantityChange(quantity - 1)}
                       sx={{ borderRadius: 0 }}
+                      aria-label="Decrease quantity"
                     >
                       <RemoveIcon />
                     </IconButton>
@@ -440,27 +509,37 @@ export default function SingleViewByUser() {
                     <TextField
                       type="number"
                       value={inputQuantity}
-                      onChange={(e) => handleInputChange(e.target.value)}
+                      onChange={(event) =>
+                        handleInputChange(event.target.value)
+                      }
                       onBlur={handleAddQuantity}
                       size="small"
+                      disabled={stock <= 0}
                       sx={{
                         width: 85,
-                        "& fieldset": { border: "none" },
+                        "& fieldset": {
+                          border: "none",
+                        },
                         "& input": {
                           textAlign: "center",
                           fontWeight: 800,
                         },
                       }}
-                      inputProps={{
-                        min: 1,
-                        max: stock,
+                      slotProps={{
+                        htmlInput: {
+                          min: 1,
+                          max: stock,
+                          step: 1,
+                          "aria-label": "Product quantity",
+                        },
                       }}
                     />
 
                     <IconButton
-                      disabled={quantity >= stock}
+                      disabled={quantity >= stock || stock <= 0}
                       onClick={() => handleQuantityChange(quantity + 1)}
                       sx={{ borderRadius: 0 }}
+                      aria-label="Increase quantity"
                     >
                       <AddIcon />
                     </IconButton>
@@ -479,7 +558,9 @@ export default function SingleViewByUser() {
                       fontWeight: 800,
                       bgcolor: "#4f46e5",
                       boxShadow: "0 6px 15px rgba(79,70,229,0.2)",
-                      "&:hover": { bgcolor: "#3730a3" },
+                      "&:hover": {
+                        bgcolor: "#3730a3",
+                      },
                     }}
                   >
                     Update Quantity
@@ -501,12 +582,8 @@ export default function SingleViewByUser() {
             </Stack>
           </Grid>
 
-          {/* RIGHT SIDE IMAGE + PRICE SUMMARY */}
-
           <Grid size={{ xs: 12, md: 4.5 }}>
             <Stack spacing={3}>
-              {/* IMAGE CARD */}
-
               <Paper
                 elevation={0}
                 sx={{
@@ -549,7 +626,10 @@ export default function SingleViewByUser() {
                     <Box
                       component="img"
                       src={imageUrl}
-                      alt={product.productName}
+                      alt={product.productName || "Product"}
+                      onError={(event) => {
+                        event.currentTarget.style.display = "none";
+                      }}
                       sx={{
                         width: "100%",
                         height: "100%",
@@ -562,10 +642,17 @@ export default function SingleViewByUser() {
                       }}
                     />
                   ) : (
-                    <Stack alignItems="center" spacing={1}>
+                    <Stack
+                      sx={{
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                      spacing={1}
+                    >
                       <ShoppingBagIcon
                         sx={{ fontSize: 55, color: "#cbd5e1" }}
                       />
+
                       <Typography color="text.secondary">
                         No Product Image
                       </Typography>
@@ -593,8 +680,6 @@ export default function SingleViewByUser() {
                     : "No image uploaded"}
                 </Typography>
               </Paper>
-
-              {/* PRICE SUMMARY */}
 
               <PriceSummary
                 price={product.price}

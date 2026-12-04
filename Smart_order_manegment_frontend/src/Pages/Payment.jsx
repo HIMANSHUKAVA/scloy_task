@@ -1,4 +1,9 @@
+
 import React, { useEffect, useState } from "react";
+import axios from "axios";
+import { useNavigate, useParams } from "react-router-dom";
+import Swal from "sweetalert2";
+
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
 import Paper from "@mui/material/Paper";
@@ -12,6 +17,7 @@ import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
 import Stack from "@mui/material/Stack";
 import Alert from "@mui/material/Alert";
+
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
 import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
@@ -25,9 +31,33 @@ import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
 import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
 
 import Drawers1 from "../Component/Drawers1";
-import axios from "axios";
-import { useNavigate, useParams } from "react-router-dom";
-import Swal from "sweetalert2";
+
+const paymentOptions = [
+  {
+    value: "UPI",
+    label: "UPI Payment",
+    description: "Google Pay, PhonePe, Paytm",
+    icon: <AccountBalanceWalletIcon />,
+  },
+  {
+    value: "Card",
+    label: "Credit / Debit Card",
+    description: "Visa, Mastercard, RuPay",
+    icon: <CreditCardIcon />,
+  },
+  {
+    value: "Net Banking",
+    label: "Net Banking",
+    description: "Pay using your bank account",
+    icon: <AccountBalanceIcon />,
+  },
+];
+
+const statusColor = {
+  Pending: "warning",
+  Paid: "success",
+  Failed: "error",
+};
 
 export default function Payment() {
   const [paymentMethod, setPaymentMethod] = useState("UPI");
@@ -39,12 +69,19 @@ export default function Payment() {
 
   const { id } = useParams();
   const navigate = useNavigate();
-
   const api_url = import.meta.env.VITE_API_URL;
 
-  // Fetch Order and Payment Details
   useEffect(() => {
+    const controller = new AbortController();
+
     const fetchDetails = async () => {
+      if (!id || !api_url) {
+        setLoading(false);
+        setOrder(null);
+        setPayment(null);
+        return;
+      }
+
       try {
         setLoading(true);
 
@@ -52,58 +89,63 @@ export default function Payment() {
           `${api_url}/order/user/single-order/${id.trim()}`,
           {
             withCredentials: true,
-          },
+            signal: controller.signal,
+          }
         );
 
-        setOrder(res.data.deta);
-        setPayment(res.data.payment);
+        if (!controller.signal.aborted) {
+          setOrder(res.data?.deta || null);
+          setPayment(res.data?.payment || null);
+        }
       } catch (error) {
-        Swal.fire({
-          icon: "error",
-          title: "Unable to Load Order",
-          text:
-            error.response?.data?.message ||
-            "Something went wrong while loading payment details.",
-          confirmButtonColor: "#4f46e5",
-        }).then(() => navigate("/user/myorders"));
+        if (error.code !== "ERR_CANCELED" && !controller.signal.aborted) {
+          await Swal.fire({
+            icon: "error",
+            title: "Unable to Load Order",
+            text:
+              error.response?.data?.message ||
+              "Something went wrong while loading payment details.",
+            confirmButtonColor: "#4f46e5",
+          });
+
+          navigate("/user/myorders");
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
 
-    if (id) {
-      fetchDetails();
+    fetchDetails();
+
+    return () => {
+      controller.abort();
+    };
+  }, [id, api_url, navigate]);
+
+  const formatPrice = (amount) => {
+    const value = Number(amount) || 0;
+
+    return value.toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  };
+
+  const isPaid = payment?.Payment_Status === "Paid";
+  const isFailed = payment?.Payment_Status === "Failed";
+
+  const handlePaymentSuccess = async () => {
+    if (!payment?._id || !order?._id || paymentLoading || cancelLoading) {
+      return;
     }
-  }, [id, navigate]);
-
-  const paymentOptions = [
-    {
-      value: "UPI",
-      label: "UPI Payment",
-      description: "Google Pay, PhonePe, Paytm",
-      icon: <AccountBalanceWalletIcon />,
-    },
-    {
-      value: "Card",
-      label: "Credit / Debit Card",
-      description: "Visa, Mastercard, RuPay",
-      icon: <CreditCardIcon />,
-    },
-    {
-      value: "Net Banking",
-      label: "Net Banking",
-      description: "Pay using your bank account",
-      icon: <AccountBalanceIcon />,
-    },
-  ];
-
-  // Payment Success
-  const handlpaymentsuccess = async () => {
-    if (!payment?._id || !order?._id) return;
 
     const result = await Swal.fire({
       title: "Confirm Payment?",
-      html: `You are about to pay <b>₹${Number(order.grandTotal).toLocaleString("en-IN")}</b> using <b>${paymentMethod}</b>.`,
+      html: `You are about to pay <b>₹${formatPrice(
+        order.grandTotal
+      )}</b> using <b>${paymentMethod}</b>.`,
       icon: "question",
       showCancelButton: true,
       confirmButtonText: "Yes, Pay Now",
@@ -125,34 +167,35 @@ export default function Payment() {
         },
         {
           withCredentials: true,
-        },
+        }
       );
 
       setPayment(
-        res.data.deta || {
+        res.data?.deta || {
           ...payment,
           Payment_Status: "Paid",
           Payment_Method: paymentMethod,
-        },
+        }
       );
 
-      await Swal.fire({
+      const successResult = await Swal.fire({
         icon: "success",
         title: "Payment Successful!",
         text:
-          res.data.message || "Your payment has been completed successfully.",
+          res.data?.message ||
+          "Your payment has been completed successfully.",
         confirmButtonText: "Continue",
         confirmButtonColor: "#16a34a",
       });
 
-      if (result.isConfirmed) {
+      if (successResult.isConfirmed) {
         try {
           const invoiceRes = await axios.get(
             `${api_url}/pdf/user/${order._id}`,
             {
               withCredentials: true,
               responseType: "blob",
-            },
+            }
           );
 
           const pdfBlob = new Blob([invoiceRes.data], {
@@ -160,17 +203,35 @@ export default function Payment() {
           });
 
           const pdfUrl = window.URL.createObjectURL(pdfBlob);
+          const invoiceWindow = window.open(pdfUrl, "_blank");
 
-          window.open(pdfUrl, "_blank");
+          if (!invoiceWindow) {
+            window.URL.revokeObjectURL(pdfUrl);
+
+            await Swal.fire({
+              icon: "warning",
+              title: "Popup Blocked",
+              text: "Please allow popups to open your invoice.",
+            });
+          } else {
+            window.setTimeout(() => {
+              window.URL.revokeObjectURL(pdfUrl);
+            }, 60000);
+          }
         } catch (error) {
-          console.log(error);
-          Swal.fire("Error", "Invoice open nahi ho paya", "error");
+          console.error("Invoice Error:", error);
+
+          await Swal.fire({
+            icon: "error",
+            title: "Invoice Error",
+            text: "Invoice open nahi ho paya.",
+          });
         }
       }
 
       navigate("/home");
     } catch (error) {
-      Swal.fire({
+      await Swal.fire({
         icon: "error",
         title: "Payment Failed!",
         text:
@@ -183,9 +244,8 @@ export default function Payment() {
     }
   };
 
-  // Cancel Payment
   const handleCancelPayment = async () => {
-    if (!payment?._id) return;
+    if (!payment?._id || paymentLoading || cancelLoading) return;
 
     const result = await Swal.fire({
       title: "Cancel Payment?",
@@ -211,19 +271,19 @@ export default function Payment() {
         },
         {
           withCredentials: true,
-        },
+        }
       );
 
       await Swal.fire({
         icon: "success",
         title: "Payment Cancelled",
-        text: res.data.message || "Your payment has been cancelled.",
+        text: res.data?.message || "Your payment has been cancelled.",
         confirmButtonColor: "#4f46e5",
       });
 
       navigate("/user/home");
     } catch (error) {
-      Swal.fire({
+      await Swal.fire({
         icon: "error",
         title: "Unable to Cancel",
         text: error.response?.data?.message || "Something went wrong.",
@@ -234,22 +294,6 @@ export default function Payment() {
     }
   };
 
-  const formatPrice = (amount) =>
-    Number(amount || 0).toLocaleString("en-IN", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-
-  const statusColor = {
-    Pending: "warning",
-    Paid: "success",
-    Failed: "error",
-  };
-
-  const isPaid = payment?.Payment_Status === "Paid";
-  const isFailed = payment?.Payment_Status === "Failed";
-
-  // Loading Screen
   if (loading) {
     return (
       <Drawers1>
@@ -264,7 +308,8 @@ export default function Payment() {
           }}
         >
           <CircularProgress />
-          <Typography color="text.secondary">
+
+          <Typography sx={{ color: "text.secondary" }}>
             Loading payment details...
           </Typography>
         </Box>
@@ -275,8 +320,16 @@ export default function Payment() {
   if (!order || !payment) {
     return (
       <Drawers1>
-        <Box sx={{ p: 4, textAlign: "center" }}>
-          <Typography variant="h6">Payment details not found</Typography>
+        <Box
+          sx={{
+            p: 4,
+            textAlign: "center",
+          }}
+        >
+          <Typography variant="h6">
+            Payment details not found
+          </Typography>
+
           <Button
             variant="contained"
             sx={{ mt: 2 }}
@@ -298,9 +351,19 @@ export default function Payment() {
           p: { xs: 2, sm: 3, md: 4 },
         }}
       >
-        {/* Header */}
+        {/* HEADER */}
+
         <Box sx={{ mb: 4 }}>
-          <Stack direction="row" alignItems="center" spacing={1.5}>
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            spacing={1.5}
+            sx={{
+              alignItems: {
+                xs: "flex-start",
+                sm: "center",
+              },
+            }}
+          >
             <Box
               sx={{
                 width: 48,
@@ -311,6 +374,7 @@ export default function Payment() {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                flexShrink: 0,
               }}
             >
               <PaymentsIcon fontSize="large" />
@@ -326,23 +390,40 @@ export default function Payment() {
                 Secure Checkout
               </Typography>
 
-              <Typography color="text.secondary" fontSize={14}>
+              <Typography
+                sx={{
+                  color: "text.secondary",
+                  fontSize: 14,
+                }}
+              >
                 Complete your payment to process your order.
               </Typography>
             </Box>
           </Stack>
 
-          <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 2 }}>
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{
+              mt: 2,
+              alignItems: "center",
+            }}
+          >
             <LockIcon sx={{ fontSize: 16, color: "#16a34a" }} />
-            <Typography variant="caption" color="text.secondary">
+
+            <Typography
+              variant="caption"
+              sx={{ color: "text.secondary" }}
+            >
               Secure Dummy Payment Simulation
             </Typography>
           </Stack>
         </Box>
 
         <Grid container spacing={3}>
-          {/* Left Payment Section */}
-          <Grid item xs={12} md={7}>
+          {/* LEFT PAYMENT SECTION */}
+
+          <Grid size={{ xs: 12, md: 7 }}>
             <Paper
               elevation={0}
               sx={{
@@ -352,7 +433,14 @@ export default function Payment() {
                 bgcolor: "#fff",
               }}
             >
-              <Stack direction="row" spacing={1.5} alignItems="center" mb={1}>
+              <Stack
+                direction="row"
+                spacing={1.5}
+                sx={{
+                  alignItems: "center",
+                  mb: 1,
+                }}
+              >
                 <ShoppingBagOutlinedIcon sx={{ color: "#4f46e5" }} />
 
                 <Typography variant="h6" fontWeight={800}>
@@ -360,11 +448,16 @@ export default function Payment() {
                 </Typography>
               </Stack>
 
-              <Typography color="text.secondary" fontSize={14} mb={3}>
+              <Typography
+                sx={{
+                  color: "text.secondary",
+                  fontSize: 14,
+                  mb: 3,
+                }}
+              >
                 Choose your preferred payment option.
               </Typography>
 
-              {/* Payment Status */}
               <Alert
                 severity={isPaid ? "success" : isFailed ? "error" : "warning"}
                 sx={{ mb: 3, borderRadius: 2 }}
@@ -374,7 +467,7 @@ export default function Payment() {
 
               <RadioGroup
                 value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value)}
+                onChange={(event) => setPaymentMethod(event.target.value)}
               >
                 <Stack spacing={2}>
                   {paymentOptions.map((option) => {
@@ -398,7 +491,9 @@ export default function Payment() {
                       >
                         <FormControlLabel
                           value={option.value}
-                          disabled={isPaid || paymentLoading || cancelLoading}
+                          disabled={
+                            isPaid || paymentLoading || cancelLoading
+                          }
                           control={
                             <Radio
                               sx={{
@@ -418,8 +513,10 @@ export default function Payment() {
                           label={
                             <Stack
                               direction="row"
-                              alignItems="center"
                               spacing={2}
+                              sx={{
+                                alignItems: "center",
+                              }}
                             >
                               <Box
                                 sx={{
@@ -431,19 +528,23 @@ export default function Payment() {
                                   display: "flex",
                                   alignItems: "center",
                                   justifyContent: "center",
+                                  flexShrink: 0,
                                 }}
                               >
                                 {option.icon}
                               </Box>
 
                               <Box>
-                                <Typography fontWeight={700} color="#1e293b">
+                                <Typography
+                                  fontWeight={700}
+                                  color="#1e293b"
+                                >
                                   {option.label}
                                 </Typography>
 
                                 <Typography
                                   variant="caption"
-                                  color="text.secondary"
+                                  sx={{ color: "text.secondary" }}
                                 >
                                   {option.description}
                                 </Typography>
@@ -459,8 +560,7 @@ export default function Payment() {
 
               <Divider sx={{ my: 3 }} />
 
-              {/* Selected Payment Details */}
-              <Typography fontWeight={800} mb={2}>
+              <Typography fontWeight={800} sx={{ mb: 2 }}>
                 Selected Payment Option
               </Typography>
 
@@ -473,14 +573,25 @@ export default function Payment() {
                 }}
               >
                 <Stack
-                  direction="row"
-                  justifyContent="space-between"
-                  alignItems="center"
+                  direction={{ xs: "column", sm: "row" }}
+                  spacing={1}
+                  sx={{
+                    justifyContent: "space-between",
+                    alignItems: {
+                      xs: "flex-start",
+                      sm: "center",
+                    },
+                  }}
                 >
                   <Box>
-                    <Typography fontWeight={700}>{paymentMethod}</Typography>
+                    <Typography fontWeight={700}>
+                      {paymentMethod}
+                    </Typography>
 
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography
+                      variant="caption"
+                      sx={{ color: "text.secondary" }}
+                    >
                       Dummy payment mode
                     </Typography>
                   </Box>
@@ -494,7 +605,6 @@ export default function Payment() {
                 </Stack>
               </Box>
 
-              {/* Payment Buttons */}
               {isPaid ? (
                 <Alert severity="success" sx={{ mt: 3 }}>
                   Your payment is already completed successfully.
@@ -505,7 +615,7 @@ export default function Payment() {
                     fullWidth
                     variant="contained"
                     size="large"
-                    onClick={handlpaymentsuccess}
+                    onClick={handlePaymentSuccess}
                     disabled={paymentLoading || cancelLoading}
                     endIcon={
                       paymentLoading ? (
@@ -535,7 +645,7 @@ export default function Payment() {
                         : `Pay Now ₹${formatPrice(order.grandTotal)}`}
                   </Button>
 
-                  <Button
+                  {/* <Button
                     fullWidth
                     variant="outlined"
                     color="error"
@@ -557,23 +667,27 @@ export default function Payment() {
                     }}
                   >
                     {cancelLoading ? "Cancelling..." : "PAY LATER"}
-                  </Button>
+                  </Button> */}
                 </>
               )}
 
               <Stack
                 direction="row"
-                alignItems="center"
-                justifyContent="center"
                 spacing={1}
-                sx={{ mt: 3 }}
+                sx={{
+                  mt: 3,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
               >
                 <SecurityIcon sx={{ color: "#16a34a", fontSize: 18 }} />
 
                 <Typography
                   variant="caption"
-                  color="text.secondary"
-                  textAlign="center"
+                  sx={{
+                    color: "text.secondary",
+                    textAlign: "center",
+                  }}
                 >
                   This is a dummy payment. No real money will be charged.
                 </Typography>
@@ -581,12 +695,13 @@ export default function Payment() {
             </Paper>
           </Grid>
 
-          {/* Right Order Summary */}
-          <Grid item xs={12} md={5}>
+          {/* RIGHT ORDER SUMMARY */}
+
+          <Grid size={{ xs: 12, md: 5 }}>
             <Paper
               elevation={0}
               sx={{
-                p: { xs: 2.5, sm: 3 },
+                p: { xs: 2, sm: 3 },
                 borderRadius: 3,
                 border: "1px solid #e5e7eb",
                 bgcolor: "#fff",
@@ -594,7 +709,14 @@ export default function Payment() {
                 top: 20,
               }}
             >
-              <Stack direction="row" spacing={1.5} alignItems="center" mb={3}>
+              <Stack
+                direction="row"
+                spacing={1.5}
+                sx={{
+                  alignItems: "center",
+                  mb: 3,
+                }}
+              >
                 <ReceiptLongOutlinedIcon sx={{ color: "#4f46e5" }} />
 
                 <Typography variant="h6" fontWeight={800}>
@@ -602,7 +724,6 @@ export default function Payment() {
                 </Typography>
               </Stack>
 
-              {/* Order Number */}
               <Box
                 sx={{
                   p: 2.5,
@@ -614,8 +735,10 @@ export default function Payment() {
               >
                 <Typography
                   variant="caption"
-                  color="text.secondary"
-                  fontWeight={700}
+                  sx={{
+                    color: "text.secondary",
+                    fontWeight: 700,
+                  }}
                 >
                   ORDER NUMBER
                 </Typography>
@@ -623,25 +746,39 @@ export default function Payment() {
                 <Typography
                   fontWeight={800}
                   color="#1e293b"
-                  sx={{ wordBreak: "break-word", mt: 0.5 }}
+                  sx={{
+                    wordBreak: "break-word",
+                    mt: 0.5,
+                  }}
                 >
-                  {order.orderNumber}
+                  {order.orderNumber || "N/A"}
                 </Typography>
 
                 <Stack
-                  direction="row"
-                  justifyContent="space-between"
-                  alignItems="center"
-                  mt={2}
+                  direction={{ xs: "column", sm: "row" }}
+                  spacing={1}
+                  sx={{
+                    mt: 2,
+                    justifyContent: "space-between",
+                    alignItems: {
+                      xs: "flex-start",
+                      sm: "center",
+                    },
+                  }}
                 >
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography
+                    variant="caption"
+                    sx={{ color: "text.secondary" }}
+                  >
                     Payment Status
                   </Typography>
 
                   <Chip
-                    label={payment.Payment_Status}
+                    label={payment.Payment_Status || "Pending"}
                     size="small"
-                    color={statusColor[payment.Payment_Status] || "default"}
+                    color={
+                      statusColor[payment.Payment_Status] || "default"
+                    }
                     icon={
                       payment.Payment_Status === "Paid" ? (
                         <CheckCircleOutlineIcon />
@@ -652,43 +789,55 @@ export default function Payment() {
                 </Stack>
               </Box>
 
-              {/* Products */}
-              <Typography fontWeight={700} mb={2}>
+              <Typography fontWeight={700} sx={{ mb: 2 }}>
                 Order Details
               </Typography>
 
-              {order.products?.map((item, index) => (
-                <Box
-                  key={item.productId || index}
-                  sx={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    gap: 2,
-                    mb: 2,
-                  }}
-                >
-                  <Box>
-                    <Typography fontWeight={700} fontSize={14}>
-                      {item.name}
-                    </Typography>
+              {Array.isArray(order.products) &&
+                order.products.map((item, index) => (
+                  <Stack
+                    key={item.productId || item._id || index}
+                    direction="row"
+                    spacing={2}
+                    sx={{
+                      mb: 2,
+                      justifyContent: "space-between",
+                      alignItems: "flex-start",
+                    }}
+                  >
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography fontWeight={700} fontSize={14}>
+                        {item.name || "Product"}
+                      </Typography>
 
-                    <Typography variant="caption" color="text.secondary">
-                      Quantity: {item.quantity}
-                    </Typography>
-                  </Box>
+                      <Typography
+                        variant="caption"
+                        sx={{ color: "text.secondary" }}
+                      >
+                        Quantity: {item.quantity}
+                      </Typography>
+                    </Box>
 
-                  <Typography fontWeight={700} fontSize={14}>
-                    ₹{formatPrice(item.total)}
-                  </Typography>
-                </Box>
-              ))}
+                    <Typography
+                      fontWeight={700}
+                      fontSize={14}
+                      sx={{ flexShrink: 0 }}
+                    >
+                      ₹{formatPrice(item.total)}
+                    </Typography>
+                  </Stack>
+                ))}
 
               <Divider sx={{ my: 2.5 }} />
 
-              {/* Price Breakdown */}
               <Stack spacing={2}>
-                <Stack direction="row" justifyContent="space-between">
-                  <Typography color="text.secondary" fontSize={14}>
+                <Stack
+                  direction="row"
+                  sx={{ justifyContent: "space-between" }}
+                >
+                  <Typography
+                    sx={{ color: "text.secondary", fontSize: 14 }}
+                  >
                     Subtotal
                   </Typography>
 
@@ -697,8 +846,13 @@ export default function Payment() {
                   </Typography>
                 </Stack>
 
-                <Stack direction="row" justifyContent="space-between">
-                  <Typography color="text.secondary" fontSize={14}>
+                <Stack
+                  direction="row"
+                  sx={{ justifyContent: "space-between" }}
+                >
+                  <Typography
+                    sx={{ color: "text.secondary", fontSize: 14 }}
+                  >
                     Tax
                   </Typography>
 
@@ -711,20 +865,29 @@ export default function Payment() {
               <Divider sx={{ my: 2.5 }} />
 
               <Stack
-                direction="row"
-                justifyContent="space-between"
-                alignItems="center"
+                direction={{ xs: "column", sm: "row" }}
+                spacing={1}
+                sx={{
+                  justifyContent: "space-between",
+                  alignItems: {
+                    xs: "flex-start",
+                    sm: "center",
+                  },
+                }}
               >
                 <Typography fontWeight={800} fontSize={16}>
                   Total Amount
                 </Typography>
 
-                <Typography variant="h5" fontWeight={900} color="#4f46e5">
+                <Typography
+                  variant="h5"
+                  fontWeight={900}
+                  color="#4f46e5"
+                >
                   ₹{formatPrice(order.grandTotal)}
                 </Typography>
               </Stack>
 
-              {/* Security Card */}
               <Box
                 sx={{
                   mt: 3,
@@ -734,15 +897,32 @@ export default function Payment() {
                   borderRadius: 2.5,
                 }}
               >
-                <Stack direction="row" spacing={1.5} alignItems="center">
-                  <SecurityIcon sx={{ color: "#16a34a", fontSize: 25 }} />
+                <Stack
+                  direction="row"
+                  spacing={1.5}
+                  sx={{ alignItems: "center" }}
+                >
+                  <SecurityIcon
+                    sx={{
+                      color: "#16a34a",
+                      fontSize: 25,
+                      flexShrink: 0,
+                    }}
+                  />
 
                   <Box>
-                    <Typography fontWeight={800} fontSize={14} color="#166534">
+                    <Typography
+                      fontWeight={800}
+                      fontSize={14}
+                      color="#166534"
+                    >
                       Safe & Secure Checkout
                     </Typography>
 
-                    <Typography variant="caption" color="#166534">
+                    <Typography
+                      variant="caption"
+                      sx={{ color: "#166534" }}
+                    >
                       Your payment is handled through a dummy simulation.
                     </Typography>
                   </Box>

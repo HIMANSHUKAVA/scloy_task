@@ -35,7 +35,7 @@ import PendingActionsIcon from "@mui/icons-material/PendingActions";
 import DoneAllIcon from "@mui/icons-material/DoneAll";
 import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
 
-  const api_url = import.meta.env.VITE_API_URL;
+const api_url = import.meta.env.VITE_API_URL;
 
 const getImageUrl = (image) => {
   if (!image) return "";
@@ -77,11 +77,9 @@ export default function Myorder() {
       const res = await axios.get(
         `${api_url}/order/user/orderview`,
         {
-          withCredentials : true
+          withCredentials: true,
         }
       );
-
-      console.log("Order Data:", res.data.deta);
 
       setorder(
         Array.isArray(res.data.deta)
@@ -156,8 +154,6 @@ export default function Myorder() {
       return;
     }
 
-    // Payment page receives ORDER ID.
-    // Payment ID is fetched through single-order API.
     navigate(`/user/payment/${item._id}`);
   };
 
@@ -193,7 +189,7 @@ export default function Myorder() {
       const response = await axios.get(
         `${api_url}/pdf/user/${orderId}`,
         {
-         withCredentials : true,
+          withCredentials: true,
           responseType: "blob",
         }
       );
@@ -295,7 +291,7 @@ export default function Myorder() {
           reason: result.value.trim(),
         },
         {
-          withCredentials : true
+          withCredentials: true,
         }
       );
 
@@ -335,15 +331,19 @@ export default function Myorder() {
             border: "1px solid #fecdd3",
           }}
         >
-          <Stack direction="row" spacing={1} alignItems="center" mb={1}>
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ alignItems: "center", mb: 1 }}
+          >
             <CancelOutlinedIcon sx={{ color: "#dc2626" }} />
 
-            <Typography fontWeight={800} color="#dc2626">
+            <Typography sx={{ fontWeight: 800, color: "#dc2626" }}>
               Order Cancelled
             </Typography>
           </Stack>
 
-          <Typography fontSize={13} color="#991b1b">
+          <Typography sx={{ fontSize: 13, color: "#991b1b" }}>
             {item.cancellation?.reason ||
               "This order has been cancelled."}
           </Typography>
@@ -413,9 +413,11 @@ export default function Myorder() {
 
               <Box sx={{ pb: 2 }}>
                 <Typography
-                  fontSize={13}
-                  fontWeight={current ? 800 : 600}
-                  color={completed ? "#172554" : "#94a3b8"}
+                  sx={{
+                    fontSize: 13,
+                    fontWeight: current ? 800 : 600,
+                    color: completed ? "#172554" : "#94a3b8",
+                  }}
                 >
                   {step}
                 </Typography>
@@ -423,9 +425,11 @@ export default function Myorder() {
                 {history?.updatedAt && (
                   <Typography
                     variant="caption"
-                    display="block"
-                    color="#94a3b8"
-                    mt={0.3}
+                    sx={{
+                      display: "block",
+                      color: "#94a3b8",
+                      mt: 0.3,
+                    }}
                   >
                     {new Date(history.updatedAt).toLocaleString("en-IN")}
                   </Typography>
@@ -458,39 +462,57 @@ export default function Myorder() {
     <Paper
       elevation={0}
       sx={{
-        p: 2.5,
+        p: { xs: 1.8, sm: 2.5 },
         borderRadius: 3,
         border: "1px solid #e8edf5",
         height: "100%",
         transition: "all .25s ease",
         "&:hover": {
-          transform: "translateY(-4px)",
+          transform: { xs: "none", md: "translateY(-4px)" },
           boxShadow: "0 10px 25px rgba(15,23,42,0.06)",
         },
       }}
     >
       <Stack
         direction="row"
-        justifyContent="space-between"
-        alignItems="center"
+        sx={{
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 1,
+        }}
       >
-        <Box>
-          <Typography color="#94a3b8" fontSize={12} fontWeight={700}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography
+            sx={{
+              color: "#94a3b8",
+              fontSize: { xs: 10, sm: 12 },
+              fontWeight: 700,
+            }}
+          >
             {title}
           </Typography>
 
-          <Typography variant="h4" fontWeight={800} color="#172554" mt={1}>
+          <Typography
+            variant="h4"
+            sx={{
+              fontWeight: 800,
+              color: "#172554",
+              mt: 1,
+              fontSize: { xs: 24, sm: 30 },
+            }}
+          >
             {count}
           </Typography>
         </Box>
 
         <Avatar
           sx={{
-            width: 48,
-            height: 48,
+            width: { xs: 38, sm: 48 },
+            height: { xs: 38, sm: 48 },
             bgcolor: bg,
             color: color,
             borderRadius: 2.5,
+            flexShrink: 0,
           }}
         >
           {icon}
@@ -508,30 +530,42 @@ export default function Myorder() {
           maxWidth: 1500,
           mx: "auto",
           bgcolor: "#f5f7fc",
-          px: { xs: 2, sm: 3, md: 4 },
+          px: { xs: 1.5, sm: 2.5, md: 4 },
           py: 3,
           pt: { xs: 8, md: 9 },
+          boxSizing: "border-box",
+          overflowX: "hidden",
         }}
       >
         {/* HEADER */}
         <Stack
           direction={{ xs: "column", sm: "row" }}
-          justifyContent="space-between"
-          alignItems={{ xs: "flex-start", sm: "center" }}
           spacing={2}
-          mb={3}
+          sx={{
+            justifyContent: "space-between",
+            alignItems: { xs: "stretch", sm: "center" },
+            mb: 3,
+          }}
         >
           <Box>
             <Typography
               variant="h4"
-              fontWeight={800}
-              color="#172554"
-              sx={{ fontSize: { xs: 26, md: 32 } }}
+              sx={{
+                fontWeight: 800,
+                color: "#172554",
+                fontSize: { xs: 26, md: 32 },
+              }}
             >
               My Orders
             </Typography>
 
-            <Typography color="#8490a5" fontSize={14} mt={0.7}>
+            <Typography
+              sx={{
+                color: "#8490a5",
+                fontSize: 14,
+                mt: 0.7,
+              }}
+            >
               Manage your purchases and track your deliveries.
             </Typography>
           </Box>
@@ -556,6 +590,7 @@ export default function Myorder() {
               color: "#4338ca",
               borderColor: "#c7d2fe",
               bgcolor: "#fff",
+              alignSelf: { xs: "flex-start", sm: "auto" },
               "&:hover": {
                 bgcolor: "#eef2ff",
                 borderColor: "#818cf8",
@@ -570,7 +605,7 @@ export default function Myorder() {
         <Paper
           elevation={0}
           sx={{
-            p: { xs: 2.5, md: 3.5 },
+            p: { xs: 2, sm: 2.5, md: 3.5 },
             mb: 3,
             borderRadius: 4,
             color: "#fff",
@@ -594,28 +629,42 @@ export default function Myorder() {
 
           <Stack
             direction="row"
-            alignItems="center"
             spacing={2}
-            position="relative"
+            sx={{
+              alignItems: "center",
+              position: "relative",
+            }}
           >
             <Avatar
               sx={{
-                width: 58,
-                height: 58,
+                width: { xs: 45, sm: 58 },
+                height: { xs: 45, sm: 58 },
                 bgcolor: "rgba(255,255,255,0.15)",
                 color: "#fff",
                 borderRadius: 3,
+                flexShrink: 0,
               }}
             >
               <ShoppingBagOutlinedIcon fontSize="large" />
             </Avatar>
 
-            <Box>
-              <Typography fontSize={{ xs: 19, md: 23 }} fontWeight={800}>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography
+                sx={{
+                  fontSize: { xs: 17, sm: 23 },
+                  fontWeight: 800,
+                }}
+              >
                 Your Shopping Dashboard
               </Typography>
 
-              <Typography fontSize={13} color="#e0e7ff" mt={0.5}>
+              <Typography
+                sx={{
+                  fontSize: 13,
+                  color: "#e0e7ff",
+                  mt: 0.5,
+                }}
+              >
                 All your orders, delivery updates and purchase details in one
                 place.
               </Typography>
@@ -625,20 +674,22 @@ export default function Myorder() {
           <Stack
             direction="row"
             spacing={1}
-            alignItems="center"
-            mt={3}
-            position="relative"
+            sx={{
+              alignItems: "center",
+              mt: 3,
+              position: "relative",
+            }}
           >
             <Inventory2OutlinedIcon sx={{ fontSize: 18 }} />
 
-            <Typography fontSize={13} fontWeight={700}>
+            <Typography sx={{ fontSize: 13, fontWeight: 700 }}>
               {totalOrders} Total Orders
             </Typography>
           </Stack>
         </Paper>
 
         {/* SUMMARY CARDS */}
-        <Grid container spacing={2.5} mb={4}>
+        <Grid container spacing={{ xs: 1.5, sm: 2.5 }} sx={{ mb: 4 }}>
           <Grid size={{ xs: 6, sm: 6, md: 3 }}>
             <SummaryCard
               title="Total Orders"
@@ -681,12 +732,25 @@ export default function Myorder() {
         </Grid>
 
         {/* SECTION TITLE */}
-        <Box mb={3} mt={5}>
-          <Typography variant="h5" fontWeight={800} color="#172554">
+        <Box sx={{ mb: 3, mt: 5 }}>
+          <Typography
+            variant="h5"
+            sx={{
+              fontWeight: 800,
+              color: "#172554",
+              fontSize: { xs: 20, sm: 24 },
+            }}
+          >
             Recent Orders
           </Typography>
 
-          <Typography color="#94a3b8" fontSize={13} mt={0.5}>
+          <Typography
+            sx={{
+              color: "#94a3b8",
+              fontSize: 13,
+              mt: 0.5,
+            }}
+          >
             View your order details, payment status and delivery progress.
           </Typography>
         </Box>
@@ -704,7 +768,7 @@ export default function Myorder() {
           >
             <CircularProgress sx={{ color: "#4f46e5" }} />
 
-            <Typography color="#8490a5" mt={2} fontSize={14}>
+            <Typography sx={{ color: "#8490a5", mt: 2, fontSize: 14 }}>
               Loading your orders...
             </Typography>
           </Paper>
@@ -734,11 +798,24 @@ export default function Myorder() {
               <ShoppingBagOutlinedIcon sx={{ fontSize: 42 }} />
             </Avatar>
 
-            <Typography variant="h5" fontWeight={800} color="#172554">
+            <Typography
+              variant="h5"
+              sx={{
+                fontWeight: 800,
+                color: "#172554",
+              }}
+            >
               No Orders Yet
             </Typography>
 
-            <Typography color="#94a3b8" fontSize={14} mt={1} mb={3}>
+            <Typography
+              sx={{
+                color: "#94a3b8",
+                fontSize: 14,
+                mt: 1,
+                mb: 3,
+              }}
+            >
               Your orders will appear here after you complete your first
               purchase.
             </Typography>
@@ -801,32 +878,39 @@ export default function Myorder() {
                 <Box
                   sx={{
                     p: { xs: 2, md: 2.5 },
-                    background: "#fafbff",
+                    bgcolor: "#fafbff",
                     borderBottom: "1px solid #edf0f5",
                   }}
                 >
                   <Stack
                     direction="row"
-                    alignItems="center"
-                    flexWrap="wrap"
-                    gap={2}
+                    spacing={2}
+                    sx={{
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: 2,
+                    }}
                   >
-                    <Box sx={{ minWidth: 0 }}>
+                    <Box sx={{ minWidth: 0, flex: "1 1 130px" }}>
                       <Typography
-                        fontSize={10}
-                        fontWeight={800}
-                        color="#94a3b8"
-                        letterSpacing={1}
+                        sx={{
+                          fontSize: 10,
+                          fontWeight: 800,
+                          color: "#94a3b8",
+                          letterSpacing: 1,
+                        }}
                       >
                         ORDER NUMBER
                       </Typography>
 
                       <Typography
-                        fontWeight={800}
-                        color="#172033"
-                        fontSize={15}
-                        mt={0.5}
-                        sx={{ overflowWrap: "anywhere" }}
+                        sx={{
+                          fontWeight: 800,
+                          color: "#172033",
+                          fontSize: 15,
+                          mt: 0.5,
+                          overflowWrap: "anywhere",
+                        }}
                       >
                         #{item.orderNumber || item._id}
                       </Typography>
@@ -838,26 +922,28 @@ export default function Myorder() {
                       sx={{ display: { xs: "none", sm: "block" } }}
                     />
 
-                    <Box>
+                    <Box sx={{ flex: "1 1 120px" }}>
                       <Stack
                         direction="row"
                         spacing={0.8}
-                        alignItems="center"
+                        sx={{ alignItems: "center" }}
                       >
                         <CalendarMonthIcon
                           sx={{ fontSize: 17, color: "#94a3b8" }}
                         />
 
-                        <Typography fontSize={11} color="#94a3b8">
+                        <Typography sx={{ fontSize: 11, color: "#94a3b8" }}>
                           ORDER DATE
                         </Typography>
                       </Stack>
 
                       <Typography
-                        fontSize={13}
-                        fontWeight={700}
-                        color="#475569"
-                        mt={0.5}
+                        sx={{
+                          fontSize: 13,
+                          fontWeight: 700,
+                          color: "#475569",
+                          mt: 0.5,
+                        }}
                       >
                         {item.createdAt
                           ? new Date(item.createdAt).toLocaleDateString(
@@ -883,17 +969,21 @@ export default function Myorder() {
                       }}
                     >
                       <Typography
-                        fontSize={10}
-                        fontWeight={800}
-                        color="#818cf8"
+                        sx={{
+                          fontSize: 10,
+                          fontWeight: 800,
+                          color: "#818cf8",
+                        }}
                       >
                         TOTAL AMOUNT
                       </Typography>
 
                       <Typography
-                        fontSize={18}
-                        fontWeight={800}
-                        color="#4338ca"
+                        sx={{
+                          fontSize: 18,
+                          fontWeight: 800,
+                          color: "#4338ca",
+                        }}
                       >
                         ₹{Number(item.grandTotal || 0).toLocaleString("en-IN")}
                       </Typography>
@@ -902,8 +992,8 @@ export default function Myorder() {
                     <Stack
                       direction="row"
                       spacing={1}
-                      flexWrap="wrap"
                       useFlexGap
+                      sx={{ flexWrap: "wrap" }}
                     >
                       <Chip
                         icon={
@@ -952,17 +1042,19 @@ export default function Myorder() {
                       xs: "1fr",
                       lg: "minmax(0, 1.5fr) minmax(280px, 0.85fr)",
                     },
-                    gap: 3,
+                    gap: { xs: 2.5, md: 3 },
                     p: { xs: 2, md: 3 },
                   }}
                 >
                   {/* PRODUCT DETAILS */}
-                  <Box>
+                  <Box sx={{ minWidth: 0 }}>
                     <Typography
-                      fontWeight={800}
-                      fontSize={14}
-                      color="#172033"
-                      mb={2.5}
+                      sx={{
+                        fontWeight: 800,
+                        fontSize: 14,
+                        color: "#172033",
+                        mb: 2.5,
+                      }}
                     >
                       Ordered Products
                     </Typography>
@@ -978,15 +1070,15 @@ export default function Myorder() {
                               sx={{
                                 display: "flex",
                                 alignItems: "center",
-                                gap: 2.5,
+                                gap: 2,
                                 mb: 2.5,
                                 flexWrap: "wrap",
                               }}
                             >
                               <Box
                                 sx={{
-                                  width: { xs: 95, sm: 125 },
-                                  height: { xs: 95, sm: 125 },
+                                  width: { xs: 85, sm: 125 },
+                                  height: { xs: 85, sm: 125 },
                                   borderRadius: 2.5,
                                   bgcolor: "#f8faff",
                                   border: "1px solid #edf0f5",
@@ -1022,32 +1114,38 @@ export default function Myorder() {
                                 )}
                               </Box>
 
-                              <Box sx={{ flex: 1, minWidth: 150 }}>
+                              <Box sx={{ flex: 1, minWidth: 120 }}>
                                 <Typography
-                                  fontWeight={800}
-                                  color="#172033"
-                                  fontSize={15}
+                                  sx={{
+                                    fontWeight: 800,
+                                    color: "#172033",
+                                    fontSize: 15,
+                                  }}
                                 >
                                   {p.name || "Product"}
                                 </Typography>
 
                                 <Typography
-                                  fontSize={12}
-                                  color="#94a3b8"
-                                  mt={0.8}
+                                  sx={{
+                                    fontSize: 12,
+                                    color: "#94a3b8",
+                                    mt: 0.8,
+                                  }}
                                 >
                                   Quantity: {quantity}
                                 </Typography>
 
                                 <Typography
-                                  fontSize={19}
-                                  fontWeight={800}
-                                  color="#4338ca"
-                                  mt={1}
+                                  sx={{
+                                    fontSize: 19,
+                                    fontWeight: 800,
+                                    color: "#4338ca",
+                                    mt: 1,
+                                  }}
                                 >
                                   ₹
                                   {Number(
-                                    p.total ?? p.price * quantity ?? 0
+                                    p.total ?? (p.price * quantity) ?? 0
                                   ).toLocaleString("en-IN")}
                                 </Typography>
                               </Box>
@@ -1060,7 +1158,7 @@ export default function Myorder() {
                         );
                       })
                     ) : (
-                      <Typography color="text.secondary" fontSize={13}>
+                      <Typography sx={{ color: "text.secondary", fontSize: 13 }}>
                         No Products Found
                       </Typography>
                     )}
@@ -1078,14 +1176,22 @@ export default function Myorder() {
                         }}
                       >
                         <Typography
-                          color="#92400e"
-                          fontSize={13}
-                          fontWeight={800}
+                          sx={{
+                            color: "#92400e",
+                            fontSize: 13,
+                            fontWeight: 800,
+                          }}
                         >
                           Cancellation Request Submitted
                         </Typography>
 
-                        <Typography color="#a16207" fontSize={12} mt={0.5}>
+                        <Typography
+                          sx={{
+                            color: "#a16207",
+                            fontSize: 12,
+                            mt: 0.5,
+                          }}
+                        >
                           Your cancellation request is awaiting processing.
                         </Typography>
                       </Paper>
@@ -1095,11 +1201,15 @@ export default function Myorder() {
                     <Stack
                       direction={{ xs: "column", sm: "row" }}
                       spacing={1.5}
-                      sx={{ mt: 2.5 }}
-                      flexWrap="wrap"
                       useFlexGap
+                      sx={{
+                        mt: 2.5,
+                        flexWrap: "wrap",
+                        "& .MuiButton-root": {
+                          width: { xs: "100%", sm: "auto" },
+                        },
+                      }}
                     >
-                      {/* PAY NOW / RETRY PAYMENT */}
                       {!isPaid && !isCancelled && (
                         <Button
                           variant="contained"
@@ -1109,15 +1219,11 @@ export default function Myorder() {
                             borderRadius: 2,
                             px: 2.5,
                             py: 1.2,
-                            bgcolor: isPaymentFailed
-                              ? "#dc2626"
-                              : "#059669",
+                            bgcolor: isPaymentFailed ? "#dc2626" : "#059669",
                             textTransform: "none",
                             fontWeight: 700,
                             "&:hover": {
-                              bgcolor: isPaymentFailed
-                                ? "#b91c1c"
-                                : "#047857",
+                              bgcolor: isPaymentFailed ? "#b91c1c" : "#047857",
                             },
                           }}
                         >
@@ -1125,7 +1231,6 @@ export default function Myorder() {
                         </Button>
                       )}
 
-                      {/* TRACK ORDER */}
                       <Button
                         variant="contained"
                         startIcon={<LocationOnIcon />}
@@ -1148,7 +1253,6 @@ export default function Myorder() {
                         Track Order
                       </Button>
 
-                      {/* INVOICE */}
                       {item.orderStatus === "Delivered" && isPaid && (
                         <Button
                           variant="contained"
@@ -1170,7 +1274,6 @@ export default function Myorder() {
                         </Button>
                       )}
 
-                      {/* CANCEL ORDER - ONLY PAID ORDERS */}
                       <Button
                         variant="outlined"
                         color="error"
@@ -1204,6 +1307,7 @@ export default function Myorder() {
                   {/* TRACKING PANEL */}
                   <Box
                     sx={{
+                      minWidth: 0,
                       bgcolor: "#f8faff",
                       border: "1px solid #edf0f5",
                       borderRadius: 3,
@@ -1212,9 +1316,11 @@ export default function Myorder() {
                   >
                     <Stack
                       direction="row"
-                      alignItems="center"
                       spacing={1.2}
-                      mb={2.5}
+                      sx={{
+                        alignItems: "center",
+                        mb: 2.5,
+                      }}
                     >
                       <Avatar
                         sx={{
@@ -1229,14 +1335,16 @@ export default function Myorder() {
 
                       <Box>
                         <Typography
-                          fontWeight={800}
-                          color="#172033"
-                          fontSize={14}
+                          sx={{
+                            fontWeight: 800,
+                            color: "#172033",
+                            fontSize: 14,
+                          }}
                         >
                           Order Tracking
                         </Typography>
 
-                        <Typography fontSize={11} color="#94a3b8">
+                        <Typography sx={{ fontSize: 11, color: "#94a3b8" }}>
                           Delivery progress
                         </Typography>
                       </Box>
@@ -1252,9 +1360,7 @@ export default function Myorder() {
                         sx={{
                           p: 2.5,
                           borderRadius: 2.5,
-                          bgcolor: isPaymentFailed
-                            ? "#fff1f2"
-                            : "#fffbeb",
+                          bgcolor: isPaymentFailed ? "#fff1f2" : "#fffbeb",
                           border: `1px solid ${
                             isPaymentFailed ? "#fecaca" : "#fde68a"
                           }`,
@@ -1263,21 +1369,19 @@ export default function Myorder() {
                         <Stack
                           direction="row"
                           spacing={1}
-                          alignItems="center"
+                          sx={{ alignItems: "center" }}
                         >
                           <PendingActionsIcon
                             sx={{
-                              color: isPaymentFailed
-                                ? "#dc2626"
-                                : "#d97706",
+                              color: isPaymentFailed ? "#dc2626" : "#d97706",
                             }}
                           />
 
                           <Typography
-                            fontWeight={800}
-                            color={
-                              isPaymentFailed ? "#dc2626" : "#92400e"
-                            }
+                            sx={{
+                              fontWeight: 800,
+                              color: isPaymentFailed ? "#dc2626" : "#92400e",
+                            }}
                           >
                             {isPaymentFailed
                               ? "Payment Failed"
@@ -1286,9 +1390,11 @@ export default function Myorder() {
                         </Stack>
 
                         <Typography
-                          fontSize={12}
-                          mt={1}
-                          color="text.secondary"
+                          sx={{
+                            fontSize: 12,
+                            mt: 1,
+                            color: "text.secondary",
+                          }}
                         >
                           {isPaymentFailed
                             ? "Your payment was unsuccessful. Please retry the payment to continue."
@@ -1305,9 +1411,7 @@ export default function Myorder() {
                               textTransform: "none",
                             }}
                           >
-                            {isPaymentFailed
-                              ? "Retry Payment"
-                              : "Pay Now"}
+                            {isPaymentFailed ? "Retry Payment" : "Pay Now"}
                           </Button>
                         )}
                       </Paper>
@@ -1325,10 +1429,13 @@ export default function Myorder() {
           onClose={() => setSelectedOrder(null)}
           fullWidth
           maxWidth="sm"
+          fullScreen={false}
           PaperProps={{
             sx: {
-              borderRadius: 3.5,
+              borderRadius: { xs: 2, sm: 3.5 },
               overflow: "hidden",
+              m: { xs: 1, sm: 2 },
+              width: { xs: "calc(100% - 16px)", sm: "100%" },
             },
           }}
         >
@@ -1353,12 +1460,18 @@ export default function Myorder() {
                   <LocalShippingIcon />
                 </Avatar>
 
-                <Box sx={{ flexGrow: 1 }}>
-                  <Typography fontWeight={800} fontSize={17}>
+                <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                  <Typography sx={{ fontWeight: 800, fontSize: 17 }}>
                     Order Tracking
                   </Typography>
 
-                  <Typography fontSize={12} color="#e0e7ff">
+                  <Typography
+                    sx={{
+                      fontSize: 12,
+                      color: "#e0e7ff",
+                      overflowWrap: "anywhere",
+                    }}
+                  >
                     #{selectedOrder.orderNumber || selectedOrder._id}
                   </Typography>
                 </Box>
@@ -1371,16 +1484,19 @@ export default function Myorder() {
                 </IconButton>
               </Box>
 
-              <DialogContent sx={{ p: 3 }}>
+              <DialogContent sx={{ p: { xs: 2, sm: 3 } }}>
                 <Stack
                   direction="row"
-                  justifyContent="space-between"
-                  alignItems="center"
-                  mb={2.5}
-                  gap={1}
-                  flexWrap="wrap"
+                  spacing={1}
+                  useFlexGap
+                  sx={{
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    mb: 2.5,
+                  }}
                 >
-                  <Typography fontWeight={700} color="#172033">
+                  <Typography sx={{ fontWeight: 700, color: "#172033" }}>
                     Delivery Progress
                   </Typography>
 
@@ -1402,7 +1518,7 @@ export default function Myorder() {
                 <Paper
                   elevation={0}
                   sx={{
-                    p: 2.5,
+                    p: { xs: 1.5, sm: 2.5 },
                     borderRadius: 2.5,
                     bgcolor: "#f8faff",
                     border: "1px solid #edf0f5",

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import Swal from "sweetalert2";
 import Drawers1 from "../Component/Drawers1";
+import { useNavigate } from "react-router-dom";
 
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
@@ -15,6 +16,7 @@ import Divider from "@mui/material/Divider";
 import IconButton from "@mui/material/IconButton";
 import Paper from "@mui/material/Paper";
 import CircularProgress from "@mui/material/CircularProgress";
+
 import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import AddIcon from "@mui/icons-material/Add";
@@ -24,73 +26,80 @@ import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
 import SecurityOutlinedIcon from "@mui/icons-material/SecurityOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
-import { useNavigate } from "react-router-dom";
 
 export default function Cart() {
   const [deta, setdeta] = useState([]);
   const [loading, setloading] = useState(true);
-  
-    const api_url = import.meta.env.VITE_API_URL;
 
-  const FetchCart = () => {
-    axios
-      .get(`${api_url}/cart/user/cartlist`, {
-        withCredentials : true
-      })
-      .then((res) => {
-        console.log("Cart", res.data.data);
-        console.log("Full Response:", res.data);
-        console.log("Cart Data:", res.data.data);
-        console.log("Is Array:", Array.isArray(res.data.data));
+  const api_url = import.meta.env.VITE_API_URL;
+  const navigate = useNavigate();
 
-        const products = res.data.data?.flat() || [];
+  // Fetch Cart
+  const FetchCart = async () => {
+    try {
+      setloading(true);
 
-        const uniqueProducts = [
-          ...new Map(products.map((item) => [item._id, item])).values(),
-        ];
+      const res = await axios.get(`${api_url}/cart/user/cartlist`, {
+        withCredentials: true,
+      });
 
-        setdeta(uniqueProducts);
-      })
-      .catch((er) => {
-        console.log(er);
-        setdeta([]);
-      })
-      .finally(() => setloading(false));
+      const products = res.data.data?.flat() || [];
+
+      const uniqueProducts = [
+        ...new Map(products.map((item) => [item._id, item])).values(),
+      ];
+
+      setdeta(uniqueProducts);
+    } catch (error) {
+      console.log("Cart Fetch Error:", error);
+      setdeta([]);
+    } finally {
+      setloading(false);
+    }
   };
 
   useEffect(() => {
     FetchCart();
-  }, []);
+  }, [api_url]);
 
+  // Quantity Handler
   const HandleQuantity = (id, type) => {
     setdeta((prev) =>
       prev.map((item) => {
-        if (item._id === id) {
-          const currentQuantity = item.quantity || 1;
-          const newQuantity =
-            type === "add" ? currentQuantity + 1 : currentQuantity - 1;
+        if (item._id !== id) return item;
 
-          if (newQuantity < 1) return item;
+        const currentQuantity = Number(item.quantity) || 1;
+        const availableStock = Number(item.stock) || 0;
 
-          if (newQuantity > item.stock) {
-            Swal.fire({
-              title: "Stock Limit!",
-              text: "Available stock limit reached.",
-              icon: "warning",
-            });
-            return item;
-          }
+        const newQuantity =
+          type === "add" ? currentQuantity + 1 : currentQuantity - 1;
 
-          return { ...item, quantity: newQuantity };
+        if (newQuantity < 1) {
+          return item;
         }
-        return item;
+
+        if (newQuantity > availableStock) {
+          Swal.fire({
+            title: "Stock Limit!",
+            text: "Available stock limit reached.",
+            icon: "warning",
+            confirmButtonColor: "#253b80",
+          });
+
+          return item;
+        }
+
+        return {
+          ...item,
+          quantity: newQuantity,
+        };
       }),
     );
   };
 
-  const navigate = useNavigate();
-  const HandleDeleteCart = (id) => {
-    Swal.fire({
+  // Delete Cart Item
+  const HandleDeleteCart = async (id) => {
+    const result = await Swal.fire({
       title: "Remove Product?",
       text: "Do you want to remove this product from your cart?",
       icon: "warning",
@@ -100,52 +109,58 @@ export default function Cart() {
       confirmButtonText: "Yes, Remove",
       cancelButtonText: "Keep It",
       reverseButtons: true,
-    }).then((result) => {
-      if (result.isConfirmed) {
-        axios
-          .delete(`http://localhost:5600/cart/user/removecart/${id}`, {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("token")}`,
-            },
-          })
-          .then((res) => {
-            Swal.fire({
-              title: "Removed!",
-              text: res.data.message || "Product removed from cart.",
-              icon: "success",
-              confirmButtonColor: "#253b80",
-            });
-            FetchCart();
-          })
-          .catch((er) => {
-            Swal.fire({
-              title: "Error!",
-              text: er.response?.data?.message || "Something went wrong",
-              icon: "error",
-            });
-          });
-      }
     });
+
+    if (!result.isConfirmed) return;
+
+    try {
+      const res = await axios.delete(`${api_url}/cart/user/removecart/${id}`, {
+        withCredentials: true,
+      });
+
+      await Swal.fire({
+        title: "Removed!",
+        text: res.data.message || "Product removed from cart.",
+        icon: "success",
+        confirmButtonColor: "#253b80",
+      });
+
+      FetchCart();
+    } catch (error) {
+      Swal.fire({
+        title: "Error!",
+        text: error.response?.data?.message || "Something went wrong",
+        icon: "error",
+      });
+    }
   };
 
+  // Price Calculation
   const subtotal = deta.reduce(
-    (total, item) => total + Number(item.price || 0) * (item.quantity || 1),
+    (total, item) =>
+      total + Number(item.price || 0) * (Number(item.quantity) || 1),
     0,
   );
 
   const totalItems = deta.reduce(
-    (total, item) => total + (item.quantity || 1),
+    (total, item) => total + (Number(item.quantity) || 1),
     0,
   );
 
   const formatPrice = (price) => Number(price || 0).toLocaleString("en-IN");
 
+  // Product Image
   const getImage = (image) => {
     if (!image) return "";
-    return image.startsWith("http")
-      ? image
-      : `http://localhost:5600/${image.replace(/^\/+/, "")}`;
+
+    const imagePath = String(image);
+
+    return imagePath.startsWith("http")
+      ? imagePath
+      : `${api_url}/${imagePath.replace(/^\/+/, "")}`;
   };
+
+  const hasOutOfStock = deta.some((item) => Number(item.stock) <= 0);
 
   return (
     <Drawers1>
@@ -162,12 +177,14 @@ export default function Cart() {
           {/* Header */}
           <Stack
             direction={{ xs: "column", sm: "row" }}
-            justifyContent="space-between"
-            alignItems={{ xs: "flex-start", sm: "center" }}
             spacing={2}
-            sx={{ mb: 4 }}
+            sx={{
+              mb: 4,
+              alignItems: { xs: "flex-start", sm: "center" },
+              justifyContent: "space-between",
+            }}
           >
-            <Stack direction="row" spacing={2} alignItems="center">
+            <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
               <Box
                 sx={{
                   width: 58,
@@ -178,6 +195,7 @@ export default function Cart() {
                   alignItems: "center",
                   justifyContent: "center",
                   boxShadow: "0 8px 20px rgba(37,59,128,0.2)",
+                  flexShrink: 0,
                 }}
               >
                 <ShoppingCartOutlinedIcon
@@ -190,10 +208,14 @@ export default function Cart() {
                   variant="h4"
                   fontWeight={850}
                   color="#172554"
-                  sx={{ letterSpacing: -1 }}
+                  sx={{
+                    letterSpacing: -1,
+                    fontSize: { xs: 25, sm: 30, md: 34 },
+                  }}
                 >
                   Shopping Cart
                 </Typography>
+
                 <Typography color="text.secondary" fontSize={14}>
                   Manage your selected products and checkout
                 </Typography>
@@ -210,7 +232,9 @@ export default function Cart() {
                 borderRadius: 2,
                 bgcolor: "#e9edff",
                 color: "#253b80",
-                "& .MuiChip-icon": { color: "#253b80" },
+                "& .MuiChip-icon": {
+                  color: "#253b80",
+                },
               }}
             />
           </Stack>
@@ -226,6 +250,7 @@ export default function Cart() {
               }}
             >
               <CircularProgress sx={{ color: "#253b80" }} />
+
               <Typography color="text.secondary" sx={{ mt: 2 }}>
                 Loading your cart...
               </Typography>
@@ -268,11 +293,24 @@ export default function Cart() {
               <Typography color="text.secondary" sx={{ mt: 1 }}>
                 You haven't added any products to your cart yet.
               </Typography>
+
+              <Button
+                variant="contained"
+                onClick={() => navigate("/home")}
+                sx={{
+                  mt: 3,
+                  bgcolor: "#253b80",
+                  textTransform: "none",
+                  fontWeight: 700,
+                }}
+              >
+                Continue Shopping
+              </Button>
             </Paper>
           ) : (
-            <Grid container spacing={3} alignItems="flex-start">
+            <Grid container spacing={3} sx={{alignItems:"flex-start"}}>
               {/* Product List */}
-              <Grid size={{ xs: 12, lg: 8.5 }}>
+              <Grid size={{ xs: 12, lg: 8 }}>
                 <Stack spacing={2.5}>
                   {deta.map((item) => (
                     <Card
@@ -293,7 +331,10 @@ export default function Cart() {
                         sx={{
                           p: { xs: 2, sm: 2.5 },
                           display: "flex",
-                          flexDirection: { xs: "column", sm: "row" },
+                          flexDirection: {
+                            xs: "column",
+                            sm: "row",
+                          },
                           gap: 3,
                         }}
                       >
@@ -312,16 +353,25 @@ export default function Cart() {
                             p: 1.5,
                           }}
                         >
-                          <CardMedia
-                            component="img"
-                            image={getImage(item.productImage)}
-                            alt={item.productName}
-                            sx={{
-                              width: "100%",
-                              height: "100%",
-                              objectFit: "contain",
-                            }}
-                          />
+                          {item.productImage ? (
+                            <CardMedia
+                              component="img"
+                              image={getImage(item.productImage)}
+                              alt={item.productName || "Product"}
+                              sx={{
+                                width: "100%",
+                                height: "100%",
+                                objectFit: "contain",
+                              }}
+                            />
+                          ) : (
+                            <ShoppingBagOutlinedIcon
+                              sx={{
+                                fontSize: 55,
+                                color: "#94a3b8",
+                              }}
+                            />
+                          )}
 
                           <Chip
                             size="small"
@@ -348,8 +398,10 @@ export default function Cart() {
                         >
                           <Stack
                             direction="row"
-                            justifyContent="space-between"
-                            alignItems="flex-start"
+                            sx={{
+                              justifyContent: "space-between",
+                              alignItems: "flex-start",
+                            }}
                             spacing={1}
                           >
                             <Box sx={{ minWidth: 0 }}>
@@ -371,12 +423,16 @@ export default function Cart() {
                             </Box>
 
                             <IconButton
+                              aria-label="Remove product from cart"
                               onClick={() => HandleDeleteCart(item._id)}
                               sx={{
                                 bgcolor: "#fff1f2",
                                 color: "#e11d48",
                                 borderRadius: 2,
-                                "&:hover": { bgcolor: "#ffe4e6" },
+                                flexShrink: 0,
+                                "&:hover": {
+                                  bgcolor: "#ffe4e6",
+                                },
                               }}
                             >
                               <DeleteOutlineOutlinedIcon />
@@ -395,11 +451,19 @@ export default function Cart() {
                           <Divider sx={{ my: 2 }} />
 
                           <Stack
-                            direction={{ xs: "column", sm: "row" }}
-                            justifyContent="space-between"
-                            alignItems={{ xs: "flex-start", sm: "center" }}
+                            direction={{
+                              xs: "column",
+                              sm: "row",
+                            }}
                             spacing={2}
-                            sx={{ mt: "auto" }}
+                            sx={{
+                              justifyContent: "space-between",
+                              mt: "auto",
+                              alignItems: {
+                                xs: "flex-start",
+                                sm: "center",
+                              },
+                            }}
                           >
                             {/* Quantity */}
                             <Box>
@@ -413,13 +477,13 @@ export default function Cart() {
 
                               <Stack
                                 direction="row"
-                                alignItems="center"
                                 spacing={1.5}
-                                sx={{ mt: 0.7 }}
+                                sx={{ mt: 0.7, alignItems: "center" }}
                               >
                                 <IconButton
                                   size="small"
-                                  disabled={(item.quantity || 1) <= 1}
+                                  aria-label="Decrease quantity"
+                                  disabled={(Number(item.quantity) || 1) <= 1}
                                   onClick={() =>
                                     HandleQuantity(item._id, "remove")
                                   }
@@ -436,16 +500,21 @@ export default function Cart() {
 
                                 <Typography
                                   fontWeight={800}
-                                  sx={{ minWidth: 20, textAlign: "center" }}
+                                  sx={{
+                                    minWidth: 20,
+                                    textAlign: "center",
+                                  }}
                                 >
                                   {item.quantity || 1}
                                 </Typography>
 
                                 <IconButton
                                   size="small"
+                                  aria-label="Increase quantity"
                                   disabled={
-                                    (item.quantity || 1) >= item.stock ||
-                                    item.stock <= 0
+                                    (Number(item.quantity) || 1) >=
+                                      Number(item.stock) ||
+                                    Number(item.stock) <= 0
                                   }
                                   onClick={() =>
                                     HandleQuantity(item._id, "add")
@@ -464,7 +533,14 @@ export default function Cart() {
                             </Box>
 
                             {/* Item Total */}
-                            <Box sx={{ textAlign: { sm: "right" } }}>
+                            <Box
+                              sx={{
+                                textAlign: {
+                                  xs: "left",
+                                  sm: "right",
+                                },
+                              }}
+                            >
                               <Typography
                                 variant="caption"
                                 color="text.secondary"
@@ -472,6 +548,7 @@ export default function Cart() {
                               >
                                 ITEM TOTAL
                               </Typography>
+
                               <Typography
                                 variant="h6"
                                 fontWeight={850}
@@ -480,7 +557,7 @@ export default function Cart() {
                                 ₹
                                 {formatPrice(
                                   Number(item.price || 0) *
-                                    (item.quantity || 1),
+                                    (Number(item.quantity) || 1),
                                 )}
                               </Typography>
                             </Box>
@@ -493,7 +570,7 @@ export default function Cart() {
               </Grid>
 
               {/* Order Summary */}
-              <Grid size={{ xs: 12, lg: 3.5 }}>
+              <Grid size={{ xs: 12, lg: 4 }}>
                 <Paper
                   elevation={0}
                   sx={{
@@ -505,7 +582,11 @@ export default function Cart() {
                     top: 100,
                   }}
                 >
-                  <Stack direction="row" alignItems="center" spacing={1.5}>
+                  <Stack
+                    direction="row"
+                    sx={{ alignItems: "center" }}
+                    spacing={1.5}
+                  >
                     <Box
                       sx={{
                         width: 42,
@@ -528,29 +609,50 @@ export default function Cart() {
                   <Divider sx={{ my: 2.5 }} />
 
                   <Stack spacing={2}>
-                    <Stack direction="row" justifyContent="space-between">
+                    <Stack
+                      direction="row"
+                      sx={{ justifyContent: "space-between" }}
+                      spacing={2}
+                    >
                       <Typography color="text.secondary">
                         Total Products
                       </Typography>
+
                       <Typography fontWeight={750}>{deta.length}</Typography>
                     </Stack>
 
-                    <Stack direction="row" justifyContent="space-between">
+                    <Stack
+                      direction="row"
+                      sx={{ justifyContent: "space-between" }}
+                      spacing={2}
+                    >
                       <Typography color="text.secondary">
                         Total Quantity
                       </Typography>
+
                       <Typography fontWeight={750}>{totalItems}</Typography>
                     </Stack>
 
-                    <Stack direction="row" justifyContent="space-between">
+                    <Stack
+                      direction="row"
+                      sx={{ justifyContent: "space-between" }}
+                      spacing={2}
+                    >
                       <Typography color="text.secondary">Subtotal</Typography>
+
                       <Typography fontWeight={750}>
                         ₹{formatPrice(subtotal)}
                       </Typography>
                     </Stack>
 
-                    <Stack direction="row" justifyContent="space-between">
+                    <Stack
+                      direction="row"
+                      // justifyContent="space-between"
+                      sx={{ justifyContent: "space-between" }}
+                      spacing={2}
+                    >
                       <Typography color="text.secondary">Shipping</Typography>
+
                       <Typography color="success.main" fontWeight={750}>
                         Free
                       </Typography>
@@ -561,8 +663,11 @@ export default function Cart() {
 
                   <Stack
                     direction="row"
-                    justifyContent="space-between"
-                    alignItems="center"
+                    sx={{
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                    }}
+                    spacing={2}
                   >
                     <Typography fontWeight={800} color="#172554">
                       Grand Total
@@ -577,6 +682,7 @@ export default function Cart() {
                     fullWidth
                     variant="contained"
                     endIcon={<ArrowForwardIcon />}
+                    disabled={hasOutOfStock}
                     sx={{
                       mt: 3,
                       py: 1.6,
@@ -602,16 +708,34 @@ export default function Cart() {
                     Proceed to Checkout
                   </Button>
 
+                  {hasOutOfStock && (
+                    <Typography
+                      variant="caption"
+                      color="error"
+                      sx={{ display: "block", mt: 1 }}
+                    >
+                      Remove out-of-stock products before checkout.
+                    </Typography>
+                  )}
+
                   <Stack
                     direction="row"
-                    alignItems="center"
+                    // alignItems="center"
                     spacing={1}
-                    justifyContent="center"
-                    sx={{ mt: 2.5 }}
+                    // justifyContent="center"
+                    sx={{
+                      mt: 2.5,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
                   >
                     <SecurityOutlinedIcon
-                      sx={{ fontSize: 17, color: "#16a34a" }}
+                      sx={{
+                        fontSize: 17,
+                        color: "#16a34a",
+                      }}
                     />
+
                     <Typography variant="caption" color="text.secondary">
                       Secure checkout experience
                     </Typography>
@@ -619,14 +743,25 @@ export default function Cart() {
 
                   <Divider sx={{ my: 2.5 }} />
 
-                  <Stack direction="row" spacing={1.5} alignItems="center">
+                  <Stack
+                    direction="row"
+                    spacing={1.5}
+                    // alignItems="center"
+                    sx={{ alignItems: "center" }}
+                  >
                     <LocalShippingOutlinedIcon
-                      sx={{ color: "#536dce", fontSize: 25 }}
+                      sx={{
+                        color: "#536dce",
+                        fontSize: 25,
+                        flexShrink: 0,
+                      }}
                     />
+
                     <Box>
                       <Typography fontWeight={750} fontSize={13}>
                         Free Shipping
                       </Typography>
+
                       <Typography variant="caption" color="text.secondary">
                         No extra delivery charges
                       </Typography>

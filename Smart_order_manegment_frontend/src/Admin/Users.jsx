@@ -1,33 +1,35 @@
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import Swal from "sweetalert2";
 
 import AdminDrawer from "./AdminDrawer";
 
-import Box from '@mui/material/Box';
-import Paper from '@mui/material/Paper';
-import Typography from '@mui/material/Typography';
-import Stack from '@mui/material/Stack';
-import Avatar from '@mui/material/Avatar';
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
-import TablePagination from '@mui/material/TablePagination';
-import IconButton from '@mui/material/IconButton';
-import Tooltip from '@mui/material/Tooltip';
-import Switch from '@mui/material/Switch';
-import Chip from '@mui/material/Chip';
-import TextField from '@mui/material/TextField';
-import InputAdornment from '@mui/material/InputAdornment';
-import MenuItem from '@mui/material/MenuItem';
-import Divider from '@mui/material/Divider';
-import Button from '@mui/material/Button';
-import CircularProgress from '@mui/material/CircularProgress';
-import TableSortLabel from '@mui/material/TableSortLabel';
+import Box from "@mui/material/Box";
+import Paper from "@mui/material/Paper";
+import Typography from "@mui/material/Typography";
+import Stack from "@mui/material/Stack";
+import Avatar from "@mui/material/Avatar";
+import Table from "@mui/material/Table";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableContainer from "@mui/material/TableContainer";
+import TableHead from "@mui/material/TableHead";
+import TableRow from "@mui/material/TableRow";
+import TablePagination from "@mui/material/TablePagination";
+import IconButton from "@mui/material/IconButton";
+import Tooltip from "@mui/material/Tooltip";
+import Switch from "@mui/material/Switch";
+import Chip from "@mui/material/Chip";
+import TextField from "@mui/material/TextField";
+import InputAdornment from "@mui/material/InputAdornment";
+import MenuItem from "@mui/material/MenuItem";
+import Divider from "@mui/material/Divider";
+import Button from "@mui/material/Button";
+import CircularProgress from "@mui/material/CircularProgress";
+import TableSortLabel from "@mui/material/TableSortLabel";
+
 import PeopleAltRoundedIcon from "@mui/icons-material/PeopleAltRounded";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import EmailRoundedIcon from "@mui/icons-material/EmailRounded";
@@ -37,11 +39,9 @@ import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import PersonAddAlt1RoundedIcon from "@mui/icons-material/PersonAddAlt1Rounded";
 import PersonOffRoundedIcon from "@mui/icons-material/PersonOffRounded";
 
-import Swal from "sweetalert2";
-
 export default function Users() {
   const navigate = useNavigate();
-    const api_url = import.meta.env.VITE_API_URL;
+  const api_url = import.meta.env.VITE_API_URL;
 
   // STATES
   const [deta, setdeta] = useState([]);
@@ -57,17 +57,15 @@ export default function Users() {
   const [order, setOrder] = useState("asc");
   const [orderBy, setOrderBy] = useState("username");
 
-  const token = localStorage.getItem("token");
-
   // FETCH USERS
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     setLoading(true);
 
     try {
       const res = await axios.get(
         `${api_url}/auth/admin/getdeta`,
         {
-          withCredentials : true
+          withCredentials: true,
         }
       );
 
@@ -83,11 +81,11 @@ export default function Users() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [api_url]);
 
   useEffect(() => {
     fetchUsers();
-  }, []);
+  }, [fetchUsers]);
 
   // TOTAL COUNTS
   const totalUsers = deta.length;
@@ -100,17 +98,19 @@ export default function Users() {
 
   // SEARCH AND STATUS FILTER
   const filteredUsers = useMemo(() => {
+    const searchText = search.toLowerCase();
+
     return deta.filter((user) => {
       const username = user.username?.toLowerCase() || "";
       const email = user.email?.toLowerCase() || "";
 
       const searchMatch =
-        username.includes(search.toLowerCase()) ||
-        email.includes(search.toLowerCase());
+        username.includes(searchText) ||
+        email.includes(searchText);
 
       const statusMatch =
         filterStatus === "All" ||
-        (filterStatus === "Active" && user.isActive) ||
+        (filterStatus === "Active" && Boolean(user.isActive)) ||
         (filterStatus === "Disabled" && !user.isActive);
 
       return searchMatch && statusMatch;
@@ -167,7 +167,7 @@ export default function Users() {
 
   // EDIT USER
   const handleEdit = (id) => {
-    navigate(`/admin/edit/${id}`);
+    navigate(`/admin/edit/`);
   };
 
   // DELETE USER
@@ -182,56 +182,62 @@ export default function Users() {
       cancelButtonText: "Cancel",
     });
 
-    if (result.isConfirmed) {
-      try {
-        const res = await axios.delete(
-          `${api_url}/auth/admin/deletebyid/${id}`,
-          {
-            withCredentials : true
-          }
-        );
+    if (!result.isConfirmed) return;
 
-        const updated = deta.filter(
-          (user) => user._id !== id
-        );
-
-        setdeta(updated);
-
-        if (
-          page > 0 &&
-          page * rowperpage >= updated.filter((user) => {
-            const username = user.username?.toLowerCase() || "";
-            const email = user.email?.toLowerCase() || "";
-
-            const searchMatch =
-              username.includes(search.toLowerCase()) ||
-              email.includes(search.toLowerCase());
-
-            const statusMatch =
-              filterStatus === "All" ||
-              (filterStatus === "Active" && user.isActive) ||
-              (filterStatus === "Disabled" && !user.isActive);
-
-            return searchMatch && statusMatch;
-          }).length
-        ) {
-          setpage(page - 1);
+    try {
+      const res = await axios.delete(
+        `${api_url}/auth/admin/deletebyid/${id}`,
+        {
+          withCredentials: true,
         }
+      );
 
-        Swal.fire({
-          title: "Deleted!",
-          text: res.data.message,
-          icon: "success",
-          timer: 1500,
-          showConfirmButton: false,
-        });
-      } catch (error) {
-        Swal.fire(
-          "Error!",
-          error.response?.data?.message || "Something went wrong",
-          "error"
-        );
+      const updated = deta.filter(
+        (user) => user._id !== id
+      );
+
+      setdeta(updated);
+
+      // Keep page within available pagination range
+      const filteredCount = updated.filter((user) => {
+        const username = user.username?.toLowerCase() || "";
+        const email = user.email?.toLowerCase() || "";
+        const searchText = search.toLowerCase();
+
+        const searchMatch =
+          username.includes(searchText) ||
+          email.includes(searchText);
+
+        const statusMatch =
+          filterStatus === "All" ||
+          (filterStatus === "Active" && Boolean(user.isActive)) ||
+          (filterStatus === "Disabled" && !user.isActive);
+
+        return searchMatch && statusMatch;
+      }).length;
+
+      const lastPage = Math.max(
+        0,
+        Math.ceil(filteredCount / rowperpage) - 1
+      );
+
+      if (page > lastPage) {
+        setpage(lastPage);
       }
+
+      Swal.fire({
+        title: "Deleted!",
+        text: res.data.message,
+        icon: "success",
+        timer: 1500,
+        showConfirmButton: false,
+      });
+    } catch (error) {
+      Swal.fire(
+        "Error!",
+        error.response?.data?.message || "Something went wrong",
+        "error"
+      );
     }
   };
 
@@ -242,7 +248,7 @@ export default function Users() {
         `${api_url}/auth/admin/toggleroute/${id}`,
         { isActive },
         {
-          withCredentials : true
+          withCredentials: true,
         }
       );
 
@@ -292,13 +298,14 @@ export default function Users() {
         }}
       >
         {/* PAGE HEADER */}
-
         <Stack
           direction={{ xs: "column", sm: "row" }}
-          justifyContent="space-between"
-          alignItems={{ xs: "stretch", sm: "center" }}
           spacing={2}
-          sx={{ mb: 3 }}
+          sx={{
+            mb: 3,
+            justifyContent: "space-between",
+            alignItems: { xs: "stretch", sm: "center" },
+          }}
         >
           <Box>
             <Typography
@@ -339,7 +346,6 @@ export default function Users() {
         </Stack>
 
         {/* STATISTICS CARDS */}
-
         <Box
           sx={{
             display: "grid",
@@ -435,7 +441,6 @@ export default function Users() {
         </Box>
 
         {/* USERS TABLE */}
-
         <Paper
           elevation={0}
           sx={{
@@ -447,13 +452,14 @@ export default function Users() {
           }}
         >
           {/* TABLE HEADER */}
-
           <Box sx={{ p: { xs: 2, sm: 2.5 } }}>
             <Stack
               direction={{ xs: "column", md: "row" }}
-              justifyContent="space-between"
-              alignItems={{ xs: "stretch", md: "center" }}
               spacing={2}
+              sx={{
+                justifyContent: "space-between",
+                alignItems: { xs: "stretch", md: "center" },
+              }}
             >
               <Box>
                 <Typography
@@ -494,7 +500,7 @@ export default function Users() {
                       fontSize: 13,
                     },
                   }}
-                  InputProps={{
+                  slotProps={{
                     startAdornment: (
                       <InputAdornment position="start">
                         <SearchRoundedIcon
@@ -533,7 +539,6 @@ export default function Users() {
           <Divider />
 
           {/* TABLE DATA */}
-
           <TableContainer sx={{ overflowX: "auto" }}>
             <Table sx={{ minWidth: 750 }}>
               <TableHead>
@@ -555,9 +560,7 @@ export default function Users() {
                   <TableCell>
                     <TableSortLabel
                       active={orderBy === "username"}
-                      direction={
-                        orderBy === "username" ? order : "asc"
-                      }
+                      direction={orderBy === "username" ? order : "asc"}
                       onClick={() => handleSort("username")}
                     >
                       USER DETAILS
@@ -567,9 +570,7 @@ export default function Users() {
                   <TableCell>
                     <TableSortLabel
                       active={orderBy === "email"}
-                      direction={
-                        orderBy === "email" ? order : "asc"
-                      }
+                      direction={orderBy === "email" ? order : "asc"}
                       onClick={() => handleSort("email")}
                     >
                       EMAIL ADDRESS
@@ -579,18 +580,14 @@ export default function Users() {
                   <TableCell>
                     <TableSortLabel
                       active={orderBy === "isActive"}
-                      direction={
-                        orderBy === "isActive" ? order : "asc"
-                      }
+                      direction={orderBy === "isActive" ? order : "asc"}
                       onClick={() => handleSort("isActive")}
                     >
                       ACCOUNT STATUS
                     </TableSortLabel>
                   </TableCell>
 
-                  <TableCell align="center">
-                    ACTIONS
-                  </TableCell>
+                  <TableCell align="center">ACTIONS</TableCell>
                 </TableRow>
               </TableHead>
 
@@ -651,7 +648,6 @@ export default function Users() {
                         }}
                       >
                         {/* SERIAL NUMBER */}
-
                         <TableCell>
                           <Typography
                             fontSize={13}
@@ -663,11 +659,10 @@ export default function Users() {
                         </TableCell>
 
                         {/* USER DETAILS */}
-
                         <TableCell>
                           <Stack
                             direction="row"
-                            alignItems="center"
+                            sx={{alignItems:"center"}}
                             spacing={1.5}
                           >
                             <Avatar
@@ -680,9 +675,7 @@ export default function Users() {
                                 fontSize: 15,
                               }}
                             >
-                              {user.username
-                                ?.charAt(0)
-                                .toUpperCase()}
+                              {user.username?.charAt(0).toUpperCase()}
                             </Avatar>
 
                             <Box>
@@ -705,11 +698,12 @@ export default function Users() {
                         </TableCell>
 
                         {/* EMAIL */}
-
                         <TableCell>
                           <Stack
                             direction="row"
-                            alignItems="center"
+                            sx={{
+                              alignItems:"center"
+                            }}
                             spacing={1}
                           >
                             <EmailRoundedIcon
@@ -730,32 +724,24 @@ export default function Users() {
                         </TableCell>
 
                         {/* STATUS */}
-
                         <TableCell>
                           <Stack
                             direction="row"
-                            alignItems="center"
+                            sx={{alignItems:"center"}}
                             spacing={1}
                           >
                             <Switch
                               size="small"
                               checked={Boolean(user.isActive)}
                               onChange={(e) =>
-                                handleToggle(
-                                  user._id,
-                                  e.target.checked
-                                )
+                                handleToggle(user._id, e.target.checked)
                               }
                               color="success"
                             />
 
                             <Chip
                               size="small"
-                              label={
-                                user.isActive
-                                  ? "Active"
-                                  : "Disabled"
-                              }
+                              label={user.isActive ? "Active" : "Disabled"}
                               sx={{
                                 fontWeight: 700,
                                 fontSize: 10,
@@ -772,18 +758,15 @@ export default function Users() {
                         </TableCell>
 
                         {/* ACTIONS */}
-
                         <TableCell align="center">
                           <Stack
                             direction="row"
-                            justifyContent="center"
                             spacing={1}
+                            sx={{ justifyContent: "center" }}
                           >
                             <Tooltip title="Edit User">
                               <IconButton
-                                onClick={() =>
-                                  handleEdit(user._id)
-                                }
+                                onClick={() => handleEdit(user._id)}
                                 size="small"
                                 sx={{
                                   bgcolor: "#eef2ff",
@@ -800,9 +783,7 @@ export default function Users() {
 
                             <Tooltip title="Delete User">
                               <IconButton
-                                onClick={() =>
-                                  handleDelete(user._id)
-                                }
+                                onClick={() => handleDelete(user._id)}
                                 size="small"
                                 sx={{
                                   bgcolor: "#fee2e2",
@@ -826,7 +807,6 @@ export default function Users() {
           </TableContainer>
 
           {/* PAGINATION */}
-
           <Divider />
 
           <TablePagination
@@ -844,17 +824,15 @@ export default function Users() {
                 px: { xs: 1, sm: 2 },
                 flexWrap: { xs: "wrap", sm: "nowrap" },
               },
-              "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows":
-                {
-                  fontSize: 12,
-                  color: "#64748b",
-                },
+              "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows": {
+                fontSize: 12,
+                color: "#64748b",
+              },
             }}
           />
         </Paper>
 
         {/* FOOTER */}
-
         <Box sx={{ textAlign: "center", mt: 3, pb: 2 }}>
           <Typography fontSize={11} color="#94a3b8">
             OrderFlow Admin Panel • User Management

@@ -1,5 +1,7 @@
-import React, { useEffect, useState } from "react";
+
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import axios from "axios";
+import Swal from "sweetalert2";
 
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
@@ -15,66 +17,82 @@ import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
-import Alert from "@mui/material/Alert";
 import IconButton from "@mui/material/IconButton";
 import InputAdornment from "@mui/material/InputAdornment";
-import Tooltip from "@mui/material/Tooltip";
+
 import SearchIcon from "@mui/icons-material/Search";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import SendIcon from "@mui/icons-material/Send";
 import SupportAgentIcon from "@mui/icons-material/SupportAgent";
+
 import AdminDrawer from "../Admin/AdminDrawer";
-import Swal from "sweetalert2";
 
 export default function ContectView() {
+  const api_url = import.meta.env.VITE_API_URL;
+
+  // --------------------------------
+  // STATES
+  // --------------------------------
+
   const [deta, setdeta] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [reply, setReply] = useState({});
   const [updatingId, setUpdatingId] = useState(null);
 
-  const api_url = import.meta.env.VITE_API_URL;
-  // Fetch All Contact Messages
-  const FetchContact = async () => {
+  // --------------------------------
+  // FETCH CONTACT MESSAGES
+  // --------------------------------
+
+  const FetchContact = useCallback(async () => {
     setLoading(true);
 
     try {
       const res = await axios.get(
         `${api_url}/contect/admin/contect/view`,
         {
-          withCredentials : true
-        },
+          withCredentials: true,
+        }
       );
 
-      setdeta(res.data.data || []);
+      const contactData = res.data.data || [];
 
-      // Existing replies ko TextField mein show karna
+      setdeta(contactData);
+
       const replyData = {};
 
-      (res.data.data || []).forEach((item) => {
+      contactData.forEach((item) => {
         replyData[item._id] = item.adminReply || "";
       });
 
       setReply(replyData);
     } catch (error) {
-      console.log(error);
+      console.log(error.response?.data || error.message);
 
       Swal.fire({
         title: "Error!",
         text:
-          error.response?.data?.message || "Unable to fetch contact messages",
+          error.response?.data?.message ||
+          "Unable to fetch contact messages",
         icon: "error",
       });
     } finally {
       setLoading(false);
     }
-  };
+  }, [api_url]);
+
+  // --------------------------------
+  // USE EFFECT
+  // --------------------------------
 
   useEffect(() => {
     FetchContact();
-  }, []);
+  }, [FetchContact]);
 
-  // Update Reply
+  // --------------------------------
+  // UPDATE REPLY
+  // --------------------------------
+
   const HandleUpdate = async (id) => {
     const adminReply = reply[id]?.trim();
 
@@ -94,18 +112,19 @@ export default function ContectView() {
       const res = await axios.put(
         `${api_url}/contect/admin/contect/update/${id}`,
         {
-          adminReply: adminReply,
+          adminReply,
         },
         {
-          withCredentials : true
-        },
+          withCredentials: true,
+        }
       );
 
-      // Updated data ko UI mein bhi update karna
       setdeta((prev) =>
         prev.map((item) =>
-          item._id === id ? { ...item, ...res.data.data } : item,
-        ),
+          item._id === id
+            ? { ...item, ...res.data.data }
+            : item
+        )
       );
 
       Swal.fire({
@@ -115,11 +134,13 @@ export default function ContectView() {
         confirmButtonColor: "#253b80",
       });
     } catch (error) {
-      console.log(error);
+      console.log(error.response?.data || error.message);
 
       Swal.fire({
         title: "Update Failed!",
-        text: error.response?.data?.message || "Unable to update reply.",
+        text:
+          error.response?.data?.message ||
+          "Unable to update reply.",
         icon: "error",
       });
     } finally {
@@ -127,51 +148,113 @@ export default function ContectView() {
     }
   };
 
-  // Search Filter
-  const filteredData = deta.filter((item) =>
-    [item.userid, item.email, item.subject, item.message]
-      .join(" ")
-      .toLowerCase()
-      .includes(search.toLowerCase()),
-  );
+  // --------------------------------
+  // SEARCH FILTER
+  // --------------------------------
 
-  // Date Format
+  const filteredData = useMemo(() => {
+    const searchText = search.toLowerCase().trim();
+
+    return deta.filter((item) =>
+      [
+        item.userid,
+        item.email,
+        item.subject,
+        item.message,
+        item.adminReply,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(searchText)
+    );
+  }, [deta, search]);
+
+  // --------------------------------
+  // DATE FORMAT
+  // --------------------------------
+
   const FormatDate = (date) => {
-    return new Date(date).toLocaleDateString("en-IN", {
+    if (!date) return "N/A";
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "N/A";
+    }
+
+    return parsedDate.toLocaleDateString("en-IN", {
       day: "2-digit",
       month: "short",
       year: "numeric",
     });
   };
 
+  // --------------------------------
+  // STATISTICS
+  // --------------------------------
+
+  const totalMessages = deta.length;
+
+  const pendingMessages = deta.filter(
+    (item) => !item.resolved
+  ).length;
+
+  const resolvedMessages = deta.filter(
+    (item) => item.resolved
+  ).length;
+
+  // --------------------------------
+  // MAIN UI
+  // --------------------------------
+
   return (
     <AdminDrawer>
       <Box
         sx={{
-          p: { xs: 2, md: 3 },
+          p: { xs: 2, sm: 2.5, md: 3 },
           minHeight: "100vh",
+          width: "100%",
+          minWidth: 0,
+          boxSizing: "border-box",
           bgcolor: "#f5f7fb",
           mt: 7,
         }}
       >
-        {/* Header */}
+        {/* HEADER */}
+
         <Stack
           direction={{ xs: "column", sm: "row" }}
-          justifyContent="space-between"
-          alignItems={{ xs: "flex-start", sm: "center" }}
           spacing={2}
-          sx={{ mb: 3 }}
+          sx={{
+            justifyContent: "space-between",
+            alignItems: { xs: "flex-start", sm: "center" },
+            mb: 3,
+          }}
         >
           <Box>
-            <Stack direction="row" alignItems="center" spacing={1}>
-              <SupportAgentIcon sx={{ fontSize: 32, color: "#253b80" }} />
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{ alignItems: "center" }}
+            >
+              <SupportAgentIcon
+                sx={{ fontSize: 32, color: "#253b80" }}
+              />
 
-              <Typography variant="h5" fontWeight={800} color="#172554">
+              <Typography
+                variant="h5"
+                fontWeight={800}
+                color="#172554"
+              >
                 Contact Management
               </Typography>
             </Stack>
 
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ mt: 0.5 }}
+            >
               Manage customer queries and respond to messages.
             </Typography>
           </Box>
@@ -187,23 +270,31 @@ export default function ContectView() {
               fontWeight: 700,
               borderColor: "#253b80",
               color: "#253b80",
+              width: { xs: "100%", sm: "auto" },
             }}
           >
             Refresh
           </Button>
         </Stack>
 
-        {/* Summary Cards */}
-        <Stack
-          direction={{ xs: "column", sm: "row" }}
-          spacing={2}
-          sx={{ mb: 3 }}
+        {/* SUMMARY CARDS */}
+
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "1fr",
+              sm: "repeat(2, minmax(0, 1fr))",
+              md: "repeat(3, minmax(0, 1fr))",
+            },
+            gap: 2,
+            mb: 3,
+          }}
         >
           <Paper
             elevation={0}
             sx={{
               p: 2.5,
-              flex: 1,
               border: "1px solid #e5e7eb",
               borderRadius: 3,
             }}
@@ -212,8 +303,12 @@ export default function ContectView() {
               Total Messages
             </Typography>
 
-            <Typography variant="h4" fontWeight={800} color="#253b80">
-              {deta.length}
+            <Typography
+              variant="h4"
+              fontWeight={800}
+              color="#253b80"
+            >
+              {totalMessages}
             </Typography>
           </Paper>
 
@@ -221,7 +316,6 @@ export default function ContectView() {
             elevation={0}
             sx={{
               p: 2.5,
-              flex: 1,
               border: "1px solid #e5e7eb",
               borderRadius: 3,
             }}
@@ -230,8 +324,12 @@ export default function ContectView() {
               Pending Replies
             </Typography>
 
-            <Typography variant="h4" fontWeight={800} color="#ed8b00">
-              {deta.filter((item) => !item.resolved).length}
+            <Typography
+              variant="h4"
+              fontWeight={800}
+              color="#ed8b00"
+            >
+              {pendingMessages}
             </Typography>
           </Paper>
 
@@ -239,7 +337,6 @@ export default function ContectView() {
             elevation={0}
             sx={{
               p: 2.5,
-              flex: 1,
               border: "1px solid #e5e7eb",
               borderRadius: 3,
             }}
@@ -248,28 +345,38 @@ export default function ContectView() {
               Resolved Messages
             </Typography>
 
-            <Typography variant="h4" fontWeight={800} color="#16a34a">
-              {deta.filter((item) => item.resolved).length}
+            <Typography
+              variant="h4"
+              fontWeight={800}
+              color="#16a34a"
+            >
+              {resolvedMessages}
             </Typography>
           </Paper>
-        </Stack>
+        </Box>
 
-        {/* Main Table Card */}
+        {/* MAIN TABLE CARD */}
+
         <Paper
           elevation={0}
           sx={{
+            width: "100%",
+            minWidth: 0,
             border: "1px solid #e5e7eb",
             borderRadius: 3,
             overflow: "hidden",
           }}
         >
-          {/* Table Header */}
+          {/* TABLE HEADER */}
+
           <Stack
             direction={{ xs: "column", sm: "row" }}
-            justifyContent="space-between"
-            alignItems={{ xs: "stretch", sm: "center" }}
             spacing={2}
-            sx={{ p: 2.5 }}
+            sx={{
+              justifyContent: "space-between",
+              alignItems: { xs: "stretch", sm: "center" },
+              p: 2.5,
+            }}
           >
             <Box>
               <Typography fontWeight={800} fontSize={18}>
@@ -288,12 +395,13 @@ export default function ContectView() {
               onChange={(e) => setSearch(e.target.value)}
               sx={{
                 width: { xs: "100%", sm: 280 },
+                minWidth: 0,
                 "& .MuiOutlinedInput-root": {
                   borderRadius: 2,
                   bgcolor: "#f9fafb",
                 },
               }}
-              InputProps={{
+              slotProps={{
                 startAdornment: (
                   <InputAdornment position="start">
                     <SearchIcon color="action" />
@@ -303,7 +411,15 @@ export default function ContectView() {
             />
           </Stack>
 
-          <TableContainer sx={{ maxHeight: 650 }}>
+          {/* TABLE */}
+
+          <TableContainer
+            sx={{
+              width: "100%",
+              maxHeight: 650,
+              overflowX: "auto",
+            }}
+          >
             <Table stickyHeader sx={{ minWidth: 1250 }}>
               <TableHead>
                 <TableRow>
@@ -336,20 +452,36 @@ export default function ContectView() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={9} align="center" sx={{ py: 7 }}>
+                    <TableCell
+                      colSpan={9}
+                      align="center"
+                      sx={{ py: 7 }}
+                    >
                       <CircularProgress />
-                      <Typography sx={{ mt: 1 }} color="text.secondary">
+
+                      <Typography
+                        sx={{ mt: 1 }}
+                        color="text.secondary"
+                      >
                         Loading contact messages...
                       </Typography>
                     </TableCell>
                   </TableRow>
                 ) : filteredData.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={9} align="center" sx={{ py: 7 }}>
+                    <TableCell
+                      colSpan={9}
+                      align="center"
+                      sx={{ py: 7 }}
+                    >
                       <Typography fontWeight={700}>
                         No Contact Messages Found
                       </Typography>
-                      <Typography variant="body2" color="text.secondary">
+
+                      <Typography
+                        variant="body2"
+                        color="text.secondary"
+                      >
                         No messages match your search.
                       </Typography>
                     </TableCell>
@@ -365,10 +497,12 @@ export default function ContectView() {
                         },
                       }}
                     >
-                      {/* Number */}
+                      {/* NUMBER */}
+
                       <TableCell>{index + 1}</TableCell>
 
-                      {/* User ID */}
+                      {/* USER ID */}
+
                       <TableCell sx={{ minWidth: 170 }}>
                         <Typography
                           variant="caption"
@@ -379,22 +513,36 @@ export default function ContectView() {
                         </Typography>
                       </TableCell>
 
-                      {/* Customer */}
+                      {/* CUSTOMER */}
+
                       <TableCell sx={{ minWidth: 190 }}>
-                        <Typography fontWeight={700} fontSize={13}>
+                        <Typography
+                          fontWeight={700}
+                          fontSize={13}
+                        >
                           {item.email}
                         </Typography>
                       </TableCell>
 
-                      {/* Subject */}
+                      {/* SUBJECT */}
+
                       <TableCell sx={{ minWidth: 150 }}>
-                        <Typography fontWeight={700} fontSize={13}>
+                        <Typography
+                          fontWeight={700}
+                          fontSize={13}
+                        >
                           {item.subject}
                         </Typography>
                       </TableCell>
 
-                      {/* Message */}
-                      <TableCell sx={{ minWidth: 220, maxWidth: 260 }}>
+                      {/* MESSAGE */}
+
+                      <TableCell
+                        sx={{
+                          minWidth: 220,
+                          maxWidth: 260,
+                        }}
+                      >
                         <Typography
                           variant="body2"
                           color="text.secondary"
@@ -407,7 +555,7 @@ export default function ContectView() {
                         </Typography>
                       </TableCell>
 
-                      {/* Admin Reply TextField */}
+                      {/* ADMIN REPLY */}
 
                       <TableCell sx={{ minWidth: 240 }}>
                         {item.resolved && item.adminReply ? (
@@ -459,37 +607,46 @@ export default function ContectView() {
                         )}
                       </TableCell>
 
-                      {/* Status */}
+                      {/* STATUS */}
+
                       <TableCell>
                         <Chip
                           label={item.resolved ? "Resolved" : "Pending"}
                           size="small"
-                          color={item.resolved ? "success" : "warning"}
+                          color={
+                            item.resolved ? "success" : "warning"
+                          }
                           sx={{ fontWeight: 700 }}
                         />
                       </TableCell>
 
-                      {/* Date */}
+                      {/* DATE */}
+
                       <TableCell sx={{ whiteSpace: "nowrap" }}>
                         <Typography variant="body2">
                           {FormatDate(item.createdAt)}
                         </Typography>
                       </TableCell>
 
-                      {/* Action */}
+                      {/* ACTION */}
+
                       <TableCell>
                         <Button
                           variant="contained"
                           size="small"
                           startIcon={
                             updatingId === item._id ? (
-                              <CircularProgress size={15} color="inherit" />
+                              <CircularProgress
+                                size={15}
+                                color="inherit"
+                              />
                             ) : (
                               <SendIcon />
                             )
                           }
                           disabled={
-                            updatingId === item._id || !reply[item._id]?.trim()
+                            updatingId === item._id ||
+                            !reply[item._id]?.trim()
                           }
                           onClick={() => HandleUpdate(item._id)}
                           sx={{
@@ -503,7 +660,9 @@ export default function ContectView() {
                             },
                           }}
                         >
-                          {updatingId === item._id ? "Updating" : "Update"}
+                          {updatingId === item._id
+                            ? "Updating"
+                            : "Update"}
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -513,7 +672,8 @@ export default function ContectView() {
             </Table>
           </TableContainer>
 
-          {/* Footer */}
+          {/* FOOTER */}
+
           <Box
             sx={{
               p: 2,

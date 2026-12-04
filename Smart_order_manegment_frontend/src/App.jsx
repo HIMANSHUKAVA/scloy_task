@@ -41,10 +41,13 @@ import CreatePayment from "./Admin/CreatePayment";
 import AuthRedirect from "./Component/AuthRedirect";
 import ViewSellarPayment from "./Admin/ViewSellarPayment";
 import ViewPaymentsellar from "./Admin/ViewPaymentsellar";
+import ScrollToTop from "./Component/ScrollToTop";
 
 export default function App() {
   return (
     <BrowserRouter>
+    <ScrollToTop/>
+
       <Routes>
         {/* Public Routes */}
         <Route path="/" element={<AuthRedirect />} />

@@ -3,6 +3,7 @@ import Drawers1 from "../Component/Drawers1";
 import Swal from "sweetalert2";
 import { motion } from "framer-motion";
 import axios from "axios";
+
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
 import Paper from "@mui/material/Paper";
@@ -12,6 +13,7 @@ import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import Avatar from "@mui/material/Avatar";
 import Divider from "@mui/material/Divider";
+
 import ContactSupportOutlinedIcon from "@mui/icons-material/ContactSupportOutlined";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import AccountCircleOutlinedIcon from "@mui/icons-material/AccountCircleOutlined";
@@ -19,9 +21,9 @@ import SubjectOutlinedIcon from "@mui/icons-material/SubjectOutlined";
 import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
 import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
 import SupportAgentOutlinedIcon from "@mui/icons-material/SupportAgentOutlined";
+import InputAdornment from "@mui/material/InputAdornment";
 
 export default function Contect() {
-  // LocalStorage se user details
   const savedName =
     localStorage.getItem("username") || localStorage.getItem("name") || "";
 
@@ -37,7 +39,6 @@ export default function Contect() {
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
 
-  // Input change
   const HandleChange = (e) => {
     const { name, value } = e.target;
 
@@ -52,7 +53,6 @@ export default function Contect() {
     }));
   };
 
-  // Validation
   const ValidateForm = () => {
     let newErrors = {};
 
@@ -81,8 +81,8 @@ export default function Contect() {
     return Object.keys(newErrors).length === 0;
   };
 
-  // Submit form
   const api_url = import.meta.env.VITE_API_URL;
+
   const HandleSubmit = async (e) => {
     e.preventDefault();
 
@@ -104,11 +104,12 @@ export default function Contect() {
 
       const response = await axios.post(
         `${api_url}/contect/user/contect/add`,
-        {
-          payload,
-        },
+        { payload },
         {
           withCredentials: true,
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         },
       );
 
@@ -164,21 +165,24 @@ export default function Contect() {
         }}
       >
         <Box sx={{ maxWidth: 1450, mx: "auto" }}>
-          {/* Page Heading */}
+          {/* PAGE HEADING */}
           <motion.div initial="hidden" animate="visible" variants={fadeUp}>
             <Box sx={{ mb: 4 }}>
-              <Typography variant="h4" fontWeight={850} color="#172554">
+              <Typography
+                variant="h4"
+                sx={{ fontWeight: 850, color: "#172554" }}
+              >
                 Contact Us
               </Typography>
 
-              <Typography color="text.secondary" sx={{ mt: 0.8 }}>
+              <Typography sx={{ mt: 0.8, color: "text.secondary" }}>
                 Have a question? Send us a message. We're happy to help.
               </Typography>
             </Box>
           </motion.div>
 
-          <Grid container spacing={3} alignItems="stretch">
-            {/* Left Information Section */}
+          <Grid container spacing={3}>
+            {/* LEFT INFORMATION SECTION */}
             <Grid size={{ xs: 12, md: 5 }}>
               <motion.div
                 initial={{ opacity: 0, x: -50 }}
@@ -200,7 +204,7 @@ export default function Contect() {
                       "linear-gradient(145deg,#172554 0%,#253b80 55%,#536dce 100%)",
                   }}
                 >
-                  {/* Decorative circles */}
+                  {/* DECORATIVE CIRCLES */}
                   <Box
                     sx={{
                       position: "absolute",
@@ -239,8 +243,11 @@ export default function Contect() {
 
                     <Typography
                       variant="h4"
-                      fontWeight={850}
-                      sx={{ mb: 2, lineHeight: 1.3 }}
+                      sx={{
+                        fontWeight: 850,
+                        mb: 2,
+                        lineHeight: 1.3,
+                      }}
                     >
                       Let's Talk!
                       <br />
@@ -268,7 +275,11 @@ export default function Contect() {
                     />
 
                     <Stack spacing={3}>
-                      <Stack direction="row" spacing={2} alignItems="center">
+                      <Stack
+                        direction="row"
+                        spacing={2}
+                        sx={{ alignItems: "center" }}
+                      >
                         <Avatar
                           sx={{
                             bgcolor: "rgba(255,255,255,0.15)",
@@ -280,9 +291,10 @@ export default function Contect() {
                         </Avatar>
 
                         <Box>
-                          <Typography fontWeight={750}>
+                          <Typography sx={{ fontWeight: 750 }}>
                             Customer Support
                           </Typography>
+
                           <Typography
                             variant="caption"
                             sx={{ color: "#dbe5ff" }}
@@ -292,7 +304,11 @@ export default function Contect() {
                         </Box>
                       </Stack>
 
-                      <Stack direction="row" spacing={2} alignItems="center">
+                      <Stack
+                        direction="row"
+                        spacing={2}
+                        sx={{ alignItems: "center" }}
+                      >
                         <Avatar
                           sx={{
                             bgcolor: "rgba(255,255,255,0.15)",
@@ -304,9 +320,10 @@ export default function Contect() {
                         </Avatar>
 
                         <Box>
-                          <Typography fontWeight={750}>
+                          <Typography sx={{ fontWeight: 750 }}>
                             Order Assistance
                           </Typography>
+
                           <Typography
                             variant="caption"
                             sx={{ color: "#dbe5ff" }}
@@ -316,7 +333,11 @@ export default function Contect() {
                         </Box>
                       </Stack>
 
-                      <Stack direction="row" spacing={2} alignItems="center">
+                      <Stack
+                        direction="row"
+                        spacing={2}
+                        sx={{ alignItems: "center" }}
+                      >
                         <Avatar
                           sx={{
                             bgcolor: "rgba(255,255,255,0.15)",
@@ -328,9 +349,10 @@ export default function Contect() {
                         </Avatar>
 
                         <Box>
-                          <Typography fontWeight={750}>
+                          <Typography sx={{ fontWeight: 750 }}>
                             Email Support
                           </Typography>
+
                           <Typography
                             variant="caption"
                             sx={{ color: "#dbe5ff" }}
@@ -345,7 +367,7 @@ export default function Contect() {
               </motion.div>
             </Grid>
 
-            {/* Contact Form */}
+            {/* CONTACT FORM */}
             <Grid size={{ xs: 12, md: 7 }}>
               <motion.div
                 initial={{ opacity: 0, x: 50 }}
@@ -361,30 +383,39 @@ export default function Contect() {
                     bgcolor: "#fff",
                   }}
                 >
-                  <Typography variant="h5" fontWeight={850} color="#172554">
+                  <Typography
+                    variant="h5"
+                    sx={{ fontWeight: 850, color: "#172554" }}
+                  >
                     Send Us a Message
                   </Typography>
 
                   <Typography
-                    color="text.secondary"
-                    fontSize={13}
-                    sx={{ mt: 0.8, mb: 3 }}
+                    sx={{
+                      color: "text.secondary",
+                      fontSize: 13,
+                      mt: 0.8,
+                      mb: 3,
+                    }}
                   >
                     Fill in the details below to contact our team.
                   </Typography>
 
                   <Box component="form" onSubmit={HandleSubmit}>
                     <Stack spacing={2.5}>
-                      {/* Name */}
+                      {/* NAME */}
                       <Box>
                         <Typography
-                          fontWeight={700}
-                          fontSize={13}
-                          sx={{ mb: 1, color: "#334155" }}
+                          sx={{
+                            fontWeight: 700,
+                            fontSize: 13,
+                            mb: 1,
+                            color: "#334155",
+                          }}
                         >
                           Full Name
                         </Typography>
-
+                        \
                         <TextField
                           fullWidth
                           name="name"
@@ -393,28 +424,27 @@ export default function Contect() {
                           onChange={HandleChange}
                           error={!!errors.name}
                           helperText={errors.name}
-                          InputProps={{
-                            startAdornment: (
-                              <AccountCircleOutlinedIcon
-                                sx={{ color: "#64748b", mr: 1 }}
-                              />
-                            ),
-                          }}
-                          sx={{
-                            "& .MuiOutlinedInput-root": {
-                              borderRadius: 2.5,
-                              bgcolor: "#fafbff",
+                          slotProps={{
+                            input: {
+                              startAdornment: (
+                                <AccountCircleOutlinedIcon
+                                  sx={{ color: "#64748b", mr: 1 }}
+                                />
+                              ),
                             },
                           }}
                         />
                       </Box>
 
-                      {/* Email */}
+                      {/* EMAIL */}
                       <Box>
                         <Typography
-                          fontWeight={700}
-                          fontSize={13}
-                          sx={{ mb: 1, color: "#334155" }}
+                          sx={{
+                            fontWeight: 700,
+                            fontSize: 13,
+                            mb: 1,
+                            color: "#334155",
+                          }}
                         >
                           Email Address
                         </Typography>
@@ -428,12 +458,16 @@ export default function Contect() {
                           onChange={HandleChange}
                           error={!!errors.email}
                           helperText={errors.email}
-                          InputProps={{
-                            startAdornment: (
-                              <EmailOutlinedIcon
-                                sx={{ color: "#64748b", mr: 1 }}
-                              />
-                            ),
+                          slotProps={{
+                            input: {
+                              startAdornment: (
+                                <InputAdornment position="start">
+                                  <EmailOutlinedIcon
+                                    sx={{ color: "#64748b" }}
+                                  />
+                                </InputAdornment>
+                              ),
+                            },
                           }}
                           sx={{
                             "& .MuiOutlinedInput-root": {
@@ -444,12 +478,15 @@ export default function Contect() {
                         />
                       </Box>
 
-                      {/* Subject */}
+                      {/* SUBJECT */}
                       <Box>
                         <Typography
-                          fontWeight={700}
-                          fontSize={13}
-                          sx={{ mb: 1, color: "#334155" }}
+                          sx={{
+                            fontWeight: 700,
+                            fontSize: 13,
+                            mb: 1,
+                            color: "#334155",
+                          }}
                         >
                           Subject
                         </Typography>
@@ -462,7 +499,7 @@ export default function Contect() {
                           onChange={HandleChange}
                           error={!!errors.subject}
                           helperText={errors.subject}
-                          InputProps={{
+                          slotProps={{
                             startAdornment: (
                               <SubjectOutlinedIcon
                                 sx={{ color: "#64748b", mr: 1 }}
@@ -478,12 +515,15 @@ export default function Contect() {
                         />
                       </Box>
 
-                      {/* Message */}
+                      {/* MESSAGE */}
                       <Box>
                         <Typography
-                          fontWeight={700}
-                          fontSize={13}
-                          sx={{ mb: 1, color: "#334155" }}
+                          sx={{
+                            fontWeight: 700,
+                            fontSize: 13,
+                            mb: 1,
+                            color: "#334155",
+                          }}
                         >
                           Your Message
                         </Typography>
@@ -508,14 +548,18 @@ export default function Contect() {
 
                         <Typography
                           variant="caption"
-                          color="text.secondary"
-                          sx={{ display: "block", textAlign: "right", mt: 0.5 }}
+                          sx={{
+                            display: "block",
+                            textAlign: "right",
+                            mt: 0.5,
+                            color: "text.secondary",
+                          }}
                         >
                           {formData.message.length} characters
                         </Typography>
                       </Box>
 
-                      {/* Submit */}
+                      {/* SUBMIT */}
                       <Button
                         type="submit"
                         fullWidth
@@ -541,8 +585,10 @@ export default function Contect() {
 
                       <Typography
                         variant="caption"
-                        color="text.secondary"
-                        textAlign="center"
+                        sx={{
+                          color: "text.secondary",
+                          textAlign: "center",
+                        }}
                       >
                         Thank you for getting in touch with us.
                       </Typography>

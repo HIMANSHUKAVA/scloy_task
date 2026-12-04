@@ -140,9 +140,9 @@ export default function About() {
         <Box sx={{ mb: { xs: 2.5, md: 3.5 } }}>
           <Typography
             variant="h4"
-            fontWeight={850}
-            color="#172554"
             sx={{
+              fontWeight: 850,
+              color: "#172554",
               letterSpacing: -0.8,
               fontSize: { xs: 25, sm: 30, md: 34 },
             }}
@@ -151,9 +151,12 @@ export default function About() {
           </Typography>
 
           <Typography
-            fontSize={{ xs: 12, sm: 14 }}
-            color="#8490a5"
-            sx={{ mt: 0.7, lineHeight: 1.8 }}
+            sx={{
+              mt: 0.7,
+              fontSize: { xs: 12, sm: 14 },
+              color: "#8490a5",
+              lineHeight: 1.8,
+            }}
           >
             Get to know our platform and what makes your shopping experience
             special.
@@ -175,7 +178,6 @@ export default function About() {
             boxShadow: "0 15px 35px rgba(55,48,163,0.14)",
           }}
         >
-          {/* DECORATIVE CIRCLES */}
           <Box
             sx={{
               position: "absolute",
@@ -207,9 +209,12 @@ export default function About() {
 
           <Stack
             direction={{ xs: "column", md: "row" }}
-            alignItems="center"
             spacing={{ xs: 3, md: 2 }}
-            sx={{ position: "relative", zIndex: 1 }}
+            sx={{
+              position: "relative",
+              zIndex: 1,
+              alignItems: "center",
+            }}
           >
             <Box sx={{ flex: 1, width: "100%", minWidth: 0 }}>
               <Chip
@@ -310,7 +315,6 @@ export default function About() {
               </Stack>
             </Box>
 
-            {/* HERO ICON */}
             <Box
               sx={{
                 display: { xs: "none", md: "flex" },
@@ -369,18 +373,23 @@ export default function About() {
 
             <Typography
               variant="h5"
-              fontWeight={850}
-              color="#172033"
-              sx={{ fontSize: { xs: 20, sm: 23, md: 24 } }}
+              sx={{
+                fontWeight: 850,
+                color: "#172033",
+                fontSize: { xs: 20, sm: 23, md: 24 },
+              }}
             >
               Your Convenient Shopping Partner
             </Typography>
 
             <Typography
-              color="#64748b"
-              fontSize={{ xs: 12, sm: 14 }}
-              lineHeight={2}
-              sx={{ mt: 2, mb: 2 }}
+              sx={{
+                color: "#64748b",
+                fontSize: { xs: 12, sm: 14 },
+                lineHeight: 2,
+                mt: 2,
+                mb: 2,
+              }}
             >
               Our shopping platform is designed to make online shopping
               easier and more convenient. We bring product discovery,
@@ -389,9 +398,11 @@ export default function About() {
             </Typography>
 
             <Typography
-              color="#64748b"
-              fontSize={{ xs: 12, sm: 14 }}
-              lineHeight={2}
+              sx={{
+                color: "#64748b",
+                fontSize: { xs: 12, sm: 14 },
+                lineHeight: 2,
+              }}
             >
               We focus on creating a user-friendly experience where
               customers can explore products, manage their purchases and
@@ -443,19 +454,23 @@ export default function About() {
 
             <Typography
               variant="h5"
-              fontWeight={900}
-              color="#172033"
-              sx={{ fontSize: { xs: 20, sm: 23 } }}
+              sx={{
+                fontWeight: 900,
+                color: "#172033",
+                fontSize: { xs: 20, sm: 23 },
+              }}
             >
               Smart Shopping
             </Typography>
 
             <Typography
-              fontSize={13}
-              color="#8490a5"
-              mt={1}
-              maxWidth={300}
-              lineHeight={1.9}
+              sx={{
+                fontSize: 13,
+                color: "#8490a5",
+                mt: 1,
+                maxWidth: 300,
+                lineHeight: 1.9,
+              }}
             >
               Browse products, manage your wishlist and keep track of your
               orders from one convenient place.
@@ -470,7 +485,9 @@ export default function About() {
               Our Mission & Vision
             </Typography>
 
-            <Typography fontSize={13} color="#94a3b8" sx={{ mt: 0.5 }}>
+            <Typography
+              sx={{ fontSize: 13, color: "#94a3b8", mt: 0.5 }}
+            >
               What drives us to create a better shopping experience.
             </Typography>
           </Box>
@@ -508,15 +525,20 @@ export default function About() {
                 <TrackChangesOutlinedIcon fontSize="large" />
               </Avatar>
 
-              <Typography variant="h6" fontWeight={850} color="#172554">
+              <Typography
+                variant="h6"
+                sx={{ fontWeight: 850, color: "#172554" }}
+              >
                 Our Mission
               </Typography>
 
               <Typography
-                fontSize={13}
-                color="#8490a5"
-                lineHeight={1.9}
-                sx={{ mt: 1 }}
+                sx={{
+                  fontSize: 13,
+                  color: "#8490a5",
+                  lineHeight: 1.9,
+                  mt: 1,
+                }}
               >
                 Our mission is to make shopping simple and accessible by
                 providing an easy-to-use platform for product discovery,
@@ -547,15 +569,20 @@ export default function About() {
                 <VisibilityOutlinedIcon fontSize="large" />
               </Avatar>
 
-              <Typography variant="h6" fontWeight={850} color="#172554">
+              <Typography
+                variant="h6"
+                sx={{ fontWeight: 850, color: "#172554" }}
+              >
                 Our Vision
               </Typography>
 
               <Typography
-                fontSize={13}
-                color="#8490a5"
-                lineHeight={1.9}
-                sx={{ mt: 1 }}
+                sx={{
+                  fontSize: 13,
+                  color: "#8490a5",
+                  lineHeight: 1.9,
+                  mt: 1,
+                }}
               >
                 Our vision is to build a convenient and customer-focused
                 shopping platform that makes every interaction smooth,
@@ -571,7 +598,9 @@ export default function About() {
             What We Offer
           </Typography>
 
-          <Typography fontSize={13} color="#94a3b8" sx={{ mt: 0.5, mb: 2.5 }}>
+          <Typography
+            sx={{ fontSize: 13, color: "#94a3b8", mt: 0.5, mb: 2.5 }}
+          >
             Features designed to improve your shopping experience.
           </Typography>
 
@@ -604,19 +633,23 @@ export default function About() {
                 </Avatar>
 
                 <Typography
-                  fontWeight={850}
-                  color="#172033"
-                  fontSize={15}
-                  mb={1}
-                  sx={{ overflowWrap: "anywhere" }}
+                  sx={{
+                    fontWeight: 850,
+                    color: "#172033",
+                    fontSize: 15,
+                    mb: 1,
+                    overflowWrap: "anywhere",
+                  }}
                 >
                   {item.title}
                 </Typography>
 
                 <Typography
-                  fontSize={12.5}
-                  color="#8490a5"
-                  lineHeight={1.9}
+                  sx={{
+                    fontSize: 12.5,
+                    color: "#8490a5",
+                    lineHeight: 1.9,
+                  }}
                 >
                   {item.description}
                 </Typography>
@@ -641,7 +674,9 @@ export default function About() {
             How It Works
           </Typography>
 
-          <Typography fontSize={13} color="#94a3b8" sx={{ mt: 0.5, mb: 3 }}>
+          <Typography
+            sx={{ fontSize: 13, color: "#94a3b8", mt: 0.5, mb: 3 }}
+          >
             Start your shopping journey in four simple steps.
           </Typography>
 
@@ -676,13 +711,14 @@ export default function About() {
               >
                 <Stack
                   direction="row"
-                  alignItems="center"
-                  justifyContent="space-between"
+                  sx={{
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                  }}
                 >
                   <Typography
                     variant="h4"
-                    fontWeight={900}
-                    color="#c7d2fe"
+                    sx={{ fontWeight: 900, color: "#c7d2fe" }}
                   >
                     {step.number}
                   </Typography>
@@ -691,18 +727,22 @@ export default function About() {
                 </Stack>
 
                 <Typography
-                  fontWeight={850}
-                  color="#172554"
-                  sx={{ mt: 2 }}
+                  sx={{
+                    fontWeight: 850,
+                    color: "#172554",
+                    mt: 2,
+                  }}
                 >
                   {step.title}
                 </Typography>
 
                 <Typography
-                  fontSize={12}
-                  color="#94a3b8"
-                  lineHeight={1.8}
-                  sx={{ mt: 0.8 }}
+                  sx={{
+                    fontSize: 12,
+                    color: "#94a3b8",
+                    lineHeight: 1.8,
+                    mt: 0.8,
+                  }}
                 >
                   {step.description}
                 </Typography>
@@ -725,7 +765,7 @@ export default function About() {
           <Stack
             direction={{ xs: "column", md: "row" }}
             spacing={{ xs: 2, md: 3 }}
-            alignItems="center"
+            sx={{ alignItems: "center" }}
           >
             <Avatar
               sx={{
@@ -742,20 +782,24 @@ export default function About() {
             <Box sx={{ minWidth: 0, flex: 1 }}>
               <Typography
                 variant="h5"
-                fontWeight={850}
-                color="#172554"
-                textAlign={{ xs: "center", md: "left" }}
-                sx={{ fontSize: { xs: 20, sm: 23, md: 24 } }}
+                sx={{
+                  fontWeight: 850,
+                  color: "#172554",
+                  textAlign: { xs: "center", md: "left" },
+                  fontSize: { xs: 20, sm: 23, md: 24 },
+                }}
               >
                 Customer Experience Comes First
               </Typography>
 
               <Typography
-                fontSize={13}
-                color="#64748b"
-                lineHeight={1.9}
-                sx={{ mt: 1 }}
-                textAlign={{ xs: "center", md: "left" }}
+                sx={{
+                  fontSize: 13,
+                  color: "#64748b",
+                  lineHeight: 1.9,
+                  mt: 1,
+                  textAlign: { xs: "center", md: "left" },
+                }}
               >
                 We believe a great shopping experience goes beyond products.
                 That's why our platform brings together easy navigation,
@@ -792,24 +836,33 @@ export default function About() {
 
           <Stack
             direction={{ xs: "column", md: "row" }}
-            alignItems={{ xs: "flex-start", md: "center" }}
-            justifyContent="space-between"
             spacing={2.5}
-            sx={{ position: "relative", zIndex: 1 }}
+            sx={{
+              position: "relative",
+              zIndex: 1,
+              alignItems: { xs: "flex-start", md: "center" },
+              justifyContent: "space-between",
+            }}
           >
             <Box sx={{ minWidth: 0, flex: 1 }}>
               <Typography
                 variant="h5"
-                fontWeight={900}
-                sx={{ fontSize: { xs: 21, sm: 24 } }}
+                sx={{
+                  fontWeight: 900,
+                  fontSize: { xs: 21, sm: 24 },
+                }}
               >
                 Ready to Start Shopping?
               </Typography>
 
               <Typography
-                fontSize={13}
-                color="#e0e7ff"
-                sx={{ mt: 1, maxWidth: 550, lineHeight: 1.8 }}
+                sx={{
+                  fontSize: 13,
+                  color: "#e0e7ff",
+                  mt: 1,
+                  maxWidth: 550,
+                  lineHeight: 1.8,
+                }}
               >
                 Explore our platform, discover products and enjoy a
                 convenient shopping experience.

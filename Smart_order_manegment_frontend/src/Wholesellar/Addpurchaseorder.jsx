@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import AdminDrawer from "../Admin/AdminDrawer";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
@@ -23,15 +23,14 @@ import FormControl from "@mui/material/FormControl";
 import InputLabel from "@mui/material/InputLabel";
 import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
+
 import ShoppingCartCheckoutIcon from "@mui/icons-material/ShoppingCartCheckout";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
-import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
-import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 
 const sectionStyle = {
   p: { xs: 2, sm: 3, md: 3.5 },
@@ -71,7 +70,6 @@ export default function Addpurchaseorder() {
 
   const [purchase, setpurchase] = useState({
     Wholesaler_ID: "",
-
     Products: [
       {
         Product_ID: "",
@@ -82,14 +80,11 @@ export default function Addpurchaseorder() {
         Received_Quantity: 0,
       },
     ],
-
     Subtotal: 0,
     Tax: 18,
     Grand_Total: 0,
-
     Order_Date: "",
     Expected_Delivery_Date: "",
-
     Status: "Draft",
     Status_History: [],
   });
@@ -110,7 +105,7 @@ export default function Addpurchaseorder() {
   };
 
   // Fetch Products
-  async function productdetails() {
+  const productdetails = useCallback(async () => {
     try {
       const res = await axios.get(`${api_url}/view/product/admin/viewdeta`, {
         withCredentials: true,
@@ -120,10 +115,10 @@ export default function Addpurchaseorder() {
     } catch (er) {
       console.log("Product Error:", er);
     }
-  }
+  }, [api_url]);
 
   // Fetch Suppliers
-  async function sellardetails() {
+  const sellardetails = useCallback(async () => {
     try {
       const res = await axios.get(`${api_url}/sellar/viewsellar`, {
         withCredentials: true,
@@ -133,12 +128,12 @@ export default function Addpurchaseorder() {
     } catch (er) {
       console.log("Supplier Error:", er);
     }
-  }
+  }, [api_url]);
 
   useEffect(() => {
     productdetails();
     sellardetails();
-  }, []);
+  }, [productdetails, sellardetails]);
 
   // Selected Supplier
   const sellar_detail = sellar.find(
@@ -168,9 +163,7 @@ export default function Addpurchaseorder() {
     setpurchase((prev) => {
       const updatedProducts = [...prev.Products];
 
-      // Replace product.price if your actual field name is different.
       const purchasePrice = Number(product?.price || 0);
-
       const quantity = Number(updatedProducts[index].Quantity || 0);
 
       updatedProducts[index] = {
@@ -200,7 +193,6 @@ export default function Addpurchaseorder() {
       };
 
       const quantity = Number(updatedProducts[index].Quantity || 0);
-
       const price = Number(updatedProducts[index].Purchase_Price || 0);
 
       updatedProducts[index].Total = quantity * price;
@@ -327,8 +319,6 @@ export default function Addpurchaseorder() {
         confirmButtonColor: "#4F46E5",
       });
 
-      console.log(res);
-
       navigate(`/admin/createpaymentorder/${res.data.data._id}`);
     } catch (er) {
       Swal.fire({
@@ -354,13 +344,15 @@ export default function Addpurchaseorder() {
         {/* HEADER */}
         <Stack
           direction={{ xs: "column", sm: "row" }}
-          justifyContent="space-between"
-          alignItems={{ xs: "flex-start", sm: "center" }}
           spacing={2}
-          mb={3}
+          sx={{
+            justifyContent: "space-between",
+            alignItems: { xs: "flex-start", sm: "center" },
+            mb: 3,
+          }}
         >
           <Box>
-            <Stack direction="row" alignItems="center" spacing={1.5}>
+            <Stack direction="row" sx={{ alignItems: "center" }} spacing={1.5}>
               <Box
                 sx={{
                   width: 46,
@@ -419,7 +411,12 @@ export default function Addpurchaseorder() {
 
         {/* SUPPLIER DETAILS */}
         <Paper elevation={0} sx={sectionStyle}>
-          <Stack direction="row" alignItems="center" spacing={1.5} mb={2}>
+          <Stack
+            direction="row"
+            
+            spacing={1.5}
+            sx={{ mb: 2 , alignItems : "center" }}
+          >
             <StorefrontOutlinedIcon sx={{ color: "#4F46E5", fontSize: 23 }} />
 
             <Box>
@@ -506,7 +503,12 @@ export default function Addpurchaseorder() {
 
         {/* ORDER DETAILS */}
         <Paper elevation={0} sx={sectionStyle}>
-          <Stack direction="row" alignItems="center" spacing={1.5} mb={2}>
+          <Stack
+            direction="row"
+            // alignItems="center"
+            spacing={1.5}
+            sx={{ mb: 2 , alignItems:"center" }}
+          >
             <ReceiptLongOutlinedIcon sx={{ color: "#4F46E5", fontSize: 23 }} />
 
             <Box>
@@ -591,12 +593,14 @@ export default function Addpurchaseorder() {
         <Paper elevation={0} sx={sectionStyle}>
           <Stack
             direction={{ xs: "column", sm: "row" }}
-            justifyContent="space-between"
-            alignItems={{ xs: "flex-start", sm: "center" }}
             spacing={2}
-            mb={2.5}
+            sx={{
+              justifyContent: "space-between",
+              alignItems: { xs: "flex-start", sm: "center" },
+              mb: 2.5,
+            }}
           >
-            <Stack direction="row" alignItems="center" spacing={1.5}>
+            <Stack direction="row" sx={{alignItems:"center"}} spacing={1.5}>
               <Inventory2OutlinedIcon sx={{ color: "#4F46E5", fontSize: 23 }} />
 
               <Box>
@@ -657,13 +661,9 @@ export default function Addpurchaseorder() {
                   }}
                 >
                   <TableCell sx={{ width: "38%" }}>Product</TableCell>
-
                   <TableCell sx={{ width: "16%" }}>Quantity</TableCell>
-
                   <TableCell sx={{ width: "18%" }}>Unit Price (₹)</TableCell>
-
                   <TableCell sx={{ width: "18%" }}>Total (₹)</TableCell>
-
                   <TableCell align="center">Action</TableCell>
                 </TableRow>
               </TableHead>
@@ -710,7 +710,11 @@ export default function Addpurchaseorder() {
                         size="small"
                         type="number"
                         sx={{ width: 105, ...fieldStyle }}
-                        inputProps={{ min: 1 }}
+                        slotProps={{
+                          htmlInput: {
+                            min: 1,
+                          },
+                        }}
                         value={item.Quantity}
                         onChange={(e) =>
                           handleProductField(index, "Quantity", e.target.value)
@@ -723,7 +727,11 @@ export default function Addpurchaseorder() {
                         size="small"
                         type="number"
                         sx={{ width: 125, ...fieldStyle }}
-                        inputProps={{ min: 0 }}
+                        slotProps={{
+                          htmlInput: {
+                            min: 0,
+                          },
+                        }}
                         value={item.Purchase_Price}
                         onChange={(e) =>
                           handleProductField(
@@ -739,7 +747,7 @@ export default function Addpurchaseorder() {
                       <Typography
                         fontWeight={700}
                         color="#1E293B"
-                        whiteSpace="nowrap"
+                        sx={{ whiteSpace: "nowrap" }}
                       >
                         ₹ {formatPrice(item.Total)}
                       </Typography>
@@ -785,7 +793,12 @@ export default function Addpurchaseorder() {
             background: "linear-gradient(135deg, #FFFFFF 0%, #F9FAFF 100%)",
           }}
         >
-          <Stack direction="row" alignItems="center" spacing={1.5} mb={2}>
+          <Stack
+            direction="row"
+            
+            spacing={1.5}
+            sx={{ mb: 2 , alignItems:"center" }}
+          >
             <ReceiptLongOutlinedIcon sx={{ color: "#4F46E5", fontSize: 23 }} />
 
             <Box>
@@ -817,7 +830,11 @@ export default function Addpurchaseorder() {
                 type="number"
                 label="Tax / GST (%)"
                 value={purchase.Tax}
-                inputProps={{ min: 0 }}
+                slotProps={{
+                  htmlInput: {
+                    min: 0,
+                  },
+                }}
                 onChange={(e) => handleTaxChange(e.target.value)}
                 sx={fieldStyle}
               />
@@ -841,7 +858,7 @@ export default function Addpurchaseorder() {
               }}
             >
               <Stack spacing={2}>
-                <Stack direction="row" justifyContent="space-between">
+                <Stack direction="row" sx={{ justifyContent: "space-between" }}>
                   <Typography color="#64748B">Subtotal</Typography>
 
                   <Typography fontWeight={650} color="#1E293B">
@@ -849,7 +866,7 @@ export default function Addpurchaseorder() {
                   </Typography>
                 </Stack>
 
-                <Stack direction="row" justifyContent="space-between">
+                <Stack direction="row" sx={{ justifyContent: "space-between" }}>
                   <Typography color="#64748B">
                     Tax / GST ({purchase.Tax}%)
                   </Typography>
@@ -863,8 +880,10 @@ export default function Addpurchaseorder() {
 
                 <Stack
                   direction="row"
-                  justifyContent="space-between"
-                  alignItems="center"
+                  sx={{
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                  }}
                 >
                   <Box>
                     <Typography fontWeight={750} fontSize={16} color="#1E293B">
@@ -902,9 +921,11 @@ export default function Addpurchaseorder() {
         >
           <Stack
             direction={{ xs: "column-reverse", sm: "row" }}
-            justifyContent="space-between"
-            alignItems={{ xs: "stretch", sm: "center" }}
             spacing={2}
+            sx={{
+              justifyContent: "space-between",
+              alignItems: { xs: "stretch", sm: "center" },
+            }}
           >
             <Typography variant="caption" color="#94A3B8">
               Please review all details before creating the order.

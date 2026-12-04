@@ -7,7 +7,7 @@ import {
 // 1. Add Contact (User)
 export async function AddContectController(req, res) {
   try {
-    console.log("Received Data:", req.body);
+    // console.log("Received Data:", req.body);
 
     const { userid, email, subject, message } = req.body.payload;
 

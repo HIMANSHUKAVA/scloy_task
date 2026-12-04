@@ -1,4 +1,9 @@
-import React, { useEffect, useState, useMemo, useCallback } from "react";
+import React, {
+  useEffect,
+  useState,
+  useMemo,
+  useCallback,
+} from "react";
 
 import axios from "axios";
 import AdminDrawer from "./AdminDrawer";
@@ -24,18 +29,16 @@ import Tooltip from "@mui/material/Tooltip";
 import IconButton from "@mui/material/IconButton";
 import Select from "@mui/material/Select";
 import MenuItem from "@mui/material/MenuItem";
-import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
 import CircularProgress from "@mui/material/CircularProgress";
 import TablePagination from "@mui/material/TablePagination";
 import TextField from "@mui/material/TextField";
 import InputAdornment from "@mui/material/InputAdornment";
 import FormControl from "@mui/material/FormControl";
 import InputLabel from "@mui/material/InputLabel";
-import Grid from "@mui/material/Grid";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Divider from "@mui/material/Divider";
-import LinearProgress from "@mui/material/LinearProgress";
+
 import ShoppingBagRoundedIcon from "@mui/icons-material/ShoppingBagRounded";
 import PendingActionsRoundedIcon from "@mui/icons-material/PendingActionsRounded";
 import LocalShippingRoundedIcon from "@mui/icons-material/LocalShippingRounded";
@@ -45,21 +48,18 @@ import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
-import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
-import CancelRoundedIcon from "@mui/icons-material/CancelRounded";
-import TrendingUpRoundedIcon from "@mui/icons-material/TrendingUpRounded";
-import OderCard from "../Component/OderCard";
 
 export default function ViewOrder() {
   const navigate = useNavigate();
-
   const api_url = import.meta.env.VITE_API_URL;
+
   // --------------------------------
   // STATES
   // --------------------------------
 
   const [deta, setdeta] = useState([]);
   const [loading, setloading] = useState(true);
+  const [downloadingId, setdownloadingId] = useState(null);
 
   const [status, setstatus] = useState({});
   const [cancelstatus, setcancelstatus] = useState({});
@@ -76,21 +76,29 @@ export default function ViewOrder() {
   // --------------------------------
 
   const FetchOrders = useCallback(async () => {
+    setloading(true);
+
     try {
       const res = await axios.get(
-       `${api_url}/order/admin/fetchorderbyadmin`,
+        `${api_url}/order/admin/fetchorderbyadmin`,
         {
-          withCredentials : true
+          withCredentials: true,
         },
       );
 
       setdeta(res.data.deta || []);
     } catch (er) {
       console.log(er.response?.data || er.message);
+
+      Swal.fire({
+        icon: "error",
+        title: "Failed to Fetch Orders",
+        text: er.response?.data?.message || er.message,
+      });
     } finally {
       setloading(false);
     }
-  }, []);
+  }, [api_url]);
 
   // --------------------------------
   // SOCKET CONNECTION
@@ -102,7 +110,6 @@ export default function ViewOrder() {
     const socket = io("http://localhost:5600");
 
     const handleStockUpdate = () => {
-      // Refresh order information after stock update
       FetchOrders();
     };
 
@@ -128,14 +135,9 @@ export default function ViewOrder() {
     (item) => item.orderStatus === "Delivered",
   ).length;
 
-  const cancellationRequests = deta.filter(
-    (item) =>
-      item.cancellation?.status === "Requested" ||
-      item.cancellation?.status === "Pending",
+  const cancellationRequests = deta.filter((item) =>
+    ["Requested", "Pending"].includes(item.cancellation?.status),
   ).length;
-
-  const deliveredPercentage =
-    totalOrders > 0 ? Math.round((deliveredOrders / totalOrders) * 100) : 0;
 
   // --------------------------------
   // SEARCH AND FILTER
@@ -210,7 +212,7 @@ export default function ViewOrder() {
       return;
     }
 
-    const confirm = await Swal.fire({
+    const confirmation = await Swal.fire({
       title: "Update Order Status?",
       text: `Change status to ${selectedStatus}?`,
       icon: "question",
@@ -220,14 +222,14 @@ export default function ViewOrder() {
       cancelButtonText: "Cancel",
     });
 
-    if (!confirm.isConfirmed) return;
+    if (!confirmation.isConfirmed) return;
 
     try {
       const res = await axios.put(
         `${api_url}/order/admin/orderstatus/${id}`,
         { status: selectedStatus },
         {
-          withCredentials : true
+          withCredentials: true,
         },
       );
 
@@ -276,7 +278,7 @@ export default function ViewOrder() {
 
     const isApproved = selectedStatus === "Approved";
 
-    const confirm = await Swal.fire({
+    const confirmation = await Swal.fire({
       icon: "warning",
       title: isApproved ? "Approve Cancellation?" : "Reject Cancellation?",
       text: isApproved
@@ -288,7 +290,7 @@ export default function ViewOrder() {
       cancelButtonText: "Cancel",
     });
 
-    if (!confirm.isConfirmed) return;
+    if (!confirmation.isConfirmed) return;
 
     try {
       const endpoint = isApproved ? "approvedrequest" : "rejectrequest";
@@ -297,7 +299,7 @@ export default function ViewOrder() {
         `${api_url}/order/admin/${endpoint}/${id}`,
         { status: selectedStatus },
         {
-          withCredentials :  true
+          withCredentials: true,
         },
       );
 
@@ -315,7 +317,9 @@ export default function ViewOrder() {
 
       Swal.fire({
         icon: "success",
-        title: isApproved ? "Cancellation Approved!" : "Cancellation Rejected!",
+        title: isApproved
+          ? "Cancellation Approved!"
+          : "Cancellation Rejected!",
         text: res.data.message,
         confirmButtonColor: "#4f46e5",
       });
@@ -329,43 +333,23 @@ export default function ViewOrder() {
   };
 
   // --------------------------------
-  // STATUS CHIP
+  // STATUS COLORS
   // --------------------------------
 
   const getOrderColor = (value) => {
     const colors = {
-      Pending: {
-        bg: "#fef3c7",
-        color: "#b45309",
-      },
-      Confirmed: {
-        bg: "#e0e7ff",
-        color: "#4338ca",
-      },
-      Shipped: {
-        bg: "#dbeafe",
-        color: "#1d4ed8",
-      },
-      "Out for Delivery": {
-        bg: "#f3e8ff",
-        color: "#7e22ce",
-      },
-      Delivered: {
-        bg: "#dcfce7",
-        color: "#15803d",
-      },
-      Cancelled: {
-        bg: "#fee2e2",
-        color: "#dc2626",
-      },
+      Pending: { bg: "#fef3c7", color: "#b45309" },
+      Confirmed: { bg: "#e0e7ff", color: "#4338ca" },
+      Shipped: { bg: "#dbeafe", color: "#1d4ed8" },
+      "Out for Delivery": { bg: "#f3e8ff", color: "#7e22ce" },
+      Delivered: { bg: "#dcfce7", color: "#15803d" },
+      Cancelled: { bg: "#fee2e2", color: "#dc2626" },
     };
 
-    return (
-      colors[value] || {
-        bg: "#f1f5f9",
-        color: "#475569",
-      }
-    );
+    return colors[value] || {
+      bg: "#f1f5f9",
+      color: "#475569",
+    };
   };
 
   const getCancelColor = (value) => {
@@ -376,19 +360,24 @@ export default function ViewOrder() {
       Rejected: { bg: "#fee2e2", color: "#dc2626" },
     };
 
-    return (
-      colors[value] || {
-        bg: "#f1f5f9",
-        color: "#64748b",
-      }
-    );
+    return colors[value] || {
+      bg: "#f1f5f9",
+      color: "#64748b",
+    };
   };
 
   // --------------------------------
   // STAT CARD
   // --------------------------------
 
-  const StatCard = ({ title, value, subtitle, icon, color, background }) => (
+  const StatCard = ({
+    title,
+    value,
+    subtitle,
+    icon,
+    color,
+    background,
+  }) => (
     <Card
       elevation={0}
       sx={{
@@ -405,8 +394,10 @@ export default function ViewOrder() {
       <CardContent sx={{ p: 2.5 }}>
         <Stack
           direction="row"
-          justifyContent="space-between"
-          alignItems="center"
+          sx={{
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
         >
           <Box>
             <Typography fontSize={13} color="#64748b" fontWeight={600}>
@@ -433,7 +424,7 @@ export default function ViewOrder() {
               width: 52,
               height: 52,
               bgcolor: background,
-              color: color,
+              color,
               borderRadius: 2.5,
             }}
           >
@@ -445,36 +436,52 @@ export default function ViewOrder() {
   );
 
   // --------------------------------
-  // MAIN UI
+  // INVOICE GENERATION
   // --------------------------------
 
   const handlinvoicegeneretion = async (id) => {
-    console.log("order id ", id);
+    setdownloadingId(id);
 
-    const responce = await axios.get(`${api_url}/pdf/admin/${id}`, {
-      withCredentials : true,
-      responseType: "blob",
-    });
+    try {
+      const response = await axios.get(`${api_url}/pdf/admin/${id}`, {
+        withCredentials: true,
+        responseType: "blob",
+      });
 
-    console.log(responce);
+      const url = window.URL.createObjectURL(response.data);
+      const link = document.createElement("a");
 
-    const url = window.URL.createObjectURL(responce.data);
+      link.href = url;
+      link.download = `Invoice-${id}.pdf`;
 
-    console.log(url);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
 
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `Invoice-${id}.pdf`;
-    link.click();
-
-    window.URL.revokeObjectURL(url);
+      window.URL.revokeObjectURL(url);
+    } catch (er) {
+      Swal.fire({
+        icon: "error",
+        title: "Invoice Download Failed",
+        text: er.response?.data?.message || er.message,
+      });
+    } finally {
+      setdownloadingId(null);
+    }
   };
+
+  // --------------------------------
+  // MAIN UI
+  // --------------------------------
 
   return (
     <AdminDrawer>
       <Box
         sx={{
           minHeight: "100vh",
+          width: "100%",
+          minWidth: 0,
+          boxSizing: "border-box",
           p: { xs: 2, sm: 3, md: 4 },
           bgcolor: "#f8fafc",
         }}
@@ -483,10 +490,12 @@ export default function ViewOrder() {
 
         <Stack
           direction={{ xs: "column", sm: "row" }}
-          justifyContent="space-between"
-          alignItems={{ xs: "flex-start", sm: "center" }}
           spacing={2}
-          sx={{ mb: 3.5 }}
+          sx={{
+            justifyContent: "space-between",
+            alignItems: { xs: "flex-start", sm: "center" },
+            mb: 3.5,
+          }}
         >
           <Box>
             <Typography fontSize={26} fontWeight={800} color="#111827">
@@ -516,9 +525,7 @@ export default function ViewOrder() {
           </Button>
         </Stack>
 
-        {/* STATISTICS */}
-
-        {/* ================= ORDER STATISTICS CARDS ================= */}
+        {/* ORDER STATISTICS */}
 
         <Box
           sx={{
@@ -569,11 +576,14 @@ export default function ViewOrder() {
             background="#fee2e2"
           />
         </Box>
+
         {/* ORDER TABLE */}
 
         <Paper
           elevation={0}
           sx={{
+            width: "100%",
+            minWidth: 0,
             border: "1px solid #e5e7eb",
             borderRadius: 3,
             overflow: "hidden",
@@ -584,9 +594,11 @@ export default function ViewOrder() {
           <Box sx={{ p: 2.5 }}>
             <Stack
               direction={{ xs: "column", md: "row" }}
-              justifyContent="space-between"
-              alignItems={{ xs: "flex-start", md: "center" }}
               spacing={2}
+              sx={{
+                justifyContent: "space-between",
+                alignItems: { xs: "stretch", md: "center" },
+              }}
             >
               <Box>
                 <Typography fontSize={18} fontWeight={800} color="#111827">
@@ -601,7 +613,10 @@ export default function ViewOrder() {
               <Stack
                 direction={{ xs: "column", sm: "row" }}
                 spacing={1.5}
-                width={{ xs: "100%", md: "auto" }}
+                sx={{
+                  width: { xs: "100%", md: "auto" },
+                  flexWrap: { sm: "wrap", md: "nowrap" },
+                }}
               >
                 <TextField
                   size="small"
@@ -612,13 +627,14 @@ export default function ViewOrder() {
                     setpage(0);
                   }}
                   sx={{
-                    width: { xs: "100%", sm: 240 },
+                    width: { xs: "100%", sm: 220 },
+                    minWidth: 0,
                     "& .MuiOutlinedInput-root": {
                       borderRadius: 2,
                       fontSize: 13,
                     },
                   }}
-                  InputProps={{
+                  slotProps={{
                     startAdornment: (
                       <InputAdornment position="start">
                         <SearchRoundedIcon sx={{ color: "#94a3b8" }} />
@@ -629,7 +645,10 @@ export default function ViewOrder() {
 
                 <FormControl
                   size="small"
-                  sx={{ minWidth: { xs: "100%", sm: 150 } }}
+                  sx={{
+                    width: { xs: "100%", sm: 150 },
+                    minWidth: 0,
+                  }}
                 >
                   <InputLabel>Order Status</InputLabel>
 
@@ -656,7 +675,10 @@ export default function ViewOrder() {
 
                 <FormControl
                   size="small"
-                  sx={{ minWidth: { xs: "100%", sm: 155 } }}
+                  sx={{
+                    width: { xs: "100%", sm: 155 },
+                    minWidth: 0,
+                  }}
                 >
                   <InputLabel>Cancellation</InputLabel>
 
@@ -685,7 +707,7 @@ export default function ViewOrder() {
 
           {/* TABLE */}
 
-          <TableContainer sx={{ overflowX: "auto" }}>
+          <TableContainer sx={{ width: "100%", overflowX: "auto" }}>
             <Table sx={{ minWidth: 1250 }}>
               <TableHead>
                 <TableRow
@@ -717,7 +739,13 @@ export default function ViewOrder() {
                 {loading ? (
                   <TableRow>
                     <TableCell colSpan={8} align="center">
-                      <Stack alignItems="center" spacing={1.5} sx={{ py: 6 }}>
+                      <Stack
+                        spacing={1.5}
+                        sx={{
+                          py: 6,
+                          alignItems: "center",
+                        }}
+                      >
                         <CircularProgress size={30} />
                         <Typography color="#64748b" fontSize={13}>
                           Loading orders...
@@ -728,7 +756,13 @@ export default function ViewOrder() {
                 ) : filteredOrders.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} align="center">
-                      <Stack alignItems="center" spacing={1} sx={{ py: 6 }}>
+                      <Stack
+                        spacing={1}
+                        sx={{
+                          py: 6,
+                          alignItems: "center",
+                        }}
+                      >
                         <ShoppingBagRoundedIcon
                           sx={{
                             fontSize: 45,
@@ -748,8 +782,11 @@ export default function ViewOrder() {
                   </TableRow>
                 ) : (
                   filteredOrders
-                    .slice(page * rowperpage, page * rowperpage + rowperpage)
-                    .map((item, index) => {
+                    .slice(
+                      page * rowperpage,
+                      page * rowperpage + rowperpage,
+                    )
+                    .map((item) => {
                       const orderColor = getOrderColor(item.orderStatus);
 
                       const cancellationColor = getCancelColor(
@@ -793,7 +830,7 @@ export default function ViewOrder() {
                               color="#94a3b8"
                               sx={{ mt: 0.5 }}
                             >
-                              ID: {item._id.slice(-8)}
+                              ID: {String(item._id || "").slice(-8)}
                             </Typography>
                           </TableCell>
 
@@ -818,7 +855,7 @@ export default function ViewOrder() {
                                   key={product._id || index}
                                   direction="row"
                                   spacing={1.2}
-                                  alignItems="center"
+                                  sx={{ alignItems: "center" }}
                                 >
                                   <Avatar
                                     variant="rounded"
@@ -826,7 +863,7 @@ export default function ViewOrder() {
                                       product.image
                                         ? product.image.startsWith("http")
                                           ? product.image
-                                          : `http://localhost:5600/${product.image.replace(/^\/+/, "")}`
+                                          : `${api_url}/${product.image.replace(/^\/+/, "")}`
                                         : ""
                                     }
                                     sx={{
@@ -866,7 +903,7 @@ export default function ViewOrder() {
                             <Stack
                               direction="row"
                               spacing={1}
-                              alignItems="center"
+                              sx={{ alignItems: "center" }}
                             >
                               <CalendarMonthOutlinedIcon
                                 sx={{
@@ -937,6 +974,9 @@ export default function ViewOrder() {
                                   Out for Delivery
                                 </MenuItem>
                                 <MenuItem value="Delivered">Delivered</MenuItem>
+                                <MenuItem value="Cancelled" disabled>
+                                  Cancelled
+                                </MenuItem>
                               </Select>
 
                               {status[item._id] &&
@@ -1029,7 +1069,9 @@ export default function ViewOrder() {
                                     <MenuItem value="Approved">
                                       Approve
                                     </MenuItem>
-                                    <MenuItem value="Rejected">Reject</MenuItem>
+                                    <MenuItem value="Rejected">
+                                      Reject
+                                    </MenuItem>
                                   </Select>
 
                                   {selectedCancel && (
@@ -1064,62 +1106,78 @@ export default function ViewOrder() {
                           {/* ACTIONS */}
 
                           <TableCell align="center">
-                            <Tooltip title="View Order Details">
-                              <IconButton
-                                onClick={() => {
-                                  const productId =
-                                    item.products?.[0]?.productId;
-
-                                  if (!productId) {
-                                    Swal.fire(
-                                      "Details unavailable",
-                                      "No product is available for this order.",
-                                      "info",
-                                    );
-                                    return;
-                                  }
-
-                                  navigate(`/admin/single/view/${productId}`);
-                                }}
-                                sx={{
-                                  bgcolor: "#eef2ff",
-                                  color: "#4f46e5",
-                                  borderRadius: 2,
-                                  "&:hover": {
-                                    bgcolor: "#c7d2fe",
-                                  },
-                                  m: 2,
-                                }}
-                              >
-                                <VisibilityOutlinedIcon fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
-
-                            {item.orderStatus === "Delivered" ? (
-                              <Tooltip title="Download Invoice">
+                            <Stack
+                              direction="row"
+                              spacing={1}
+                              sx={{
+                                justifyContent: "center",
+                                alignItems: "center",
+                              }}
+                            >
+                              <Tooltip title="View Order Details">
                                 <IconButton
-                                  sx={{
-                                    bgcolor: "#E8EEFF",
-                                    color: "#3457D5",
-                                    borderRadius: 2,
-                                    transition: "all 0.2s ease",
+                                  onClick={() => {
+                                    const productId =
+                                      item.products?.[0]?.productId;
 
+                                    if (!productId) {
+                                      Swal.fire(
+                                        "Details unavailable",
+                                        "No product is available for this order.",
+                                        "info",
+                                      );
+                                      return;
+                                    }
+
+                                    navigate(
+                                      `/admin/single/view/${productId}`,
+                                    );
+                                  }}
+                                  sx={{
+                                    bgcolor: "#eef2ff",
+                                    color: "#4f46e5",
+                                    borderRadius: 2,
                                     "&:hover": {
-                                      bgcolor: "#3457D5",
-                                      color: "#FFFFFF",
-                                      transform: "translateY(-2px)",
-                                      boxShadow:
-                                        "0 4px 10px rgba(52,87,213,0.25)",
+                                      bgcolor: "#c7d2fe",
                                     },
                                   }}
-                                  onClick={() => {
-                                    handlinvoicegeneretion(item._id);
-                                  }}
                                 >
-                                  <FileCopyOutlinedIcon />
+                                  <VisibilityOutlinedIcon fontSize="small" />
                                 </IconButton>
                               </Tooltip>
-                            ) : null}
+
+                              {item.orderStatus === "Delivered" && (
+                                <Tooltip title="Download Invoice">
+                                  <span>
+                                    <IconButton
+                                      disabled={downloadingId === item._id}
+                                      onClick={() =>
+                                        handlinvoicegeneretion(item._id)
+                                      }
+                                      sx={{
+                                        bgcolor: "#E8EEFF",
+                                        color: "#3457D5",
+                                        borderRadius: 2,
+                                        transition: "all 0.2s ease",
+                                        "&:hover": {
+                                          bgcolor: "#3457D5",
+                                          color: "#FFFFFF",
+                                          transform: "translateY(-2px)",
+                                          boxShadow:
+                                            "0 4px 10px rgba(52,87,213,0.25)",
+                                        },
+                                      }}
+                                    >
+                                      {downloadingId === item._id ? (
+                                        <CircularProgress size={18} />
+                                      ) : (
+                                        <FileCopyOutlinedIcon />
+                                      )}
+                                    </IconButton>
+                                  </span>
+                                </Tooltip>
+                              )}
+                            </Stack>
                           </TableCell>
                         </TableRow>
                       );
@@ -1158,11 +1216,6 @@ export default function ViewOrder() {
             }}
           />
         </Paper>
-
-        {/* ORDER OVERVIEW */}
-
-        
-        {/* <OderCard/> */}
 
         {/* FOOTER */}
 

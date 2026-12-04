@@ -1,64 +1,134 @@
-import React, { useState } from "react";
+
+import React, { useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import Divider from "@mui/material/Divider";
 import Stack from "@mui/material/Stack";
 import Button from "@mui/material/Button";
+import CircularProgress from "@mui/material/CircularProgress";
+
 import axios from "axios";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
+
 export default function PriceSummary({
   price = 0,
   quantity = 1,
-  tax,
+  tax = 0,
   productId,
 }) {
-  const subtotal = price * quantity;
-  const taxAmount = Number(((subtotal * tax) / 100).toFixed(2));
-  const grandTotal = Number((subtotal + taxAmount).toFixed(2));
-
-  const deta = {
-    id: productId,
-    quantity: quantity,
-    taxAmount: taxAmount,
-  };
-
-  const [buttondisabled, setbuttondisabled] = useState(false);
+  const [buttonDisabled, setButtonDisabled] = useState(false);
 
   const navigate = useNavigate();
   const api_url = import.meta.env.VITE_API_URL;
-  const HandlCreateOrder = async () => {
-    setbuttondisabled(true);
+
+  const priceValue = Number(price) || 0;
+  const quantityValue = Number(quantity) || 1;
+  const taxValue = Number(tax) || 0;
+
+  const { subtotal, taxAmount, grandTotal } = useMemo(() => {
+    const calculatedSubtotal = priceValue * quantityValue;
+    const calculatedTax = Number(
+      ((calculatedSubtotal * taxValue) / 100).toFixed(2)
+    );
+    const calculatedTotal = Number(
+      (calculatedSubtotal + calculatedTax).toFixed(2)
+    );
+
+    return {
+      subtotal: calculatedSubtotal,
+      taxAmount: calculatedTax,
+      grandTotal: calculatedTotal,
+    };
+  }, [priceValue, quantityValue, taxValue]);
+
+  const formatPrice = (value) => {
+    return Number(value).toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  };
+
+  const handleCreateOrder = async () => {
+    if (buttonDisabled) return;
+
+    if (!productId || !api_url) {
+      Swal.fire({
+        icon: "error",
+        title: "Unable to Place Order",
+        text: "Product or API information is missing.",
+        confirmButtonColor: "#d32f2f",
+      });
+      return;
+    }
+
+    if (
+      !Number.isFinite(priceValue) ||
+      priceValue <= 0 ||
+      !Number.isInteger(quantityValue) ||
+      quantityValue < 1 ||
+      !Number.isFinite(taxValue) ||
+      taxValue < 0
+    ) {
+      Swal.fire({
+        icon: "error",
+        title: "Invalid Order Details",
+        text: "Please check the product price, quantity and tax.",
+        confirmButtonColor: "#d32f2f",
+      });
+      return;
+    }
+
+    setButtonDisabled(true);
 
     try {
-      const res = await axios.post(`${api_url}/order/user/ordercreate`, deta, {
-        withCredentials: true,
-      });
+      const orderData = {
+        id: productId,
+        quantity: quantityValue,
+        taxAmount,
+      };
 
-      Swal.fire({
+      const res = await axios.post(
+        `${api_url}/order/user/ordercreate`,
+        orderData,
+        {
+          withCredentials: true,
+        }
+      );
+
+      const orderId = res.data?.deta?._id;
+
+      if (!orderId) {
+        throw new Error(
+          res.data?.message || "Order ID was not returned by the server."
+        );
+      }
+
+      await Swal.fire({
         icon: "success",
         title: "Order Placed!",
-        text: res.data.message || "Your order has been placed successfully.",
+        text:
+          res.data?.message ||
+          "Your order has been placed successfully.",
         confirmButtonColor: "#2e7d32",
       });
-      console.log(res.data.deta._id);
 
-      console.log("Order ID:", res.data.deta._id);
-      console.log("Payment ID:", res.data.paymentId);
+      navigate(`/user/payment/${orderId}`);
+    } catch (error) {
+      console.error("Create Order Error:", error);
 
-      navigate(`/user/payment/${res.data.deta._id}`);
-    } catch (er) {
       Swal.fire({
         icon: "error",
         title: "Order Failed!",
         text:
-          er.response?.data?.message ||
+          error.response?.data?.message ||
+          error.message ||
           "Something went wrong. Please try again.",
         confirmButtonColor: "#d32f2f",
       });
     } finally {
-      setbuttondisabled(false);
+      setButtonDisabled(false);
     }
   };
 
@@ -72,56 +142,129 @@ export default function PriceSummary({
         mt: 1,
       }}
     >
-      <Typography variant="h6" fontWeight="bold" mb={3}>
+      <Typography
+        variant="h6"
+        sx={{
+          fontWeight: "bold",
+          mb: 3,
+        }}
+      >
         Price Summary
       </Typography>
 
       <Stack spacing={2}>
-        <Box display="flex" justifyContent="space-between">
-          <Typography color="text.secondary">Price</Typography>
-          <Typography fontWeight={600}>₹{price}</Typography>
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            gap: 2,
+          }}
+        >
+          <Typography sx={{ color: "text.secondary" }}>
+            Price
+          </Typography>
+
+          <Typography sx={{ fontWeight: 600 }}>
+            ₹{formatPrice(priceValue)}
+          </Typography>
         </Box>
 
-        <Box display="flex" justifyContent="space-between">
-          <Typography color="text.secondary">Quantity</Typography>
-          <Typography fontWeight={600}>{quantity}</Typography>
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            gap: 2,
+          }}
+        >
+          <Typography sx={{ color: "text.secondary" }}>
+            Quantity
+          </Typography>
+
+          <Typography sx={{ fontWeight: 600 }}>
+            {quantityValue}
+          </Typography>
         </Box>
 
-        <Box display="flex" justifyContent="space-between">
-          <Typography color="text.secondary">Subtotal</Typography>
-          <Typography fontWeight={600}>₹{subtotal}</Typography>
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            gap: 2,
+          }}
+        >
+          <Typography sx={{ color: "text.secondary" }}>
+            Subtotal
+          </Typography>
+
+          <Typography sx={{ fontWeight: 600 }}>
+            ₹{formatPrice(subtotal)}
+          </Typography>
         </Box>
 
-        <Box display="flex" justifyContent="space-between">
-          <Typography color="text.secondary">Tax ({tax}%)</Typography>
-          <Typography fontWeight={600}>₹{taxAmount}</Typography>
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            gap: 2,
+          }}
+        >
+          <Typography sx={{ color: "text.secondary" }}>
+            Tax ({taxValue}%)
+          </Typography>
+
+          <Typography sx={{ fontWeight: 600 }}>
+            ₹{formatPrice(taxAmount)}
+          </Typography>
         </Box>
 
         <Divider />
 
-        <Box display="flex" justifyContent="space-between">
-          <Typography fontWeight="bold">Grand Total</Typography>
-          <Typography variant="h6" color="success.main" fontWeight="bold">
-            ₹{grandTotal}
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 2,
+          }}
+        >
+          <Typography sx={{ fontWeight: "bold" }}>
+            Grand Total
+          </Typography>
+
+          <Typography
+            variant="h6"
+            sx={{
+              color: "success.main",
+              fontWeight: "bold",
+            }}
+          >
+            ₹{formatPrice(grandTotal)}
           </Typography>
         </Box>
 
         <Button
           fullWidth
+          variant="outlined"
+          disabled={buttonDisabled || !productId}
+          onClick={handleCreateOrder}
+          startIcon={
+            buttonDisabled ? (
+              <CircularProgress size={18} color="inherit" />
+            ) : undefined
+          }
           sx={{
+            textTransform: "none",
+            fontWeight: 700,
+            transition: "all 0.3s ease",
             "&:hover": {
               bgcolor: "#0d47a1",
-              transform: "translateY(-3px)",
+              transform: "translateY(-2px)",
               boxShadow: 4,
-              color: "white",
+              color: "#fff",
             },
-            transition: "all 3s",
           }}
-          variant="outlined"
-          disabled={buttondisabled}
-          onClick={HandlCreateOrder}
         >
-          {buttondisabled ? "Order processing" : "Place Order"}
+          {buttonDisabled ? "Order Processing..." : "Place Order"}
         </Button>
       </Stack>
     </Paper>

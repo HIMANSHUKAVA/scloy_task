@@ -1,4 +1,3 @@
-
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -6,20 +5,21 @@ import http from "http";
 import { Server } from "socket.io";
 
 import { GetMongoConnection } from "./config/Dbconnection.js";
-import notification_routes from "./Route/notificationroute.js"
+import notification_routes from "./Route/notificationroute.js";
 import login_router from "./Route/LoginRoute.js";
 import product_router from "./Route/Productroute.js";
 import order_router from "./Route/OrderRoutes.js";
 import wish_route from "./Route/WishliistRoute.js";
 import cart_route from "./Route/CartRoute.js";
-import contect_router from "./Route/contect_route.js"
+import contect_router from "./Route/contect_route.js";
 import pdf_reouter from "./Route/InvoiceRoute.js";
-import whole_route from "./Route/WholeRoute.js"
+import whole_route from "./Route/WholeRoute.js";
 import purachse_router from "./Route/Purchaseroute.js";
-import payment_route from "./Route/paymentroute.js"
+import payment_route from "./Route/paymentroute.js";
 import cookieParser from "cookie-parser";
-import pay_route from "./Route/sellarpaymentroute.js"
-dotenv.config();
+import pay_route from "./Route/sellarpaymentroute.js";
+import router from "./Route/notificationroute.js";
+dotenv.config({ quiet: true });
 
 const app = express();
 
@@ -29,33 +29,30 @@ const http_server = http.createServer(app);
 // Socket.IO
 const io = new Server(http_server, {
   cors: {
-    origin: [
-      /^http:\/\/localhost:\d+$/,
-      /^http:\/\/127\.0\.0\.1:\d+$/
-    ],
+    origin: [/^http:\/\/localhost:\d+$/, /^http:\/\/127\.0\.0\.1:\d+$/],
     credentials: true,
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"]
-  }
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+  },
 });
 
 io.on("connection", (socket) => {
-  console.log("User connected:", socket.id);
+  // console.log("User connected:", socket.id);
 
   socket.on("disconnect", () => {
-    console.log("User disconnected:", socket.id);
+    // console.log("User disconnected:", socket.id);
   });
 });
 
 export { io };
 
-console.log(
-  process.env.JWT_SECRET ? "Secret loaded" : "Secret missing"
-);
+// console.log(
+//   process.env.JWT_SECRET ? "Secret loaded" : "Secret missing"
+// );
 
 // CORS Configuration
 const allowedOrigins = [
   /^http:\/\/localhost:\d+$/,
-  /^http:\/\/127\.0\.0\.1:\d+$/
+  /^http:\/\/127\.0\.0\.1:\d+$/,
 ];
 
 app.use(cookieParser());
@@ -66,9 +63,7 @@ app.use(
         return callback(null, true);
       }
 
-      const isAllowed = allowedOrigins.some((pattern) =>
-        pattern.test(origin)
-      );
+      const isAllowed = allowedOrigins.some((pattern) => pattern.test(origin));
 
       if (isAllowed) {
         return callback(null, true);
@@ -78,8 +73,8 @@ app.use(
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"]
-  })
+    allowedHeaders: ["Content-Type", "Authorization"],
+  }),
 );
 
 // Middleware
@@ -92,21 +87,20 @@ app.use("/uploads", express.static("uploads"));
 // Database Connection
 await GetMongoConnection();
 
-
-
 // Routes
 app.use("/auth", login_router);
 app.use("/view", product_router);
 app.use("/order", order_router);
 app.use("/wish", wish_route);
 app.use("/cart", cart_route);
-app.use("/contect" , contect_router);
-app.use("/pdf" , pdf_reouter)
+app.use("/contect", contect_router);
+app.use("/pdf", pdf_reouter);
 app.use("/notification", notification_routes);
-app.use("/sellar" , whole_route)
-app.use("/purchase" , purachse_router)
-app.use("/payment" , payment_route)
-app.use("/sellarpayment" , pay_route)
+app.use("/sellar", whole_route);
+app.use("/purchase", purachse_router);
+app.use("/payment", payment_route);
+app.use("/sellarpayment", pay_route);
+app.use(router)
 // Start Server
 http_server.listen(5600, () => {
   console.log("Server running on port 5600");

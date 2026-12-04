@@ -1,43 +1,20 @@
-import React, { useEffect, useMemo, useState } from "react";
+
+import React, { useCallback, useEffect, useState } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
 
 import Box from "@mui/material/Box";
-import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import Avatar from "@mui/material/Avatar";
 import Stack from "@mui/material/Stack";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
-import TablePagination from "@mui/material/TablePagination";
-import IconButton from "@mui/material/IconButton";
-import Tooltip from "@mui/material/Tooltip";
-import Switch from "@mui/material/Switch";
-import Chip from "@mui/material/Chip";
-import TextField from "@mui/material/TextField";
-import InputAdornment from "@mui/material/InputAdornment";
-import MenuItem from "@mui/material/MenuItem";
-import Divider from "@mui/material/Divider";
-import LinearProgress from "@mui/material/LinearProgress";
 import Button from "@mui/material/Button";
 
 import PeopleAltRoundedIcon from "@mui/icons-material/PeopleAltRounded";
 import PersonAddAlt1RoundedIcon from "@mui/icons-material/PersonAddAlt1Rounded";
 import PersonOffRoundedIcon from "@mui/icons-material/PersonOffRounded";
 import TrendingUpRoundedIcon from "@mui/icons-material/TrendingUpRounded";
-import EmailRoundedIcon from "@mui/icons-material/EmailRounded";
-import EditRoundedIcon from "@mui/icons-material/EditRounded";
-import DeleteRoundedIcon from "@mui/icons-material/DeleteRounded";
-import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
-import GroupRoundedIcon from "@mui/icons-material/GroupRounded";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
-import ShieldRoundedIcon from "@mui/icons-material/ShieldRounded";
 
 import Swal from "sweetalert2";
 import AdminDrawer from "./AdminDrawer";
@@ -51,17 +28,10 @@ export default function AdminHome() {
   const [deta, setdeta] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const [page, setpage] = useState(0);
-  const [rowperpage, setrowperpage] = useState(5);
-
-  const [search, setSearch] = useState("");
-  const [filterStatus, setFilterStatus] = useState("All");
-
-  const token = localStorage.getItem("token");
-  const navigate = useNavigate();
   const api_url = import.meta.env.VITE_API_URL;
+
   // FETCH USERS
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     setLoading(true);
 
     try {
@@ -76,147 +46,40 @@ export default function AdminHome() {
       Swal.fire(
         "Error",
         er.response?.data?.message || "Unable to fetch users",
-        "error",
+        "error"
       );
     } finally {
       setLoading(false);
     }
-  };
+  }, [api_url]);
 
   useEffect(() => {
     fetchUsers();
-  }, []);
+  }, [fetchUsers]);
 
   // STATISTICS
   const totalUsers = deta.length;
 
-  const activeUsers = deta.filter((user) => Boolean(user.isActive)).length;
+  const activeUsers = deta.filter((user) =>
+    Boolean(user.isActive)
+  ).length;
 
   const disabledUsers = totalUsers - activeUsers;
 
   const activePercentage =
-    totalUsers > 0 ? Math.round((activeUsers / totalUsers) * 100) : 0;
-
-  // SEARCH AND FILTER
-  const filteredUsers = useMemo(() => {
-    return deta.filter((user) => {
-      const username = user.username?.toLowerCase() || "";
-      const email = user.email?.toLowerCase() || "";
-
-      const searchMatch =
-        username.includes(search.toLowerCase()) ||
-        email.includes(search.toLowerCase());
-
-      const statusMatch =
-        filterStatus === "All" ||
-        (filterStatus === "Active" && user.isActive) ||
-        (filterStatus === "Disabled" && !user.isActive);
-
-      return searchMatch && statusMatch;
-    });
-  }, [deta, search, filterStatus]);
-
-  // PAGINATION
-  const handlePageChange = (event, newPage) => {
-    setpage(newPage);
-  };
-
-  const handleRowsChange = (event) => {
-    setrowperpage(parseInt(event.target.value, 10));
-    setpage(0);
-  };
-
-  // EDIT USER
-  const handleEdit = (id) => {
-    navigate(`/admin/edit/${id}`);
-  };
-
-  // DELETE USER
-  const handleDelete = async (id) => {
-    const result = await Swal.fire({
-      title: "Delete User?",
-      text: "This action cannot be undone!",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#dc2626",
-      confirmButtonText: "Yes, Delete",
-      cancelButtonText: "Cancel",
-    });
-
-    if (result.isConfirmed) {
-      try {
-        const res = await axios.delete(
-          `${api_url}/auth/admin/deletebyid/${id}`,
-          {
-            withCredentials: true,
-          },
-        );
-
-        const updated = deta.filter((user) => user._id !== id);
-
-        setdeta(updated);
-
-        if (page > 0 && page * rowperpage >= updated.length) {
-          setpage(page - 1);
-        }
-
-        Swal.fire({
-          title: "Deleted!",
-          text: res.data.message,
-          icon: "success",
-          timer: 1500,
-          showConfirmButton: false,
-        });
-      } catch (er) {
-        Swal.fire(
-          "Error!",
-          er.response?.data?.message || "Something went wrong",
-          "error",
-        );
-      }
-    }
-  };
-
-  // TOGGLE USER STATUS
-  const handleToggle = async (id, isActive) => {
-    try {
-      const res = await axios.put(
-        `${api_url}/auth/admin/toggleroute/${id}`,
-        { isActive },
-        {
-          withCredentials: true,
-        },
-      );
-
-      setdeta((prev) =>
-        prev.map((user) =>
-          user._id === id
-            ? {
-                ...user,
-                isActive: res.data.isActive,
-              }
-            : user,
-        ),
-      );
-
-      Swal.fire({
-        title: "Status Updated",
-        text: res.data.message,
-        icon: "success",
-        timer: 1200,
-        showConfirmButton: false,
-      });
-    } catch (er) {
-      Swal.fire(
-        "Error",
-        er.response?.data?.message || "Unable to update status",
-        "error",
-      );
-    }
-  };
+    totalUsers > 0
+      ? Math.round((activeUsers / totalUsers) * 100)
+      : 0;
 
   // STATISTICS CARD
-  const StatCard = ({ title, value, subtitle, icon, color, background }) => (
+  const StatCard = ({
+    title,
+    value,
+    subtitle,
+    icon,
+    color,
+    background,
+  }) => (
     <Card
       elevation={0}
       sx={{
@@ -228,7 +91,10 @@ export default function AdminHome() {
         borderRadius: 3,
         transition: "0.25s",
         "&:hover": {
-          transform: { xs: "none", sm: "translateY(-4px)" },
+          transform: {
+            xs: "none",
+            sm: "translateY(-4px)",
+          },
           boxShadow: "0 10px 25px rgba(15,23,42,0.07)",
         },
       }}
@@ -243,9 +109,11 @@ export default function AdminHome() {
       >
         <Stack
           direction="row"
-          justifyContent="space-between"
-          alignItems="center"
           spacing={1.5}
+          sx={{
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
         >
           <Box sx={{ minWidth: 0, flex: 1 }}>
             <Typography
@@ -318,10 +186,18 @@ export default function AdminHome() {
 
         <Stack
           direction={{ xs: "column", sm: "row" }}
-          justifyContent="space-between"
-          alignItems={{ xs: "stretch", sm: "center" }}
           spacing={2}
-          sx={{ mb: { xs: 2.5, sm: 3.5 } }}
+          sx={{
+            justifyContent: "space-between",
+            alignItems: {
+              xs: "stretch",
+              sm: "center",
+            },
+            mb: {
+              xs: 2.5,
+              sm: 3.5,
+            },
+          }}
         >
           <Box>
             <Typography
@@ -332,7 +208,11 @@ export default function AdminHome() {
               User Management
             </Typography>
 
-            <Typography color="#94a3b8" fontSize={12} sx={{ mt: 0.7 }}>
+            <Typography
+              color="#94a3b8"
+              fontSize={12}
+              sx={{ mt: 0.7 }}
+            >
               Dashboard / Users / Manage Users
             </Typography>
           </Box>
@@ -344,7 +224,10 @@ export default function AdminHome() {
             onClick={fetchUsers}
             disabled={loading}
             sx={{
-              width: { xs: "100%", sm: "auto" },
+              width: {
+                xs: "100%",
+                sm: "auto",
+              },
               textTransform: "none",
               fontWeight: 700,
               borderRadius: 2,
@@ -371,8 +254,15 @@ export default function AdminHome() {
               sm: "repeat(2, minmax(0, 1fr))",
               lg: "repeat(4, minmax(0, 1fr))",
             },
-            gap: { xs: 1.5, sm: 2, md: 2.5 },
-            mb: { xs: 2.5, sm: 3.5 },
+            gap: {
+              xs: 1.5,
+              sm: 2,
+              md: 2.5,
+            },
+            mb: {
+              xs: 2.5,
+              sm: 3.5,
+            },
           }}
         >
           <StatCard
@@ -421,10 +311,16 @@ export default function AdminHome() {
               xs: "minmax(0, 1fr)",
               lg: "repeat(2, minmax(0, 1fr))",
             },
-            gap: { xs: 2, sm: 2.5 },
+            gap: {
+              xs: 2,
+              sm: 2.5,
+            },
             width: "100%",
             minWidth: 0,
-            mb: { xs: 2.5, sm: 3.5 },
+            mb: {
+              xs: 2.5,
+              sm: 3.5,
+            },
             alignItems: "stretch",
             "& > *": {
               minWidth: 0,

@@ -14,28 +14,50 @@ import Chip from "@mui/material/Chip";
 import IconButton from "@mui/material/IconButton";
 import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
+import CircularProgress from "@mui/material/CircularProgress";
+
 import FavoriteIcon from "@mui/icons-material/Favorite";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
+
 import Swal from "sweetalert2";
+import { useNavigate } from "react-router-dom";
 
 export default function Wishlist() {
   const [wishlist, setwishlist] = useState([]);
+  const [loading, setLoading] = useState(true);
+
   const api_url = import.meta.env.VITE_API_URL;
 
   useEffect(() => {
-    axios
-      .get(`${api_url}/wish/user/viewlist`, {
-        withCredentials: true,
-      })
-      .then((res) => {
-        setwishlist(res.data.deta || []);
-      })
-      .catch((er) => {
-        console.log(er);
-      });
-  }, []);
+    let isMounted = true;
 
+    const fetchWishlist = async () => {
+      try {
+        const res = await axios.get(`${api_url}/wish/user/viewlist`, {
+          withCredentials: true,
+        });
+
+        if (isMounted) {
+          setwishlist(res.data.deta || []);
+        }
+      } catch (error) {
+        console.error("Wishlist Fetch Error:", error);
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchWishlist();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [api_url]);
+
+  // Delete Wishlist
   const HandlDeletewishlist = (id) => {
     Swal.fire({
       title: "Are you sure?",
@@ -46,38 +68,98 @@ export default function Wishlist() {
       cancelButtonColor: "#3085d6",
       confirmButtonText: "Yes, Remove it!",
       cancelButtonText: "Cancel",
-    }).then((result) => {
+    }).then(async (result) => {
       if (result.isConfirmed) {
-        axios
-          .delete(`${api_url}/wish/user/delete-wish/${id}`, {
-            withCredentials: true,
-          })
-          .then((res) => {
-            Swal.fire({
-              title: "Removed!",
-              text:
-                res.data.message ||
-                "Product removed from wishlist successfully.",
-              icon: "success",
-              timer: 2000,
-              showConfirmButton: false,
-            });
+        try {
+          const res = await axios.delete(
+            `${api_url}/wish/user/delete-wish/${id}`,
+            {
+              withCredentials: true,
+            },
+          );
 
-            setwishlist((prev) => prev.filter((item) => item._id !== id));
-          })
-          .catch((er) => {
-            Swal.fire({
-              title: "Error!",
-              text:
-                er.response?.data?.message ||
-                "Something went wrong. Please try again.",
-              icon: "error",
-              confirmButtonColor: "#d33",
-            });
+          setwishlist((prev) => prev.filter((item) => item._id !== id));
+
+          Swal.fire({
+            title: "Removed!",
+            text:
+              res.data.message || "Product removed from wishlist successfully.",
+            icon: "success",
+            timer: 2000,
+            showConfirmButton: false,
           });
+        } catch (error) {
+          Swal.fire({
+            title: "Error!",
+            text:
+              error.response?.data?.message ||
+              "Something went wrong. Please try again.",
+            icon: "error",
+            confirmButtonColor: "#d33",
+          });
+        }
       }
     });
   };
+
+  // const navigate = useNavigate();
+  // const handlcart = async (item) => {
+  //   try {
+  //     const res = await axios.post(
+  //       `${api_url}/cart`,
+  //       {
+  //         Product_ID: item._id,
+  //       },
+  //       {
+  //         withCredentials: true,
+  //       },
+  //     );
+
+  //     Swal.fire({
+  //       title: "Success!",
+  //       text: res.data.message || "Product added to cart successfully.",
+  //       icon: "success",
+  //       timer: 2000,
+  //       showConfirmButton: false,
+  //     });
+  //   } catch (error) {
+  //     Swal.fire({
+  //       title: "Error!",
+  //       text: error.response?.data?.message || "Unable to add product to cart.",
+  //       icon: "error",
+  //     });
+  //   }
+  // };
+
+  // Image URL
+  const getImageUrl = (image) => {
+    if (!image) return "";
+
+    if (image.startsWith("http")) {
+      return image;
+    }
+
+    return `http://localhost:5600/${image.replace(/^\/+/, "")}`;
+  };
+
+  // Loading
+  if (loading) {
+    return (
+      <Drawers1>
+        <Box
+          sx={{
+            minHeight: "80vh",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <CircularProgress />
+        </Box>
+      </Drawers1>
+    );
+  }
+
   return (
     <Drawers1>
       <Box
@@ -89,41 +171,48 @@ export default function Wishlist() {
           pb: 5,
         }}
       >
-        {/* Header */}
+        {/* HEADER */}
+
         <Box sx={{ mb: 4 }}>
           <Stack
             direction={{ xs: "column", sm: "row" }}
-            alignItems={{ xs: "flex-start", sm: "center" }}
-            justifyContent="space-between"
+            sx={{
+              alignItems: { xs: "flex-start", sm: "center" },
+              justifyContent: "space-between",
+            }}
             spacing={2}
           >
-            <Box>
-              <Stack direction="row" alignItems="center" spacing={1.5}>
-                <Box
-                  sx={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 2.5,
-                    bgcolor: "#ffe5e9",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
+            <Stack direction="row" sx={{ alignItems: "center" }} spacing={1.5}>
+              <Box
+                sx={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 2.5,
+                  bgcolor: "#ffe5e9",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <FavoriteIcon sx={{ color: "#e53950", fontSize: 27 }} />
+              </Box>
+
+              <Box>
+                <Typography
+                  variant="h4"
+                  fontWeight={800}
+                  color="#172033"
+                  sx={{ fontSize: { xs: 25, sm: 30 } }}
                 >
-                  <FavoriteIcon sx={{ color: "#e53950", fontSize: 27 }} />
-                </Box>
+                  My Wishlist
+                </Typography>
 
-                <Box>
-                  <Typography variant="h4" fontWeight={800} color="#172033">
-                    My Wishlist
-                  </Typography>
-
-                  <Typography variant="body2" color="text.secondary">
-                    Your favourite products, all in one place
-                  </Typography>
-                </Box>
-              </Stack>
-            </Box>
+                <Typography variant="body2" color="text.secondary">
+                  Your favourite products, all in one place
+                </Typography>
+              </Box>
+            </Stack>
 
             <Chip
               icon={<FavoriteIcon />}
@@ -135,7 +224,9 @@ export default function Wishlist() {
                 border: "1px solid #f2d6dc",
                 px: 1,
                 py: 2.3,
-                "& .MuiChip-icon": { color: "#e53950" },
+                "& .MuiChip-icon": {
+                  color: "#e53950",
+                },
               }}
             />
           </Stack>
@@ -143,11 +234,12 @@ export default function Wishlist() {
 
         <Divider sx={{ mb: 3, borderColor: "#e6eaf0" }} />
 
-        {/* Product Grid */}
+        {/* PRODUCT GRID */}
+
         {wishlist.length > 0 ? (
           <Grid container spacing={3}>
             {wishlist.map((item) => (
-              <Grid item xs={12} sm={6} md={4} lg={3} key={item._id}>
+              <Grid key={item._id} size={{ xs: 12, sm: 6, md: 4, lg: 3 }}>
                 <Card
                   sx={{
                     height: "100%",
@@ -165,7 +257,8 @@ export default function Wishlist() {
                     },
                   }}
                 >
-                  {/* Image Section */}
+                  {/* IMAGE SECTION */}
+
                   <Box
                     sx={{
                       position: "relative",
@@ -175,8 +268,8 @@ export default function Wishlist() {
                   >
                     <CardMedia
                       component="img"
-                      image={`http://localhost:5600${item.productImage}`}
-                      alt={item.productName}
+                      image={getImageUrl(item.productImage)}
+                      alt={item.productName || "Product"}
                       sx={{
                         height: 200,
                         objectFit: "contain",
@@ -186,6 +279,7 @@ export default function Wishlist() {
 
                     <IconButton
                       size="small"
+                      aria-label={`Remove ${item.productName} from wishlist`}
                       sx={{
                         position: "absolute",
                         top: 14,
@@ -216,8 +310,15 @@ export default function Wishlist() {
                     />
                   </Box>
 
-                  {/* Product Details */}
-                  <CardContent sx={{ px: 2.2, pt: 2.2, flexGrow: 1 }}>
+                  {/* PRODUCT DETAILS */}
+
+                  <CardContent
+                    sx={{
+                      px: 2.2,
+                      pt: 2.2,
+                      flexGrow: 1,
+                    }}
+                  >
                     <Typography
                       variant="h6"
                       fontWeight={750}
@@ -231,9 +332,12 @@ export default function Wishlist() {
                     <Typography
                       variant="caption"
                       color="text.secondary"
-                      sx={{ display: "block", mt: 0.5 }}
+                      sx={{
+                        display: "block",
+                        mt: 0.5,
+                      }}
                     >
-                      Product SKU: {item.sku}
+                      Product SKU: {item.sku || "N/A"}
                     </Typography>
 
                     <Typography
@@ -256,10 +360,13 @@ export default function Wishlist() {
 
                     <Stack
                       direction="row"
-                      alignItems="center"
-                      justifyContent="space-between"
+                      sx={{
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                      }}
+                      spacing={1}
                     >
-                      <Box>
+                      <Box sx={{ minWidth: 0 }}>
                         <Typography variant="caption" color="text.secondary">
                           Price
                         </Typography>
@@ -269,7 +376,7 @@ export default function Wishlist() {
                           fontWeight={800}
                           color="#253b80"
                         >
-                          ₹{item.price?.toLocaleString("en-IN")}
+                          ₹{Number(item.price || 0).toLocaleString("en-IN")}
                         </Typography>
                       </Box>
 
@@ -284,10 +391,22 @@ export default function Wishlist() {
                     </Stack>
                   </CardContent>
 
-                  {/* Actions */}
-                  <CardActions sx={{ px: 2.2, pb: 2.2, pt: 0 }}>
-                    <Stack direction="row" spacing={1} width="100%">
-                      <Button
+                  {/* ACTIONS */}
+
+                  <CardActions
+                    sx={{
+                      px: 2.2,
+                      pb: 2.2,
+                      pt: 0,
+                    }}
+                  >
+                    <Stack
+                      direction="row"
+                      spacing={1}
+                      width="100%"
+                      sx={{ alignItems: "center" }}
+                    >
+                      {/* <Button
                         fullWidth
                         variant="contained"
                         startIcon={<ShoppingCartOutlinedIcon />}
@@ -304,12 +423,14 @@ export default function Wishlist() {
                             boxShadow: "none",
                           },
                         }}
+                        onClick={() => handlcart(item)}
                       >
                         Add to Cart
-                      </Button>
+                      </Button> */}
 
                       <IconButton
                         color="error"
+                        aria-label={`Delete ${item.productName} from wishlist`}
                         sx={{
                           border: "1px solid #ffcdd2",
                           borderRadius: 2,
@@ -317,9 +438,7 @@ export default function Wishlist() {
                             bgcolor: "#ffebee",
                           },
                         }}
-                        onClick={() => {
-                          HandlDeletewishlist(item._id);
-                        }}
+                        onClick={() => HandlDeletewishlist(item._id)}
                       >
                         <DeleteOutlineOutlinedIcon />
                       </IconButton>
@@ -330,7 +449,8 @@ export default function Wishlist() {
             ))}
           </Grid>
         ) : (
-          /* Empty Wishlist */
+          /* EMPTY WISHLIST */
+
           <Box
             sx={{
               minHeight: 400,
@@ -364,7 +484,13 @@ export default function Wishlist() {
               Your Wishlist is Empty
             </Typography>
 
-            <Typography color="text.secondary" sx={{ mt: 1, maxWidth: 350 }}>
+            <Typography
+              color="text.secondary"
+              sx={{
+                mt: 1,
+                maxWidth: 350,
+              }}
+            >
               You haven't saved any products yet. Explore products and add your
               favourites here.
             </Typography>

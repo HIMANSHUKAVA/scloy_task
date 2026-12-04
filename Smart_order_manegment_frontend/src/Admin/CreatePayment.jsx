@@ -20,52 +20,109 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import InputAdornment from "@mui/material/InputAdornment";
+import CircularProgress from "@mui/material/CircularProgress";
+
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import PaymentsIcon from "@mui/icons-material/Payments";
-import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import StoreIcon from "@mui/icons-material/Store";
+
 import Swal from "sweetalert2";
+import AdminDrawer from "./AdminDrawer";
+
 export default function CreatePayment() {
   const [deta, setdeta] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   const [paymentType, setPaymentType] = useState("Partial Payment");
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("UPI");
   const [notes, setNotes] = useState("");
+
   const navigate = useNavigate();
   const { id } = useParams();
 
   const api_url = import.meta.env.VITE_API_URL;
 
+  // Fetch Purchase Order
   useEffect(() => {
-    axios
-      .get(`${api_url}/purchase/viewpurchaseorder/${id}`, {
-        withCredentials: true,
-      })
-      .then((res) => {
-        console.log(res.data.data);
+    const fetchPurchaseOrder = async () => {
+      setLoading(true);
+
+      try {
+        const res = await axios.get(
+          `${api_url}/purchase/viewpurchaseorder/${id}`,
+          {
+            withCredentials: true,
+          },
+        );
 
         setdeta(res.data.data);
-      })
-      .catch((error) => {
-        console.log(error);
-      });
-  }, [id]);
+      } catch (error) {
+        console.error("Error fetching purchase order:", error);
 
-  if (!deta) {
+        Swal.fire({
+          title: "Error",
+          text:
+            error.response?.data?.message || "Unable to load purchase order.",
+          icon: "error",
+          confirmButtonColor: "#4F46E5",
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPurchaseOrder();
+  }, [id, api_url]);
+
+  // Loading
+  if (loading) {
     return (
-      <Box sx={{ p: 4, textAlign: "center" }}>
-        <Typography>Loading Purchase Order...</Typography>
+      <Box
+        sx={{
+          minHeight: "100vh",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          flexDirection: "column",
+          gap: 2,
+        }}
+      >
+        <CircularProgress />
+        <Typography color="text.secondary">
+          Loading Purchase Order...
+        </Typography>
       </Box>
     );
   }
 
+  // Data Not Found
+  if (!deta) {
+    return (
+      <Box sx={{ p: 4, textAlign: "center" }}>
+        <Typography variant="h6" fontWeight={700}>
+          Purchase Order Not Found
+        </Typography>
+
+        <Button
+          variant="contained"
+          onClick={() => navigate(-1)}
+          sx={{ mt: 2, textTransform: "none" }}
+        >
+          Go Back
+        </Button>
+      </Box>
+    );
+  }
+
+  // Payment Calculations
   const totalAmount = Number(deta.Grand_Total || 0);
   const totalPaid = Number(deta.Total_Paid || 0);
+
   const remainingAmount =
     deta.Remaining_Amount !== undefined
       ? Number(deta.Remaining_Amount)
-      : totalAmount - totalPaid;
+      : Math.max(0, totalAmount - totalPaid);
 
   const currentAmount =
     paymentType === "Full Payment"
@@ -76,8 +133,23 @@ export default function CreatePayment() {
 
   const wholesaler = deta.Wholesaler_ID || {};
 
+  // Currency Format
+  const formatAmount = (amount) => {
+    return Number(amount || 0).toLocaleString("en-IN");
+  };
+
+  // Handle Payment
   const handlpayment = async () => {
-    if (currentAmount <= 0) {
+    if (remainingAmount <= 0) {
+      return Swal.fire({
+        title: "Already Paid",
+        text: "There is no remaining amount for this purchase order.",
+        icon: "info",
+        confirmButtonColor: "#4F46E5",
+      });
+    }
+
+    if (!Number.isFinite(currentAmount) || currentAmount <= 0) {
       return Swal.fire({
         title: "Invalid Amount",
         text: "Please enter a valid payment amount.",
@@ -97,7 +169,7 @@ export default function CreatePayment() {
 
     const confirm = await Swal.fire({
       title: "Confirm Payment?",
-      text: `Are you sure you want to pay ₹${currentAmount.toLocaleString("en-IN")}?`,
+      text: `Are you sure you want to pay ₹${formatAmount(currentAmount)}?`,
       icon: "question",
       showCancelButton: true,
       confirmButtonText: "Yes, Pay Now",
@@ -123,7 +195,9 @@ export default function CreatePayment() {
       const res = await axios.post(
         `${api_url}/sellarpayment/admin/createsellarpayment`,
         payment,
-        { withCredentials: true },
+        {
+          withCredentials: true,
+        },
       );
 
       await Swal.fire({
@@ -135,24 +209,36 @@ export default function CreatePayment() {
       });
 
       navigate("/admin/home");
-    } catch (er) {
+    } catch (error) {
       Swal.fire({
         title: "Payment Failed!",
         text:
-          er.response?.data?.message ||
+          error.response?.data?.message ||
           "Something went wrong. Please try again.",
         icon: "error",
         confirmButtonColor: "#DC2626",
       });
     }
   };
+
   return (
-    <Box sx={{ p: { xs: 2, md: 4 }, bgcolor: "#f5f7fb", minHeight: "100vh" }}>
+    <AdminDrawer>
+    <Box
+      sx={{
+        p: { xs: 2, md: 4 },
+        bgcolor: "#f5f7fb",
+        minHeight: "100vh",
+      }}
+    >
       {/* Header */}
       <Stack
         direction={{ xs: "column", sm: "row" }}
-        justifyContent="space-between"
-        alignItems={{ xs: "flex-start", sm: "center" }}
+        
+        sx={{
+          alignItems: { xs: "flex-start", sm: "center" },
+          justifyContent:"space-between"
+        
+        }}
         spacing={2}
         mb={3}
       >
@@ -181,8 +267,9 @@ export default function CreatePayment() {
       {/* Purchase Order Details */}
       <Card sx={{ borderRadius: 3, mb: 3 }}>
         <CardContent sx={{ p: 3 }}>
-          <Stack direction="row" spacing={1} alignItems="center" mb={2}>
+          <Stack direction="row" spacing={1} sx={{alignItems:"center"}} mb={2}>
             <ReceiptLongIcon color="primary" />
+
             <Typography fontWeight={700} variant="h6">
               Purchase Order Details
             </Typography>
@@ -191,17 +278,19 @@ export default function CreatePayment() {
           <Divider sx={{ mb: 3 }} />
 
           <Grid container spacing={3}>
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <Typography color="text.secondary" variant="body2">
                 PO Number
               </Typography>
+
               <Typography fontWeight={600}>{deta.PO_Number}</Typography>
             </Grid>
 
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <Typography color="text.secondary" variant="body2">
                 Order Date
               </Typography>
+
               <Typography fontWeight={600}>
                 {deta.Order_Date
                   ? new Date(deta.Order_Date).toLocaleDateString("en-IN")
@@ -209,10 +298,11 @@ export default function CreatePayment() {
               </Typography>
             </Grid>
 
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <Typography color="text.secondary" variant="body2">
                 Expected Delivery
               </Typography>
+
               <Typography fontWeight={600}>
                 {deta.Expected_Delivery_Date
                   ? new Date(deta.Expected_Delivery_Date).toLocaleDateString(
@@ -222,21 +312,23 @@ export default function CreatePayment() {
               </Typography>
             </Grid>
 
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <Typography color="text.secondary" variant="body2">
                 Order Status
               </Typography>
+
               <Chip label={deta.Status || "-"} size="small" color="info" />
             </Grid>
           </Grid>
         </CardContent>
       </Card>
 
-      {/* Wholesaler Details */}
+      {/* Supplier Details */}
       <Card sx={{ borderRadius: 3, mb: 3 }}>
         <CardContent sx={{ p: 3 }}>
-          <Stack direction="row" spacing={1} alignItems="center" mb={2}>
+          <Stack direction="row" spacing={1} sx={{alignItems:"center"}} mb={2}>
             <StoreIcon color="primary" />
+
             <Typography fontWeight={700} variant="h6">
               Supplier Details
             </Typography>
@@ -245,37 +337,41 @@ export default function CreatePayment() {
           <Divider sx={{ mb: 3 }} />
 
           <Grid container spacing={3}>
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <Typography color="text.secondary" variant="body2">
                 Supplier Name
               </Typography>
+
               <Typography fontWeight={600}>
                 {wholesaler.Wholesaler_Name || "-"}
               </Typography>
             </Grid>
 
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <Typography color="text.secondary" variant="body2">
                 Company Name
               </Typography>
+
               <Typography fontWeight={600}>
                 {wholesaler.Company_Name || "-"}
               </Typography>
             </Grid>
 
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <Typography color="text.secondary" variant="body2">
                 Mobile Number
               </Typography>
+
               <Typography fontWeight={600}>
                 {wholesaler.Mobile_number || "-"}
               </Typography>
             </Grid>
 
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <Typography color="text.secondary" variant="body2">
                 Email
               </Typography>
+
               <Typography fontWeight={600}>
                 {wholesaler.Email || "-"}
               </Typography>
@@ -292,13 +388,22 @@ export default function CreatePayment() {
           </Typography>
 
           <Box sx={{ overflowX: "auto" }}>
-            <Table>
+            <Table sx={{ minWidth: 600 }}>
               <TableHead sx={{ bgcolor: "#f5f7fb" }}>
                 <TableRow>
-                  <TableCell>Product Name</TableCell>
-                  <TableCell align="center">Quantity</TableCell>
-                  <TableCell align="right">Purchase Price</TableCell>
-                  <TableCell align="right">Total</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Product Name</TableCell>
+
+                  <TableCell align="center" sx={{ fontWeight: 700 }}>
+                    Quantity
+                  </TableCell>
+
+                  <TableCell align="right" sx={{ fontWeight: 700 }}>
+                    Purchase Price
+                  </TableCell>
+
+                  <TableCell align="right" sx={{ fontWeight: 700 }}>
+                    Total
+                  </TableCell>
                 </TableRow>
               </TableHead>
 
@@ -314,12 +419,11 @@ export default function CreatePayment() {
                     <TableCell align="center">{item.Quantity}</TableCell>
 
                     <TableCell align="right">
-                      ₹
-                      {Number(item.Purchase_Price || 0).toLocaleString("en-IN")}
+                      ₹{formatAmount(item.Purchase_Price)}
                     </TableCell>
 
                     <TableCell align="right">
-                      ₹{Number(item.Total || 0).toLocaleString("en-IN")}
+                      ₹{formatAmount(item.Total)}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -327,17 +431,15 @@ export default function CreatePayment() {
             </Table>
           </Box>
 
-          <Stack alignItems="flex-end" spacing={1} mt={3}>
-            <Typography>
-              Subtotal: ₹{Number(deta.Subtotal || 0).toLocaleString("en-IN")}
-            </Typography>
+          <Stack sx={{ alignItems: "flex-end"}} spacing={1} mt={3}>
+            <Typography>Subtotal: ₹{formatAmount(deta.Subtotal)}</Typography>
 
             <Typography>Tax ({deta.Tax || 0}%)</Typography>
 
             <Divider sx={{ width: 220 }} />
 
             <Typography variant="h6" fontWeight={700} color="primary">
-              Grand Total: ₹{totalAmount.toLocaleString("en-IN")}
+              Grand Total: ₹{formatAmount(totalAmount)}
             </Typography>
           </Stack>
         </CardContent>
@@ -362,7 +464,7 @@ export default function CreatePayment() {
             color: "#ea580c",
           },
         ].map((item) => (
-          <Grid item xs={12} sm={4} key={item.title}>
+          <Grid size={{ xs: 12, sm: 4 }} key={item.title}>
             <Paper
               elevation={0}
               sx={{
@@ -377,7 +479,7 @@ export default function CreatePayment() {
               </Typography>
 
               <Typography variant="h5" fontWeight={700} mt={1}>
-                ₹{item.amount.toLocaleString("en-IN")}
+                ₹{formatAmount(item.amount)}
               </Typography>
             </Paper>
           </Grid>
@@ -387,8 +489,9 @@ export default function CreatePayment() {
       {/* Payment Form */}
       <Card sx={{ borderRadius: 3 }}>
         <CardContent sx={{ p: 3 }}>
-          <Stack direction="row" spacing={1} alignItems="center" mb={2}>
+          <Stack direction="row" spacing={1} sx={{alignItems:"center"}} mb={2}>
             <PaymentsIcon color="primary" />
+
             <Typography variant="h6" fontWeight={700}>
               Make Payment
             </Typography>
@@ -397,7 +500,7 @@ export default function CreatePayment() {
           <Divider sx={{ mb: 3 }} />
 
           <Grid container spacing={3}>
-            <Grid item xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <TextField
                 select
                 fullWidth
@@ -409,11 +512,12 @@ export default function CreatePayment() {
                 }}
               >
                 <MenuItem value="Full Payment">Full Payment</MenuItem>
+
                 <MenuItem value="Partial Payment">Partial Payment</MenuItem>
               </TextField>
             </Grid>
 
-            <Grid item xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <TextField
                 fullWidth
                 type="number"
@@ -425,19 +529,21 @@ export default function CreatePayment() {
                 }
                 disabled={paymentType === "Full Payment"}
                 onChange={(e) => setPaymentAmount(e.target.value)}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">₹</InputAdornment>
-                  ),
-                }}
-                inputProps={{
-                  min: 1,
-                  max: remainingAmount,
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">₹</InputAdornment>
+                    ),
+                  },
+                  htmlInput: {
+                    min: 1,
+                    max: remainingAmount,
+                  },
                 }}
               />
             </Grid>
 
-            <Grid item xs={12} md={6}>
+            <Grid size={{ xs: 12, md: 6 }}>
               <TextField
                 select
                 fullWidth
@@ -452,7 +558,7 @@ export default function CreatePayment() {
               </TextField>
             </Grid>
 
-            <Grid item xs={12}>
+            <Grid size={12}>
               <TextField
                 fullWidth
                 multiline
@@ -464,7 +570,7 @@ export default function CreatePayment() {
               />
             </Grid>
 
-            <Grid item xs={12}>
+            <Grid size={12}>
               <Paper
                 elevation={0}
                 sx={{
@@ -473,13 +579,18 @@ export default function CreatePayment() {
                   borderRadius: 2,
                 }}
               >
-                <Stack direction="row" justifyContent="space-between" mb={1}>
+                <Stack
+                  direction="row"
+                  sx={{justifyContent:"space-between"}}
+                  mb={1}
+                  gap={2}
+                >
                   <Typography color="text.secondary">
                     Remaining After This Payment
                   </Typography>
 
                   <Typography fontWeight={700}>
-                    ₹{afterPayment.toLocaleString("en-IN")}
+                    ₹{formatAmount(afterPayment)}
                   </Typography>
                 </Stack>
 
@@ -497,40 +608,43 @@ export default function CreatePayment() {
                   }
                 />
 
-                <Button
-                  onClick={handlpayment}
-                  variant="contained"
-                  sx={{
-                    m: 2,
-                    px: 4,
-                    py: 1.2,
-                    borderRadius: 2,
-                    textTransform: "none",
-                    fontWeight: 600,
-                    fontSize: "15px",
-                    backgroundColor: "#4F46E5",
-                    color: "#fff",
-                    boxShadow: "0 3px 8px rgba(79, 70, 229, 0.2)",
-                    transition: "all 0.3s ease",
+                <Box sx={{ mt: 2 }}>
+                  <Button
+                    onClick={handlpayment}
+                    variant="contained"
+                    disabled={remainingAmount <= 0}
+                    sx={{
+                      px: 4,
+                      py: 1.2,
+                      borderRadius: 2,
+                      textTransform: "none",
+                      fontWeight: 600,
+                      fontSize: "15px",
+                      backgroundColor: "#4F46E5",
+                      color: "#fff",
+                      boxShadow: "0 3px 8px rgba(79, 70, 229, 0.2)",
+                      transition: "all 0.3s ease",
 
-                    "&:hover": {
-                      backgroundColor: "#3730A3",
-                      boxShadow: "0 5px 14px rgba(79, 70, 229, 0.3)",
-                      transform: "translateY(-2px)",
-                    },
+                      "&:hover": {
+                        backgroundColor: "#3730A3",
+                        boxShadow: "0 5px 14px rgba(79, 70, 229, 0.3)",
+                        transform: "translateY(-2px)",
+                      },
 
-                    "&:active": {
-                      transform: "scale(0.97)",
-                    },
-                  }}
-                >
-                  Payment
-                </Button>
+                      "&:active": {
+                        transform: "scale(0.97)",
+                      },
+                    }}
+                  >
+                    Payment
+                  </Button>
+                </Box>
               </Paper>
             </Grid>
           </Grid>
         </CardContent>
       </Card>
     </Box>
+    </AdminDrawer>
   );
 }

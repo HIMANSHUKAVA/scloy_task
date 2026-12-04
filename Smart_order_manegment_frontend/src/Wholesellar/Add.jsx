@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import AdminDrawer from "../Admin/AdminDrawer";
 
@@ -25,12 +26,16 @@ import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 import StorefrontIcon from "@mui/icons-material/Storefront";
 import ApartmentIcon from "@mui/icons-material/Apartment";
+
 import axios from "axios";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 
 export default function Add() {
-  const [wholesellar, setwholesellar] = useState({
+  const navigate = useNavigate();
+  const api_url = import.meta.env.VITE_API_URL;
+
+  const initialForm = {
     Wholesaler_Name: "",
     Company_Name: "",
     Contact_person: "",
@@ -39,68 +44,60 @@ export default function Add() {
     Address: "",
     GST_Number: "",
     status: "Active",
-  });
+  };
 
+  const [wholesellar, setwholesellar] = useState(initialForm);
   const [validate, setvalidate] = useState({});
-  const api_url = import.meta.env.VITE_API_URL;
 
   // VALIDATION FUNCTION
   const validetion = () => {
     const error = {};
 
-    // Wholesaler Name
     if (!wholesellar.Wholesaler_Name.trim()) {
       error.Wholesaler_Name = "Wholesaler name is required";
     } else if (wholesellar.Wholesaler_Name.trim().length < 3) {
       error.Wholesaler_Name = "Wholesaler name must be at least 3 characters";
     }
 
-    // Company Name
     if (!wholesellar.Company_Name.trim()) {
       error.Company_Name = "Company name is required";
     } else if (wholesellar.Company_Name.trim().length < 3) {
       error.Company_Name = "Company name must be at least 3 characters";
     }
 
-    // Contact Person
     if (!wholesellar.Contact_person.trim()) {
       error.Contact_person = "Contact person is required";
     } else if (wholesellar.Contact_person.trim().length < 3) {
       error.Contact_person = "Contact person must be at least 3 characters";
     }
 
-    // Mobile Number
     if (!wholesellar.Mobile_number.trim()) {
       error.Mobile_number = "Mobile number is required";
     } else if (!/^[6-9]\d{9}$/.test(wholesellar.Mobile_number)) {
       error.Mobile_number = "Enter a valid 10 digit mobile number";
     }
 
-    // Email
     if (!wholesellar.Email.trim()) {
       error.Email = "Email is required";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(wholesellar.Email)) {
       error.Email = "Enter a valid email address";
     }
 
-    // Address
     if (!wholesellar.Address.trim()) {
       error.Address = "Address is required";
     } else if (wholesellar.Address.trim().length < 5) {
       error.Address = "Address must be at least 5 characters";
     }
 
-    // GST Number - Optional
     if (
       wholesellar.GST_Number.trim() &&
       !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(
-        wholesellar.GST_Number.trim().toUpperCase(),
+        wholesellar.GST_Number.trim().toUpperCase()
       )
     ) {
       error.GST_Number = "Enter a valid GST number";
     }
 
-    // Status
     if (!["Active", "Inactive"].includes(wholesellar.status)) {
       error.status = "Please select a valid status";
     }
@@ -119,14 +116,11 @@ export default function Add() {
       [name]: value,
     }));
 
-    // Current field ka error clear karo
     setvalidate((prev) => ({
       ...prev,
       [name]: "",
     }));
   };
-
-  const navigate = useNavigate();
 
   // SAVE BUTTON
   const handlesubmit = async () => {
@@ -143,9 +137,13 @@ export default function Add() {
     }
 
     try {
-      const res = await axios.post(`${api_url}/sellar/addsellar`, wholesellar, {
-        withCredentials: true,
-      });
+      const res = await axios.post(
+        `${api_url}/sellar/addsellar`,
+        wholesellar,
+        {
+          withCredentials: true,
+        }
+      );
 
       Swal.fire({
         icon: "success",
@@ -156,25 +154,16 @@ export default function Add() {
 
       navigate("/admin/viewsellar");
 
-      // Form reset
-      setwholesellar({
-        Wholesaler_Name: "",
-        Company_Name: "",
-        Contact_person: "",
-        Mobile_number: "",
-        Email: "",
-        Address: "",
-        GST_Number: "",
-        status: "Active",
-      });
-
+      setwholesellar(initialForm);
       setvalidate({});
     } catch (er) {
       Swal.fire({
         icon: "error",
         title: "Error!",
         text:
-          er.response?.data?.message || er.message || "Something went wrong.",
+          er.response?.data?.message ||
+          er.message ||
+          "Something went wrong.",
         confirmButtonColor: "#dc2626",
       });
     }
@@ -230,10 +219,12 @@ export default function Add() {
           {/* PAGE HEADER */}
           <Stack
             direction={{ xs: "column", sm: "row" }}
-            justifyContent="space-between"
-            alignItems={{ xs: "flex-start", sm: "center" }}
             spacing={2}
-            mb={3.5}
+            sx={{
+              justifyContent: "space-between",
+              alignItems: { xs: "flex-start", sm: "center" },
+              mb: 3.5,
+            }}
           >
             <Box>
               <Breadcrumbs sx={{ mb: 1.2 }}>
@@ -271,7 +262,7 @@ export default function Add() {
                 Add Wholesaler
               </Typography>
 
-              <Typography color="#64748b" fontSize={14} mt={0.7}>
+              <Typography color="#64748b" fontSize={14} sx={{ mt: 0.7 }}>
                 Create and manage your business supplier information.
               </Typography>
             </Box>
@@ -309,12 +300,12 @@ export default function Add() {
                 <StorefrontIcon sx={{ fontSize: 28 }} />
               </Avatar>
 
-              <Box flex={1}>
+              <Box sx={{ flex: 1 }}>
                 <Typography fontSize={19} fontWeight={750} color="#172554">
                   Wholesaler Details
                 </Typography>
 
-                <Typography fontSize={13} color="#64748b" mt={0.4}>
+                <Typography fontSize={13} color="#64748b" sx={{ mt: 0.4 }}>
                   Fill in the details to register a new wholesaler.
                 </Typography>
               </Box>
@@ -341,7 +332,11 @@ export default function Add() {
               )}
 
               {/* BUSINESS INFORMATION */}
-              <Stack direction="row" alignItems="center" spacing={1.5} mb={2.5}>
+              <Stack
+                direction="row"
+                spacing={1.5}
+                sx={{ alignItems: "center", mb: 2.5 }}
+              >
                 <Avatar
                   sx={{
                     width: 40,
@@ -391,12 +386,14 @@ export default function Add() {
                   error={Boolean(validate.Company_Name)}
                   helperText={validate.Company_Name || ""}
                   sx={inputStyle}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <BusinessIcon color="action" />
-                      </InputAdornment>
-                    ),
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <BusinessIcon color="action" />
+                        </InputAdornment>
+                      ),
+                    },
                   }}
                 />
               </Box>
@@ -404,7 +401,11 @@ export default function Add() {
               <Divider sx={{ my: 4 }} />
 
               {/* CONTACT INFORMATION */}
-              <Stack direction="row" alignItems="center" spacing={1.5} mb={2.5}>
+              <Stack
+                direction="row"
+                spacing={1.5}
+                sx={{ alignItems: "center", mb: 2.5 }}
+              >
                 <Avatar
                   sx={{
                     width: 40,
@@ -417,7 +418,9 @@ export default function Add() {
                 </Avatar>
 
                 <Box>
-                  <Typography sx={sectionTitle}>Contact Information</Typography>
+                  <Typography sx={sectionTitle}>
+                    Contact Information
+                  </Typography>
 
                   <Typography fontSize={12.5} color="#64748b">
                     Add contact person and communication details
@@ -438,12 +441,14 @@ export default function Add() {
                   onChange={handlchange}
                   error={Boolean(validate.Contact_person)}
                   helperText={validate.Contact_person || ""}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <PersonOutlinedIcon color="action" />
-                      </InputAdornment>
-                    ),
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <PersonOutlinedIcon color="action" />
+                        </InputAdornment>
+                      ),
+                    },
                   }}
                 />
 
@@ -459,13 +464,17 @@ export default function Add() {
                   onChange={handlchange}
                   error={Boolean(validate.Mobile_number)}
                   helperText={validate.Mobile_number || ""}
-                  inputProps={{ maxLength: 10 }}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <PhoneOutlinedIcon color="action" />
-                      </InputAdornment>
-                    ),
+                  slotProps={{
+                    htmlInput: {
+                      maxLength: 10,
+                    },
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <PhoneOutlinedIcon color="action" />
+                        </InputAdornment>
+                      ),
+                    },
                   }}
                 />
 
@@ -481,12 +490,14 @@ export default function Add() {
                   onChange={handlchange}
                   error={Boolean(validate.Email)}
                   helperText={validate.Email || ""}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <EmailOutlinedIcon color="action" />
-                      </InputAdornment>
-                    ),
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <EmailOutlinedIcon color="action" />
+                        </InputAdornment>
+                      ),
+                    },
                   }}
                 />
 
@@ -501,13 +512,17 @@ export default function Add() {
                   onChange={handlchange}
                   error={Boolean(validate.GST_Number)}
                   helperText={validate.GST_Number || ""}
-                  inputProps={{ maxLength: 15 }}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <ReceiptLongOutlinedIcon color="action" />
-                      </InputAdornment>
-                    ),
+                  slotProps={{
+                    htmlInput: {
+                      maxLength: 15,
+                    },
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <ReceiptLongOutlinedIcon color="action" />
+                        </InputAdornment>
+                      ),
+                    },
                   }}
                 />
               </Box>
@@ -515,7 +530,11 @@ export default function Add() {
               <Divider sx={{ my: 4 }} />
 
               {/* ADDRESS AND STATUS */}
-              <Stack direction="row" alignItems="center" spacing={1.5} mb={2.5}>
+              <Stack
+                direction="row"
+                spacing={1.5}
+                sx={{ alignItems: "center", mb: 2.5 }}
+              >
                 <Avatar
                   sx={{
                     width: 40,
@@ -528,7 +547,9 @@ export default function Add() {
                 </Avatar>
 
                 <Box>
-                  <Typography sx={sectionTitle}>Address & Status</Typography>
+                  <Typography sx={sectionTitle}>
+                    Address & Status
+                  </Typography>
 
                   <Typography fontSize={12.5} color="#64748b">
                     Provide business location and account status
@@ -593,30 +614,26 @@ export default function Add() {
 
               <Stack
                 direction={{ xs: "column", sm: "row" }}
-                alignItems={{ xs: "stretch", sm: "center" }}
-                justifyContent="space-between"
                 spacing={2}
+                sx={{
+                  alignItems: { xs: "stretch", sm: "center" },
+                  justifyContent: "space-between",
+                }}
               >
                 <Typography fontSize={12.5} color="#64748b">
                   * Required fields must be completed.
                 </Typography>
 
-                <Stack direction="row" spacing={1.5} justifyContent="flex-end">
+                <Stack
+                  direction="row"
+                  spacing={1.5}
+                  sx={{ justifyContent: "flex-end" }}
+                >
                   <Button
                     variant="outlined"
                     color="inherit"
                     onClick={() => {
-                      setwholesellar({
-                        Wholesaler_Name: "",
-                        Company_Name: "",
-                        Contact_person: "",
-                        Mobile_number: "",
-                        Email: "",
-                        Address: "",
-                        GST_Number: "",
-                        status: "Active",
-                      });
-
+                      setwholesellar(initialForm);
                       setvalidate({});
                     }}
                     sx={{
@@ -656,7 +673,12 @@ export default function Add() {
             </Box>
           </Paper>
 
-          <Typography textAlign="center" fontSize={12} color="#94a3b8" mt={3}>
+          <Typography
+            
+            fontSize={12}
+            color="#94a3b8"
+            sx={{ mt: 3 , textAlign:"center" }}
+          >
             Wholesaler Management • Admin Dashboard
           </Typography>
         </Box>

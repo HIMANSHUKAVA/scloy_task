@@ -1,8 +1,10 @@
-import React, { useEffect, useMemo, useState } from "react";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import AdminDrawer from "../Admin/AdminDrawer";
 import axios from "axios";
 
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 import Paper from "@mui/material/Paper";
 import Grid from "@mui/material/Grid";
@@ -13,7 +15,6 @@ import Chip from "@mui/material/Chip";
 import TextField from "@mui/material/TextField";
 import InputAdornment from "@mui/material/InputAdornment";
 import MenuItem from "@mui/material/MenuItem";
-import Button from "@mui/material/Button";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
@@ -24,19 +25,197 @@ import TablePagination from "@mui/material/TablePagination";
 import CircularProgress from "@mui/material/CircularProgress";
 import Avatar from "@mui/material/Avatar";
 import Divider from "@mui/material/Divider";
-import IconButton from "@mui/material/IconButton";
-import Tooltip from "@mui/material/Tooltip";
+
 import SearchIcon from "@mui/icons-material/Search";
 import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
 import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
 import PendingActionsOutlinedIcon from "@mui/icons-material/PendingActionsOutlined";
 import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
-import RefreshIcon from "@mui/icons-material/Refresh";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
 
-const API_BASE_URL = "http://localhost:5600";
+// Get User Name
+const getUserName = (item) => {
+  const user = item.User_ID;
+
+  if (user && typeof user === "object") {
+    return user.username || user.name || user.email || "User";
+  }
+
+  return "User";
+};
+
+// Get User Email
+const getUserEmail = (item) => {
+  const user = item.User_ID;
+
+  if (user && typeof user === "object") {
+    return user.email || "";
+  }
+
+  return "";
+};
+
+// Format Currency
+const formatCurrency = (amount) => {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 2,
+  }).format(Number(amount) || 0);
+};
+
+// Format Date
+const formatDate = (date) => {
+  if (!date) return "N/A";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) return "N/A";
+
+  return parsedDate.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+// Status Chip
+const getStatusChip = (status) => {
+  const value = status?.toLowerCase();
+
+  if (value === "paid") {
+    return (
+      <Chip
+        icon={<CheckCircleOutlineIcon />}
+        label="Paid"
+        size="small"
+        sx={{
+          bgcolor: "#ECFDF3",
+          color: "#15803D",
+          fontWeight: 700,
+          border: "1px solid #BBF7D0",
+          "& .MuiChip-icon": { color: "#15803D" },
+        }}
+      />
+    );
+  }
+
+  if (value === "failed") {
+    return (
+      <Chip
+        icon={<CancelOutlinedIcon />}
+        label="Failed"
+        size="small"
+        sx={{
+          bgcolor: "#FEF2F2",
+          color: "#DC2626",
+          fontWeight: 700,
+          border: "1px solid #FECACA",
+          "& .MuiChip-icon": { color: "#DC2626" },
+        }}
+      />
+    );
+  }
+
+  return (
+    <Chip
+      icon={<PendingActionsOutlinedIcon />}
+      label="Pending"
+      size="small"
+      sx={{
+        bgcolor: "#FFFBEB",
+        color: "#B45309",
+        fontWeight: 700,
+        border: "1px solid #FDE68A",
+        "& .MuiChip-icon": { color: "#B45309" },
+      }}
+    />
+  );
+};
+
+// Summary Card
+function SummaryCard({
+  title,
+  value,
+  icon,
+  iconColor,
+  iconBg,
+  subtitle,
+}) {
+  return (
+    <Card
+      elevation={0}
+      sx={{
+        height: "100%",
+        borderRadius: 3,
+        border: "1px solid #E8EDF3",
+        transition: "0.25s",
+        "&:hover": {
+          transform: "translateY(-4px)",
+          boxShadow: "0 10px 28px rgba(15,23,42,0.07)",
+        },
+      }}
+    >
+      <CardContent sx={{ p: 2.5 }}>
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <Box>
+            <Typography
+              variant="body2"
+              sx={{ color: "#64748B", fontWeight: 600 }}
+            >
+              {title}
+            </Typography>
+
+            <Typography
+              variant="h5"
+              sx={{
+                fontWeight: 800,
+                color: "#172033",
+                mt: 1,
+                wordBreak: "break-word",
+              }}
+            >
+              {value}
+            </Typography>
+
+            <Typography
+              variant="caption"
+              sx={{
+                color: "#94A3B8",
+                mt: 1,
+                display: "block",
+              }}
+            >
+              {subtitle}
+            </Typography>
+          </Box>
+
+          <Avatar
+            variant="rounded"
+            sx={{
+              width: 48,
+              height: 48,
+              bgcolor: iconBg,
+              color: iconColor,
+              borderRadius: 2.5,
+            }}
+          >
+            {icon}
+          </Avatar>
+        </Stack>
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function Paymentview() {
   const [payment, setpayment] = useState([]);
@@ -47,128 +226,40 @@ export default function Paymentview() {
 
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(5);
+
   const api_url = import.meta.env.VITE_API_URL;
+
   // Fetch Payments
+  const getPayments = useCallback(async () => {
+    setLoading(true);
+
+    try {
+      const res = await axios.get(
+        `${api_url}/payment/admin/viewpayment`,
+        {
+          withCredentials: true,
+        },
+      );
+
+      setpayment(res.data.data || []);
+    } catch (error) {
+      console.error("Error fetching payments:", error);
+      setpayment([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [api_url]);
+
   useEffect(() => {
-    axios
-      .get(`${api_url}/payment/admin/viewpayment`, {
-        withCredentials : true
-      })
-      .then((res) => {
-        console.log(res);
-
-        setpayment(res.data.data);
-      })
-      .catch((er) => {
-        console.log(er);
-      });
-  }, []);
-
-  // Format Currency
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency: "INR",
-      maximumFractionDigits: 2,
-    }).format(Number(amount) || 0);
-  };
-
-  // Format Date
-  const formatDate = (date) => {
-    if (!date) return "N/A";
-
-    const parsedDate = new Date(date);
-
-    if (Number.isNaN(parsedDate.getTime())) return "N/A";
-
-    return parsedDate.toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
-  };
-
-  // Get User Name
-  const getUserName = (item) => {
-    const user = item.User_ID;
-
-    if (user && typeof user === "object") {
-      return user.username || user.name || user.email || "User";
-    }
-
-    return "User";
-  };
-
-  // Get User Email
-  const getUserEmail = (item) => {
-    const user = item.User_ID;
-
-    if (user && typeof user === "object") {
-      return user.email || "";
-    }
-
-    return "";
-  };
-
-  // Status Chip
-  const getStatusChip = (status) => {
-    const value = status?.toLowerCase();
-
-    if (value === "paid") {
-      return (
-        <Chip
-          icon={<CheckCircleOutlineIcon />}
-          label="Paid"
-          size="small"
-          sx={{
-            bgcolor: "#ECFDF3",
-            color: "#15803D",
-            fontWeight: 700,
-            border: "1px solid #BBF7D0",
-            "& .MuiChip-icon": { color: "#15803D" },
-          }}
-        />
-      );
-    }
-
-    if (value === "failed") {
-      return (
-        <Chip
-          icon={<CancelOutlinedIcon />}
-          label="Failed"
-          size="small"
-          sx={{
-            bgcolor: "#FEF2F2",
-            color: "#DC2626",
-            fontWeight: 700,
-            border: "1px solid #FECACA",
-            "& .MuiChip-icon": { color: "#DC2626" },
-          }}
-        />
-      );
-    }
-
-    return (
-      <Chip
-        icon={<PendingActionsOutlinedIcon />}
-        label="Pending"
-        size="small"
-        sx={{
-          bgcolor: "#FFFBEB",
-          color: "#B45309",
-          fontWeight: 700,
-          border: "1px solid #FDE68A",
-          "& .MuiChip-icon": { color: "#B45309" },
-        }}
-      />
-    );
-  };
+    getPayments();
+  }, [getPayments]);
 
   // Dashboard Statistics
   const totalReceived = payment
     .filter((item) => item.Payment_Status?.toLowerCase() === "paid")
     .reduce(
-      (total, item) => total + Number(item.Grand_Total ?? item.Amount ?? 0),
+      (total, item) =>
+        total + Number(item.Grand_Total ?? item.Amount ?? 0),
       0,
     );
 
@@ -216,6 +307,7 @@ export default function Paymentview() {
     page * rowsPerPage + rowsPerPage,
   );
 
+  // Handlers
   const handleStatusChange = (event) => {
     setStatusFilter(event.target.value);
     setPage(0);
@@ -231,73 +323,6 @@ export default function Paymentview() {
     setPage(0);
   };
 
-  // Summary Card
-  const SummaryCard = ({ title, value, icon, iconColor, iconBg, subtitle }) => (
-    <Card
-      elevation={0}
-      sx={{
-        height: "100%",
-        borderRadius: 3,
-        border: "1px solid #E8EDF3",
-        transition: "0.25s",
-        "&:hover": {
-          transform: "translateY(-4px)",
-          boxShadow: "0 10px 28px rgba(15,23,42,0.07)",
-        },
-      }}
-    >
-      <CardContent sx={{ p: 2.5 }}>
-        <Stack
-          direction="row"
-          alignItems="center"
-          justifyContent="space-between"
-          spacing={1}
-        >
-          <Box>
-            <Typography
-              variant="body2"
-              sx={{ color: "#64748B", fontWeight: 600 }}
-            >
-              {title}
-            </Typography>
-
-            <Typography
-              variant="h5"
-              sx={{
-                fontWeight: 800,
-                color: "#172033",
-                mt: 1,
-                wordBreak: "break-word",
-              }}
-            >
-              {value}
-            </Typography>
-
-            <Typography
-              variant="caption"
-              sx={{ color: "#94A3B8", mt: 1, display: "block" }}
-            >
-              {subtitle}
-            </Typography>
-          </Box>
-
-          <Avatar
-            variant="rounded"
-            sx={{
-              width: 48,
-              height: 48,
-              bgcolor: iconBg,
-              color: iconColor,
-              borderRadius: 2.5,
-            }}
-          >
-            {icon}
-          </Avatar>
-        </Stack>
-      </CardContent>
-    </Card>
-  );
-
   return (
     <AdminDrawer>
       <Box
@@ -310,10 +335,12 @@ export default function Paymentview() {
         {/* Header */}
         <Stack
           direction={{ xs: "column", sm: "row" }}
-          justifyContent="space-between"
-          alignItems={{ xs: "flex-start", sm: "center" }}
           spacing={2}
-          sx={{ mb: 3 }}
+          sx={{
+            justifyContent: "space-between",
+            alignItems: { xs: "flex-start", sm: "center" },
+            mb: 3,
+          }}
         >
           <Box>
             <Typography
@@ -327,14 +354,17 @@ export default function Paymentview() {
               Payment Management
             </Typography>
 
-            <Typography variant="body2" sx={{ color: "#64748B", mt: 0.7 }}>
+            <Typography
+              variant="body2"
+              sx={{ color: "#64748B", mt: 0.7 }}
+            >
               Manage and monitor all customer payment transactions.
             </Typography>
           </Box>
 
-          {/* <Button
+          <Button
             variant="outlined"
-            startIcon={<RefreshIcon />}
+            startIcon={<ReceiptLongOutlinedIcon />}
             onClick={getPayments}
             disabled={loading}
             sx={{
@@ -349,7 +379,7 @@ export default function Paymentview() {
             }}
           >
             Refresh
-          </Button> */}
+          </Button>
         </Stack>
 
         {/* Summary Cards */}
@@ -411,12 +441,18 @@ export default function Paymentview() {
         >
           <Stack
             direction={{ xs: "column", sm: "row" }}
-            justifyContent="space-between"
-            alignItems={{ xs: "flex-start", sm: "center" }}
             spacing={1}
+            sx={{
+              justifyContent: "space-between",
+              alignItems: { xs: "flex-start", sm: "center" },
+            }}
           >
             <Box>
-              <Typography variant="subtitle1" fontWeight={800} color="#172033">
+              <Typography
+                variant="subtitle1"
+                fontWeight={800}
+                color="#172033"
+              >
                 Payment Overview
               </Typography>
 
@@ -451,12 +487,18 @@ export default function Paymentview() {
           <Box sx={{ p: { xs: 2, md: 2.5 } }}>
             <Stack
               direction={{ xs: "column", md: "row" }}
-              justifyContent="space-between"
-              alignItems={{ xs: "stretch", md: "center" }}
               spacing={2}
+              sx={{
+                justifyContent: "space-between",
+                alignItems: { xs: "stretch", md: "center" },
+              }}
             >
               <Box>
-                <Typography variant="h6" fontWeight={800} color="#172033">
+                <Typography
+                  variant="h6"
+                  fontWeight={800}
+                  color="#172033"
+                >
                   Payment History
                 </Typography>
 
@@ -465,7 +507,10 @@ export default function Paymentview() {
                 </Typography>
               </Box>
 
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+              <Stack
+                direction={{ xs: "column", sm: "row" }}
+                spacing={1.5}
+              >
                 <TextField
                   size="small"
                   placeholder="Search user, order, transaction..."
@@ -478,12 +523,14 @@ export default function Paymentview() {
                       bgcolor: "#FFFFFF",
                     },
                   }}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <SearchIcon sx={{ color: "#94A3B8" }} />
-                      </InputAdornment>
-                    ),
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <SearchIcon sx={{ color: "#94A3B8" }} />
+                        </InputAdornment>
+                      ),
+                    },
                   }}
                 />
 
@@ -512,7 +559,7 @@ export default function Paymentview() {
           <Divider />
 
           {/* Table */}
-          <TableContainer sx={{ width: "100%" }}>
+          <TableContainer sx={{ width: "100%", overflowX: "auto" }}>
             <Table sx={{ minWidth: 1050 }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: "#F8FAFC" }}>
@@ -547,6 +594,7 @@ export default function Paymentview() {
                   <TableRow>
                     <TableCell colSpan={7} align="center" sx={{ py: 8 }}>
                       <CircularProgress size={32} />
+
                       <Typography
                         variant="body2"
                         color="text.secondary"
@@ -573,8 +621,8 @@ export default function Paymentview() {
                       <TableCell>
                         <Stack
                           direction="row"
-                          alignItems="center"
                           spacing={1.5}
+                          sx={{ alignItems: "center" }}
                         >
                           <Avatar
                             sx={{
@@ -711,7 +759,7 @@ export default function Paymentview() {
             component="div"
             count={filteredPayments.length}
             page={page}
-            onPageChange={(event, newPage) => setPage(newPage)}
+            onPageChange={(_, newPage) => setPage(newPage)}
             rowsPerPage={rowsPerPage}
             onRowsPerPageChange={handleRowsPerPageChange}
             rowsPerPageOptions={[5, 10, 25]}

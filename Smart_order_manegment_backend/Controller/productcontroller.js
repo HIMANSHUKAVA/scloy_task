@@ -17,13 +17,14 @@ async function deleteImage(imagePath) {
   if (!imagePath) return;
 
   const filename = path.basename(imagePath);
-  console.log("file name" + filename);
+  // console.log("file name" + filename);
 
   const fullPath = path.join(process.cwd(), "uploads", "products", filename);
 
   console.log("working directory", process.cwd());
 
-  console.log("full path", fullPath);
+  // console.log("full path", fullPath);
+
 
   try {
     await fs.unlink(fullPath);

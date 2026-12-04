@@ -1,16 +1,16 @@
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 
-import React, { useEffect, useState } from "react";
+import Box from "@mui/material/Box";
+import Stack from "@mui/material/Stack";
+import Avatar from "@mui/material/Avatar";
+import Typography from "@mui/material/Typography";
+import Grid from "@mui/material/Grid";
+import TextField from "@mui/material/TextField";
+import Button from "@mui/material/Button";
+import Paper from "@mui/material/Paper";
+import Divider from "@mui/material/Divider";
+import Chip from "@mui/material/Chip";
 
-import Box from '@mui/material/Box';
-import Stack from '@mui/material/Stack';
-import Avatar from '@mui/material/Avatar';
-import Typography from '@mui/material/Typography';
-import Grid from '@mui/material/Grid';
-import TextField from '@mui/material/TextField';
-import Button from '@mui/material/Button';
-import Paper from '@mui/material/Paper';
-import Divider from '@mui/material/Divider';
-import Chip from '@mui/material/Chip';
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
 import SettingsIcon from "@mui/icons-material/Settings";
 import EditIcon from "@mui/icons-material/Edit";
@@ -28,8 +28,47 @@ const primary = "#6366f1";
 const dark = "#111827";
 const muted = "#64748b";
 
+const API_URL = import.meta.env.VITE_API_URL;
+
+const productFields = [
+  {
+    name: "productName",
+    label: "Product Name",
+    type: "text",
+    size: 6,
+    placeholder: "Enter product name",
+  },
+  {
+    name: "sku",
+    label: "SKU",
+    type: "text",
+    size: 6,
+    placeholder: "Enter SKU",
+  },
+  {
+    name: "description",
+    label: "Short Description",
+    type: "text",
+    size: 12,
+    placeholder: "Enter product description",
+  },
+  {
+    name: "price",
+    label: "Price (₹)",
+    type: "number",
+    size: 6,
+    placeholder: "Enter price",
+  },
+  {
+    name: "stock",
+    label: "Stock Quantity",
+    type: "number",
+    size: 6,
+    placeholder: "Enter stock quantity",
+  },
+];
+
 export default function Editproduct() {
-    const api_url = import.meta.env.VITE_API_URL;
   const [product, setProduct] = useState({});
   const [loading, setLoading] = useState(true);
 
@@ -37,76 +76,158 @@ export default function Editproduct() {
   const { id } = useParams();
 
   // Fetch Product
-  useEffect(() => {
-    axios
-      .get(
-        `${api_url}/view/product/admin/single-product/${id}`,
-        {
-          withCredentials : true
-        }
-      )
-      .then((res) => {
-        setProduct(res.data.data);
-        console.log("Product Data:", res.data);
-      })
-      .catch((er) => {
-        console.log(er);
+  const fetchProduct = useCallback(async () => {
+    setLoading(true);
 
-        Swal.fire({
-          title: "Error!",
-          text:
-            er.response?.data?.message ||
-            "Unable to fetch product details",
-          icon: "error",
-          confirmButtonColor: "#6366f1",
-        });
-      })
-      .finally(() => {
-        setLoading(false);
+    try {
+      const res = await axios.get(
+        `${API_URL}/view/product/admin/single-product/${id}`,
+        {
+          withCredentials: true,
+        },
+      );
+
+      setProduct(res.data.data || {});
+    } catch (er) {
+      Swal.fire({
+        title: "Error!",
+        text: er.response?.data?.message || "Unable to fetch product details",
+        icon: "error",
+        confirmButtonColor: primary,
       });
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
 
-  const productFields = [
-    {
-      name: "productName",
-      label: "Product Name",
-      type: "text",
-      size: 6,
-      placeholder: "Enter product name",
-    },
-    {
-      name: "sku",
-      label: "SKU",
-      type: "text",
-      size: 6,
-      placeholder: "Enter SKU",
-    },
-    {
-      name: "description",
-      label: "Short Description",
-      type: "text",
-      size: 12,
-      placeholder: "Enter product description",
-    },
-    {
-      name: "price",
-      label: "Price (₹)",
-      type: "number",
-      size: 6,
-      placeholder: "Enter price",
-    },
-    {
-      name: "stock",
-      label: "Stock Quantity",
-      type: "number",
-      size: 6,
-      placeholder: "Enter stock quantity",
-    },
-  ];
+  useEffect(() => {
+    fetchProduct();
+  }, [fetchProduct]);
+
+  // Image Preview
+  const imagePreview = useMemo(() => {
+    if (product.productImage instanceof File) {
+      return URL.createObjectURL(product.productImage);
+    }
+
+    if (product.productImage) {
+      return `${API_URL.replace(/\/$/, "")}${product.productImage}`;
+    }
+
+    return null;
+  }, [product.productImage]);
+
+  useEffect(() => {
+    return () => {
+      if (product.productImage instanceof File && imagePreview) {
+        URL.revokeObjectURL(imagePreview);
+      }
+    };
+  }, [imagePreview, product.productImage]);
+
+  // Field Change
+  const handleFieldChange = (e) => {
+    const { name, value } = e.target;
+
+    setProduct((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  // Image Change
+  const handleImageChange = (e) => {
+    const file = e.target.files?.[0];
+
+    if (!file) return;
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowedTypes.includes(file.type)) {
+      Swal.fire({
+        title: "Invalid Image!",
+        text: "Only JPG, PNG and WEBP images are allowed.",
+        icon: "warning",
+        confirmButtonColor: primary,
+      });
+
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      Swal.fire({
+        title: "Image Too Large!",
+        text: "Image size must be below 5 MB.",
+        icon: "warning",
+        confirmButtonColor: primary,
+      });
+
+      e.target.value = "";
+      return;
+    }
+
+    setProduct((prev) => ({
+      ...prev,
+      productImage: file,
+    }));
+
+    e.target.value = "";
+  };
 
   // Update Product
-  const handlsubmit = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!product.productName?.trim() || product.productName.trim().length < 3) {
+      Swal.fire({
+        title: "Invalid Product Name",
+        text: "Product name must contain at least 3 characters.",
+        icon: "warning",
+        confirmButtonColor: primary,
+      });
+      return;
+    }
+
+    if (!product.sku?.trim()) {
+      Swal.fire({
+        title: "Invalid SKU",
+        text: "SKU is required.",
+        icon: "warning",
+        confirmButtonColor: primary,
+      });
+      return;
+    }
+
+    if (
+      product.price === "" ||
+      product.price === undefined ||
+      Number(product.price) <= 0 ||
+      !Number.isFinite(Number(product.price))
+    ) {
+      Swal.fire({
+        title: "Invalid Price",
+        text: "Enter a valid price.",
+        icon: "warning",
+        confirmButtonColor: primary,
+      });
+      return;
+    }
+
+    if (
+      product.stock === "" ||
+      product.stock === undefined ||
+      !Number.isInteger(Number(product.stock)) ||
+      Number(product.stock) < 0
+    ) {
+      Swal.fire({
+        title: "Invalid Stock",
+        text: "Enter a valid stock quantity.",
+        icon: "warning",
+        confirmButtonColor: primary,
+      });
+      return;
+    }
 
     const result = await Swal.fire({
       title: "Are you sure?",
@@ -119,67 +240,56 @@ export default function Editproduct() {
       cancelButtonText: "Cancel",
     });
 
-    if (result.isConfirmed) {
-      try {
-        Swal.fire({
-          title: "Updating Product...",
-          text: "Please wait",
-          allowOutsideClick: false,
-          didOpen: () => {
-            Swal.showLoading();
-          },
-        });
+    if (!result.isConfirmed) return;
 
-        const formData = new FormData();
+    try {
+      Swal.fire({
+        title: "Updating Product...",
+        text: "Please wait",
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        didOpen: () => {
+          Swal.showLoading();
+        },
+      });
 
-        formData.append("productName", product.productName);
-        formData.append("sku", product.sku);
-        formData.append("description", product.description);
-        formData.append("price", product.price);
-        formData.append("stock", product.stock);
+      const formData = new FormData();
 
-        if (product.productImage instanceof File) {
-          formData.append("productImage", product.productImage);
-        }
+      formData.append("productName", product.productName);
+      formData.append("sku", product.sku);
+      formData.append("description", product.description || "");
+      formData.append("price", product.price);
+      formData.append("stock", product.stock);
 
-        const res = await axios.put(
-          `${api_url}/view/updateproductbyid/${id}`,
-          formData,
-          {
-            withCredentials : true
-          }
-        );
-
-        Swal.fire({
-          title: "Updated!",
-          text: res.data.message || "Product updated successfully",
-          icon: "success",
-          confirmButtonColor: primary,
-        });
-
-        navigate("/admin/view-product");
-      } catch (er) {
-        Swal.fire({
-          title: "Update Failed!",
-          text:
-            er.response?.data?.message ||
-            "Something went wrong",
-          icon: "error",
-          confirmButtonColor: "#d33",
-        });
-
-        console.log(er);
+      if (product.productImage instanceof File) {
+        formData.append("productImage", product.productImage);
       }
+
+      const res = await axios.put(
+        `${API_URL}/view/updateproductbyid/${id}`,
+        formData,
+        {
+          withCredentials: true,
+        },
+      );
+
+      await Swal.fire({
+        title: "Updated!",
+        text: res.data.message || "Product updated successfully",
+        icon: "success",
+        confirmButtonColor: primary,
+      });
+
+      navigate("/admin/view-product");
+    } catch (er) {
+      Swal.fire({
+        title: "Update Failed!",
+        text: er.response?.data?.message || "Something went wrong",
+        icon: "error",
+        confirmButtonColor: "#d33",
+      });
     }
   };
-
-  // Image Preview
-  const imagePreview =
-    product.productImage instanceof File
-      ? URL.createObjectURL(product.productImage)
-      : product.productImage
-        ? `http://localhost:5600${product.productImage}`
-        : null;
 
   const inputSx = {
     "& .MuiOutlinedInput-root": {
@@ -235,12 +345,14 @@ export default function Editproduct() {
         {/* Page Heading */}
         <Stack
           direction={{ xs: "column", sm: "row" }}
-          justifyContent="space-between"
-          alignItems={{ xs: "flex-start", sm: "center" }}
           spacing={2}
-          sx={{ mb: 4 }}
+          sx={{
+            mb: 4,
+            justifyContent: "space-between",
+            alignItems: { xs: "flex-start", sm: "center" },
+          }}
         >
-          <Stack direction="row" spacing={2} alignItems="center">
+          <Stack direction="row" spacing={2} sx={{alignItems:"center"}}>
             <Avatar
               variant="rounded"
               sx={{
@@ -286,9 +398,8 @@ export default function Editproduct() {
           />
         </Stack>
 
-        <Box component="form" onSubmit={handlsubmit}>
-          <Grid container spacing={3} alignItems="flex-start">
-
+        <Box component="form" onSubmit={handleSubmit}>
+          <Grid container spacing={3} sx={{ alignItems: "flex-start" }}>
             {/* Edit Form */}
             <Grid size={{ xs: 12, lg: 7.5 }}>
               <Paper
@@ -301,7 +412,7 @@ export default function Editproduct() {
                 }}
               >
                 <Box sx={{ p: { xs: 2.5, sm: 3.5 } }}>
-                  <Stack direction="row" spacing={1.5} alignItems="center">
+                  <Stack direction="row" spacing={1.5} sx={{alignItems:"center"}}>
                     <Avatar
                       sx={{
                         width: 42,
@@ -329,10 +440,7 @@ export default function Editproduct() {
 
                   <Grid container spacing={2.5}>
                     {productFields.map((field) => (
-                      <Grid
-                        key={field.name}
-                        size={{ xs: 12, sm: field.size }}
-                      >
+                      <Grid key={field.name} size={{ xs: 12, sm: field.size }}>
                         <TextField
                           fullWidth
                           label={field.label}
@@ -340,13 +448,21 @@ export default function Editproduct() {
                           type={field.type}
                           name={field.name}
                           value={product[field.name] ?? ""}
-                          onChange={(e) =>
-                            setProduct({
-                              ...product,
-                              [field.name]: e.target.value,
-                            })
-                          }
+                          onChange={handleFieldChange}
                           sx={inputSx}
+                          slotProps={{
+                            inputLabel: {
+                              shrink:
+                                field.type === "number" ? true : undefined,
+                            },
+                            htmlInput:
+                              field.type === "number"
+                                ? {
+                                    min: field.name === "stock" ? 0 : undefined,
+                                    step: field.name === "stock" ? 1 : "any",
+                                  }
+                                : {},
+                          }}
                         />
                       </Grid>
                     ))}
@@ -393,16 +509,7 @@ export default function Editproduct() {
                         hidden
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-
-                          if (file) {
-                            setProduct({
-                              ...product,
-                              productImage: file,
-                            });
-                          }
-                        }}
+                        onChange={handleImageChange}
                       />
                     </Button>
 
@@ -412,6 +519,7 @@ export default function Editproduct() {
                       sx={{ mt: 1, display: "block" }}
                     >
                       Leave unchanged to keep the existing product image.
+                      Maximum image size: 5 MB.
                     </Typography>
                   </Box>
 
@@ -421,7 +529,7 @@ export default function Editproduct() {
                   <Stack
                     direction={{ xs: "column", sm: "row" }}
                     spacing={1.5}
-                    justifyContent="flex-end"
+                    sx={{ justifyContent: "flex-end" }}
                   >
                     <Button
                       variant="outlined"
@@ -452,7 +560,8 @@ export default function Editproduct() {
                         textTransform: "none",
                         boxShadow: "0 6px 16px rgba(99,102,241,0.25)",
                         "&:hover": {
-                          background: "linear-gradient(135deg, #4f46e5, #4338ca)",
+                          background:
+                            "linear-gradient(135deg, #4f46e5, #4338ca)",
                           boxShadow: "0 8px 20px rgba(99,102,241,0.35)",
                         },
                       }}
@@ -485,7 +594,7 @@ export default function Editproduct() {
                     color: "white",
                   }}
                 >
-                  <Stack direction="row" spacing={1.5} alignItems="center">
+                  <Stack direction="row" spacing={1.5} sx={{alignItems:"center"}}>
                     <Avatar
                       sx={{
                         bgcolor: "rgba(255,255,255,0.12)",
@@ -497,14 +606,9 @@ export default function Editproduct() {
                     </Avatar>
 
                     <Box>
-                      <Typography fontWeight={800}>
-                        Live Preview
-                      </Typography>
+                      <Typography fontWeight={800}>Live Preview</Typography>
 
-                      <Typography
-                        variant="caption"
-                        sx={{ color: "#cbd5e1" }}
-                      >
+                      <Typography variant="caption" sx={{ color: "#cbd5e1" }}>
                         Changes appear instantly
                       </Typography>
                     </Box>
@@ -536,7 +640,7 @@ export default function Editproduct() {
                         }}
                       />
                     ) : (
-                      <Stack alignItems="center" spacing={1}>
+                      <Stack sx={{alignItems:"center"}} spacing={1}>
                         <ImageOutlinedIcon
                           sx={{ fontSize: 55, color: "#94a3b8" }}
                         />
@@ -549,19 +653,11 @@ export default function Editproduct() {
                   </Box>
 
                   <Box sx={{ mt: 2.5 }}>
-                    <Typography
-                      variant="h6"
-                      fontWeight={800}
-                      color={dark}
-                    >
+                    <Typography variant="h6" fontWeight={800} color={dark}>
                       {product.productName || "Product Name"}
                     </Typography>
 
-                    <Typography
-                      variant="body2"
-                      color={muted}
-                      sx={{ mt: 0.7 }}
-                    >
+                    <Typography variant="body2" color={muted} sx={{ mt: 0.7 }}>
                       SKU: {product.sku || "SKU"}
                     </Typography>
 
@@ -578,8 +674,10 @@ export default function Editproduct() {
 
                     <Stack
                       direction="row"
-                      justifyContent="space-between"
-                      alignItems="center"
+                      sx={{
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
                     >
                       <Typography
                         variant="body2"

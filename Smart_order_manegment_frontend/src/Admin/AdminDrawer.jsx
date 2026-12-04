@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+
+import React, { useState, useRef } from "react";
 import Box from "@mui/material/Box";
 import Drawer from "@mui/material/Drawer";
 import AppBar from "@mui/material/AppBar";
@@ -11,7 +12,6 @@ import ListItemButton from "@mui/material/ListItemButton";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
 import Avatar from "@mui/material/Avatar";
-import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Divider from "@mui/material/Divider";
 import useMediaQuery from "@mui/material/useMediaQuery";
@@ -22,7 +22,6 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 
 import MenuIcon from "@mui/icons-material/Menu";
 import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
-import GroupRoundedIcon from "@mui/icons-material/GroupRounded";
 import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
 import ShoppingBagRoundedIcon from "@mui/icons-material/ShoppingBagRounded";
 import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
@@ -30,11 +29,13 @@ import NotificationsNoneRoundedIcon from "@mui/icons-material/NotificationsNoneR
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
 import PhoneIcon from "@mui/icons-material/Phone";
-import Swal from "sweetalert2";
 import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
 import ShoppingCartCheckoutIcon from "@mui/icons-material/ShoppingCartCheckout";
 import PaymentIcon from "@mui/icons-material/Payment";
+
+import Swal from "sweetalert2";
 import axios from "axios";
+
 const drawerWidth = 260;
 const collapsedWidth = 82;
 
@@ -48,8 +49,11 @@ export default function AdminDrawer({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const menuButtonRef = useRef(null);
+
   const username = localStorage.getItem("username") || "Admin";
-  const adminid = localStorage.getItem("userid");
+
+  const api_url = import.meta.env.VITE_API_URL;
 
   const menuItems = [
     {
@@ -83,17 +87,6 @@ export default function AdminDrawer({ children }) {
       to: "/admin/viewsellar",
     },
     {
-      text: "Create Purchase Order",
-      icon: <ShoppingCartCheckoutIcon />,
-      to: "/admin/addpurchaseorder",
-    },
-
-    {
-      text: "Recive Stock",
-      icon: <ShoppingCartCheckoutIcon />,
-      to: "/admin/recivestock",
-    },
-    {
       text: "View Purchase Order",
       icon: <ShoppingCartCheckoutIcon />,
       to: "/admin/viewpurchaseorder",
@@ -103,22 +96,18 @@ export default function AdminDrawer({ children }) {
       icon: <PaymentIcon />,
       to: "/admin/viewpayment",
     },
-
-    {
-      text: "All Suplier Payment List",
-      icon: <PaymentIcon />,
-      to: "/admin/viewallpaymentbyadmin",
-    },
-
-    {
-      text: "suplier payment",
-      icon: <PaymentIcon />,
-      to: "/admin/viewsellarpayment",
-    },
   ];
 
-  const api_url = import.meta.env.VITE_API_URL;
+  // Close mobile drawer and restore focus
+  const handleMobileDrawerClose = () => {
+    setMobileOpen(false);
 
+    requestAnimationFrame(() => {
+      menuButtonRef.current?.focus();
+    });
+  };
+
+  // Logout
   const handleLogout = async () => {
     const result = await Swal.fire({
       title: "Logout?",
@@ -131,25 +120,38 @@ export default function AdminDrawer({ children }) {
     });
 
     if (result.isConfirmed) {
-      axios.post(
-        `${api_url}/auth/logout`,
-        {},
-        {
-          withCredentials: true,
-        },
-      );
-      localStorage.removeItem("username");
-      localStorage.removeItem("email");
+      try {
+        await axios.post(
+          `${api_url}/auth/logout`,
+          {},
+          {
+            withCredentials: true,
+          }
+        );
 
-      navigate("/");
+        localStorage.removeItem("username");
+        localStorage.removeItem("email");
+        localStorage.removeItem("userid");
+        localStorage.removeItem("userId");
 
-      Swal.fire({
-        title: "Logged Out",
-        text: "You have successfully logged out.",
-        icon: "success",
-        timer: 1500,
-        showConfirmButton: false,
-      });
+        navigate("/");
+
+        Swal.fire({
+          title: "Logged Out",
+          text: "You have successfully logged out.",
+          icon: "success",
+          timer: 1500,
+          showConfirmButton: false,
+        });
+      } catch (error) {
+        console.error("Logout Error:", error);
+
+        Swal.fire({
+          title: "Logout Failed",
+          text: "Unable to logout. Please try again.",
+          icon: "error",
+        });
+      }
     }
   };
 
@@ -208,8 +210,9 @@ export default function AdminDrawer({ children }) {
 
         {mobile && (
           <IconButton
-            onClick={() => setMobileOpen(false)}
+            onClick={handleMobileDrawerClose}
             sx={{ color: "#fff", ml: "auto" }}
+            aria-label="Close navigation drawer"
           >
             <ChevronLeftRoundedIcon />
           </IconButton>
@@ -217,8 +220,6 @@ export default function AdminDrawer({ children }) {
       </Box>
 
       <Divider sx={{ borderColor: "#293548" }} />
-
-      {/* Admin Profile */}
 
       {/* Navigation */}
 
@@ -251,7 +252,11 @@ export default function AdminDrawer({ children }) {
                   <ListItemButton
                     component={Link}
                     to={item.to}
-                    onClick={() => setMobileOpen(false)}
+                    onClick={() => {
+                      if (mobile) {
+                        handleMobileDrawerClose();
+                      }
+                    }}
                     sx={{
                       minHeight: 49,
                       borderRadius: 2.5,
@@ -261,7 +266,8 @@ export default function AdminDrawer({ children }) {
                         ? "linear-gradient(100deg, #4f46e5, #6366f1)"
                         : "transparent",
 
-                      justifyContent: expanded || mobile ? "initial" : "center",
+                      justifyContent:
+                        expanded || mobile ? "initial" : "center",
 
                       "&:hover": {
                         background: active ? "#4f46e5" : "#1f2937",
@@ -284,9 +290,13 @@ export default function AdminDrawer({ children }) {
                     {(expanded || mobile) && (
                       <ListItemText
                         primary={item.text}
-                        primaryTypographyProps={{
-                          fontSize: 13,
-                          fontWeight: active ? 700 : 500,
+                        slotProps={{
+                          primary: {
+                            sx: {
+                              fontSize: 13,
+                              fontWeight: active ? 700 : 500,
+                            },
+                          },
                         }}
                       />
                     )}
@@ -313,6 +323,7 @@ export default function AdminDrawer({ children }) {
             minHeight: 48,
             justifyContent: expanded || mobile ? "initial" : "center",
             px: 1.8,
+
             "&:hover": {
               background: "#3f1d25",
             },
@@ -331,9 +342,13 @@ export default function AdminDrawer({ children }) {
           {(expanded || mobile) && (
             <ListItemText
               primary="Logout"
-              primaryTypographyProps={{
-                fontSize: 13,
-                fontWeight: 600,
+              slotProps={{
+                primary: {
+                  sx: {
+                    fontSize: 13,
+                    fontWeight: 600,
+                  },
+                },
               }}
             />
           )}
@@ -351,23 +366,22 @@ export default function AdminDrawer({ children }) {
         elevation={0}
         sx={{
           width: mobile ? "100%" : `calc(100% - ${currentWidth}px)`,
-
           ml: mobile ? 0 : `${currentWidth}px`,
-
           background: "#ffffff",
           color: "#111827",
           borderBottom: "1px solid #e5e7eb",
-
           transition: "all 0.25s",
         }}
       >
         <Toolbar sx={{ minHeight: "76px !important", px: 3 }}>
           <IconButton
+            ref={menuButtonRef}
+            aria-label="Open navigation menu"
             onClick={() => {
               if (mobile) {
                 setMobileOpen(true);
               } else {
-                setExpanded(!expanded);
+                setExpanded((prev) => !prev);
               }
             }}
             sx={{ mr: 2, color: "#374151" }}
@@ -407,7 +421,9 @@ export default function AdminDrawer({ children }) {
               width: 190,
             }}
           >
-            <SearchRoundedIcon sx={{ color: "#9ca3af", fontSize: 20 }} />
+            <SearchRoundedIcon
+              sx={{ color: "#9ca3af", fontSize: 20 }}
+            />
 
             <InputBase
               placeholder="Search..."
@@ -418,6 +434,7 @@ export default function AdminDrawer({ children }) {
           {/* Notifications */}
 
           <IconButton
+            aria-label="Notifications"
             sx={{ color: "#64748b", mr: 1 }}
             onClick={() => {
               navigate("/admin/notification");
@@ -428,9 +445,12 @@ export default function AdminDrawer({ children }) {
             </Badge>
           </IconButton>
 
+          {/* Admin Profile */}
+
           <IconButton
+            aria-label="Edit admin profile"
             onClick={() => {
-              navigate(`/admin/edit`);
+              navigate("/admin/edit");
             }}
           >
             <Avatar
@@ -453,7 +473,10 @@ export default function AdminDrawer({ children }) {
       <Drawer
         variant={mobile ? "temporary" : "permanent"}
         open={mobile ? mobileOpen : true}
-        onClose={() => setMobileOpen(false)}
+        onClose={handleMobileDrawerClose}
+        ModalProps={{
+          keepMounted: true,
+        }}
         sx={{
           width: mobile ? drawerWidth : currentWidth,
           flexShrink: 0,

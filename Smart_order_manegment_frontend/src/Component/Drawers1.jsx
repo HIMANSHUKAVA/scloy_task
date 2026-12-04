@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 
 import Box from "@mui/material/Box";
 import Drawer from "@mui/material/Drawer";
@@ -42,6 +42,16 @@ export default function Drawers1({ children }) {
 
   const navigate = useNavigate();
   const location = useLocation();
+
+  const menuButtonRef = useRef(null);
+
+  const handleDrawerClose = () => {
+    setOpen(false);
+
+    requestAnimationFrame(() => {
+      menuButtonRef.current?.focus();
+    });
+  };
 
   const drawerWidth = open ? 260 : 76;
 
@@ -241,9 +251,13 @@ export default function Drawers1({ children }) {
                   {open && (
                     <ListItemText
                       primary={item.text}
-                      primaryTypographyProps={{
-                        fontSize: 14,
-                        fontWeight: active ? 700 : 500,
+                      slotProps={{
+                        primary: {
+                          sx: {
+                            fontSize: 14,
+                            fontWeight: active ? 700 : 500,
+                          },
+                        },
                       }}
                     />
                   )}
@@ -323,9 +337,13 @@ export default function Drawers1({ children }) {
           {open && (
             <ListItemText
               primary="Logout"
-              primaryTypographyProps={{
-                fontSize: 14,
-                fontWeight: 600,
+              slotProps={{
+                primary: {
+                  sx: {
+                    fontSize: 14,
+                    fontWeight: 600,
+                  },
+                },
               }}
             />
           )}
@@ -352,6 +370,7 @@ export default function Drawers1({ children }) {
       >
         <Toolbar sx={{ minHeight: "72px !important", px: { xs: 2, md: 3 } }}>
           <IconButton
+            ref={menuButtonRef}
             onClick={() => setOpen(!open)}
             sx={{
               mr: 2,

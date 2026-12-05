@@ -31,6 +31,7 @@ import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
+import PageHeader from "../ReuseComponent/PageHeader";
 
 const sectionStyle = {
   p: { xs: 2, sm: 3, md: 3.5 },
@@ -341,8 +342,21 @@ export default function Addpurchaseorder() {
           p: { xs: 2, sm: 2.5, md: 3 },
         }}
       >
+        <PageHeader
+          title="Add Purchase Order"
+          subtitle="Create a new purchase order"
+          backPath="/admin/viewpurchaseorder"
+          breadcrumbs={[
+            { label: "Dashboard", path: "/admin/home" },
+            {
+              label: "Purchase Order",
+              path: "/admin/viewpurchaseorder",
+            },
+            { label: "Add Purchase Order" },
+          ]}
+        />
         {/* HEADER */}
-        <Stack
+        {/* <Stack
           direction={{ xs: "column", sm: "row" }}
           spacing={2}
           sx={{
@@ -407,15 +421,14 @@ export default function Addpurchaseorder() {
           >
             Cancel
           </Button>
-        </Stack>
+        </Stack> */}
 
         {/* SUPPLIER DETAILS */}
         <Paper elevation={0} sx={sectionStyle}>
           <Stack
             direction="row"
-            
             spacing={1.5}
-            sx={{ mb: 2 , alignItems : "center" }}
+            sx={{ mb: 2, alignItems: "center" }}
           >
             <StorefrontOutlinedIcon sx={{ color: "#4F46E5", fontSize: 23 }} />
 
@@ -507,7 +520,7 @@ export default function Addpurchaseorder() {
             direction="row"
             // alignItems="center"
             spacing={1.5}
-            sx={{ mb: 2 , alignItems:"center" }}
+            sx={{ mb: 2, alignItems: "center" }}
           >
             <ReceiptLongOutlinedIcon sx={{ color: "#4F46E5", fontSize: 23 }} />
 
@@ -600,7 +613,7 @@ export default function Addpurchaseorder() {
               mb: 2.5,
             }}
           >
-            <Stack direction="row" sx={{alignItems:"center"}} spacing={1.5}>
+            <Stack direction="row" sx={{ alignItems: "center" }} spacing={1.5}>
               <Inventory2OutlinedIcon sx={{ color: "#4F46E5", fontSize: 23 }} />
 
               <Box>
@@ -795,9 +808,8 @@ export default function Addpurchaseorder() {
         >
           <Stack
             direction="row"
-            
             spacing={1.5}
-            sx={{ mb: 2 , alignItems:"center" }}
+            sx={{ mb: 2, alignItems: "center" }}
           >
             <ReceiptLongOutlinedIcon sx={{ color: "#4F46E5", fontSize: 23 }} />
 

@@ -29,6 +29,7 @@ import MarkEmailReadIcon from "@mui/icons-material/MarkEmailRead";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import DeleteIcon from "@mui/icons-material/Delete";
+import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function Notification() {
   const api_url = import.meta.env.VITE_API_URL;
@@ -231,6 +232,16 @@ export default function Notification() {
           p: { xs: 2, md: 3 },
         }}
       >
+         <PageHeader
+                  // title="Wholesaler Management"
+                  // subtitle="View, search and manage all your wholesalers."
+                  backPath="/admin/home"
+                  breadcrumbs={[
+                    { label: "Dashboard", path: "/admin/home" },
+        
+                    { label: "notification" },
+                  ]}
+                />
         {/* Header */}
         <Stack
           direction={{ xs: "column", sm: "row" }}

@@ -1,4 +1,3 @@
-
 import React, { useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
@@ -30,10 +29,10 @@ export default function PriceSummary({
   const { subtotal, taxAmount, grandTotal } = useMemo(() => {
     const calculatedSubtotal = priceValue * quantityValue;
     const calculatedTax = Number(
-      ((calculatedSubtotal * taxValue) / 100).toFixed(2)
+      ((calculatedSubtotal * taxValue) / 100).toFixed(2),
     );
     const calculatedTotal = Number(
-      (calculatedSubtotal + calculatedTax).toFixed(2)
+      (calculatedSubtotal + calculatedTax).toFixed(2),
     );
 
     return {
@@ -94,27 +93,27 @@ export default function PriceSummary({
         orderData,
         {
           withCredentials: true,
-        }
+        },
       );
 
       const orderId = res.data?.deta?._id;
 
       if (!orderId) {
         throw new Error(
-          res.data?.message || "Order ID was not returned by the server."
+          res.data?.message || "Order ID was not returned by the server.",
         );
       }
 
       await Swal.fire({
         icon: "success",
         title: "Order Placed!",
-        text:
-          res.data?.message ||
-          "Your order has been placed successfully.",
+        text: res.data?.message || "Your order has been placed successfully.",
         confirmButtonColor: "#2e7d32",
       });
 
-      navigate(`/user/payment/${orderId}`);
+      navigate(`/user/payment/${orderId}`, {
+        state: { from: "single view" },
+      });
     } catch (error) {
       console.error("Create Order Error:", error);
 
@@ -160,9 +159,7 @@ export default function PriceSummary({
             gap: 2,
           }}
         >
-          <Typography sx={{ color: "text.secondary" }}>
-            Price
-          </Typography>
+          <Typography sx={{ color: "text.secondary" }}>Price</Typography>
 
           <Typography sx={{ fontWeight: 600 }}>
             ₹{formatPrice(priceValue)}
@@ -176,13 +173,9 @@ export default function PriceSummary({
             gap: 2,
           }}
         >
-          <Typography sx={{ color: "text.secondary" }}>
-            Quantity
-          </Typography>
+          <Typography sx={{ color: "text.secondary" }}>Quantity</Typography>
 
-          <Typography sx={{ fontWeight: 600 }}>
-            {quantityValue}
-          </Typography>
+          <Typography sx={{ fontWeight: 600 }}>{quantityValue}</Typography>
         </Box>
 
         <Box
@@ -192,9 +185,7 @@ export default function PriceSummary({
             gap: 2,
           }}
         >
-          <Typography sx={{ color: "text.secondary" }}>
-            Subtotal
-          </Typography>
+          <Typography sx={{ color: "text.secondary" }}>Subtotal</Typography>
 
           <Typography sx={{ fontWeight: 600 }}>
             ₹{formatPrice(subtotal)}
@@ -227,9 +218,7 @@ export default function PriceSummary({
             gap: 2,
           }}
         >
-          <Typography sx={{ fontWeight: "bold" }}>
-            Grand Total
-          </Typography>
+          <Typography sx={{ fontWeight: "bold" }}>Grand Total</Typography>
 
           <Typography
             variant="h6"

@@ -1,4 +1,3 @@
-
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import Drawers1 from "../Component/Drawers1";
@@ -23,6 +22,7 @@ import SupportAgentOutlinedIcon from "@mui/icons-material/SupportAgentOutlined";
 import SecurityOutlinedIcon from "@mui/icons-material/SecurityOutlined";
 import FavoriteBorderOutlinedIcon from "@mui/icons-material/FavoriteBorderOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
+import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function Home() {
   const navigate = useNavigate();
@@ -187,6 +187,15 @@ export default function Home() {
           overflowX: "hidden",
         }}
       >
+        <PageHeader
+                  // title="Wholesaler Management"
+                  // subtitle="View, search and manage all your wholesalers."
+                  backPath="/home"
+                  breadcrumbs={[
+                    {label : "User"},
+                    { label: "Dashboard", path: "/home" },
+                  ]}
+                />
         {/* PAGE HEADING */}
         <Box sx={{ mb: { xs: 2.5, md: 3 } }}>
           <Typography
@@ -307,7 +316,9 @@ export default function Home() {
                   fullWidth
                   variant="contained"
                   endIcon={<ArrowForwardIcon />}
-                  onClick={() => navigate("/view-product")}
+                  onClick={() =>
+                    navigate("/view-product", { state: { from: "dashboard" } })
+                  }
                   sx={{
                     bgcolor: "#fff",
                     color: "#3730a3",
@@ -536,11 +547,7 @@ export default function Home() {
 
             <Divider sx={{ mb: 2.5, borderColor: "#edf0f5" }} />
 
-            <Stack
-              direction="row"
-              spacing={2}
-              sx={{ alignItems: "center" }}
-            >
+            <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
               <Box
                 sx={{
                   width: 42,
@@ -622,7 +629,9 @@ export default function Home() {
             <Stack spacing={1.5}>
               <Button
                 fullWidth
-                onClick={() => navigate("/view-product")}
+                onClick={() =>
+                  navigate("/view-product", { state: { from: "dashboard" } })
+                }
                 endIcon={<ArrowForwardIcon />}
                 sx={{
                   justifyContent: "space-between",
@@ -939,7 +948,7 @@ export default function Home() {
               variant="contained"
               fullWidth
               endIcon={<ArrowForwardIcon />}
-              onClick={() => navigate("/view-product")}
+              onClick={() => navigate("/view-product" , {state : {from : "dashboard"}})}
               sx={{
                 width: { xs: "100%", md: "auto" },
                 px: 3,

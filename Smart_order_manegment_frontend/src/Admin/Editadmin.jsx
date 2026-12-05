@@ -1,4 +1,3 @@
-
 import axios from "axios";
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -9,7 +8,7 @@ import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
 import Swal from "sweetalert2";
-
+import PageHeader from "../ReuseComponent/PageHeader";
 export default function Editadmin() {
   const api_url = import.meta.env.VITE_API_URL;
   const userId = localStorage.getItem("userId");
@@ -32,7 +31,7 @@ export default function Editadmin() {
         `${api_url}/auth/admin/finduserbyid/${userId}`,
         {
           withCredentials: true,
-        }
+        },
       );
 
       setdeta({
@@ -192,7 +191,7 @@ export default function Editadmin() {
         updatedData,
         {
           withCredentials: true,
-        }
+        },
       );
 
       await Swal.fire({
@@ -224,6 +223,16 @@ export default function Editadmin() {
           p: { xs: 2, sm: 3, md: 4 },
         }}
       >
+        <PageHeader
+          // title="Wholesaler Management"
+          // subtitle="View, search and manage all your wholesalers."
+          backPath="/admin/home"
+          breadcrumbs={[
+            { label: "Dashboard", path: "/admin/home" },
+
+            { label: "Edit AdminDetails" },
+          ]}
+        />
         <Box sx={{ mb: 3 }}>
           <Typography variant="h5" fontWeight={700} color="#20243a">
             Edit Admin

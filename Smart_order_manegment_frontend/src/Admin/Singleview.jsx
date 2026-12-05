@@ -1,7 +1,7 @@
 import axios from "axios";
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-
+import { useLocation } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
 import Paper from "@mui/material/Paper";
@@ -30,6 +30,7 @@ import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
 
 import AdminDrawer from "./AdminDrawer";
 import Swal from "sweetalert2";
+import PageHeader from "../ReuseComponent/PageHeader";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -81,6 +82,10 @@ export default function Singleview() {
   // Stock Status
   const stock = Number(product.stock || 0);
 
+  const location = useLocation();
+
+  const isFromOrder = location.state?.from === "order";
+  
   const stockStatus =
     stock <= 0 ? "Out of Stock" : stock <= 5 ? "Low Stock" : "In Stock";
 
@@ -250,6 +255,26 @@ export default function Singleview() {
           </Paper>
         ) : (
           <>
+            <PageHeader
+              title="Product Details"
+              subtitle="View product information"
+              backPath={
+                isFromOrder ? "/admin/vieworder" : "/admin/view-product"
+              }
+              breadcrumbs={
+                isFromOrder
+                  ? [
+                      { label: "Dashboard", path: "/admin/home" },
+                      { label: "Orders", path: "/admin/vieworder" },
+                      { label: "Product Details" },
+                    ]
+                  : [
+                      { label: "Dashboard", path: "/admin/home" },
+                      { label: "Products", path: "/admin/view-product" },
+                      { label: "Product Details" },
+                    ]
+              }
+            />
             {/* Page Header */}
             <Stack
               direction={{ xs: "column", sm: "row" }}
@@ -289,7 +314,7 @@ export default function Singleview() {
               </Stack>
 
               <Stack direction="row" spacing={1}>
-                <Button
+                {/* <Button
                   variant="outlined"
                   startIcon={<ArrowBackIcon />}
                   onClick={() => navigate(-1)}
@@ -303,9 +328,9 @@ export default function Singleview() {
                   }}
                 >
                   Back
-                </Button>
+                </Button> */}
 
-                <Button
+                {/* <Button
                   variant="contained"
                   startIcon={<EditIcon />}
                   onClick={() => navigate(`/admin/edit-product/${id}`)}
@@ -323,7 +348,7 @@ export default function Singleview() {
                   }}
                 >
                   Edit Product
-                </Button>
+                </Button> */}
               </Stack>
             </Stack>
 

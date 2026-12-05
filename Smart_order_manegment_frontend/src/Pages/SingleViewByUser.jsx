@@ -24,6 +24,7 @@ import VerifiedOutlinedIcon from "@mui/icons-material/VerifiedOutlined";
 
 import Drawers1 from "../Component/Drawers1";
 import PriceSummary from "../ReuseComponent/PriceSummary";
+import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function SingleViewByUser() {
   const [product, setProduct] = useState(null);
@@ -201,6 +202,16 @@ export default function SingleViewByUser() {
           pt: { xs: 8, md: 9 },
         }}
       >
+        <PageHeader
+          // title="Wholesaler Management"
+          // subtitle="View, search and manage all your wholesalers."
+          backPath="/view-product"
+          breadcrumbs={[
+            { label: "Dashboard", path: "/home" },
+            { label: "view products", path: "/view-product" },
+            { label: "product details" },
+          ]}
+        />
         <Stack
           direction={{ xs: "column", sm: "row" }}
           sx={{

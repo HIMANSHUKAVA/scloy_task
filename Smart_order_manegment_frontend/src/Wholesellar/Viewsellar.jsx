@@ -1,4 +1,3 @@
-
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import AdminDrawer from "../Admin/AdminDrawer";
 import axios from "axios";
@@ -40,6 +39,7 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
+import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function Viewsellar() {
   const navigate = useNavigate();
@@ -145,14 +145,10 @@ export default function Viewsellar() {
       const first = a[sort.field] ?? "";
       const second = b[sort.field] ?? "";
 
-      const result = String(first).localeCompare(
-        String(second),
-        undefined,
-        {
-          numeric: true,
-          sensitivity: "base",
-        },
-      );
+      const result = String(first).localeCompare(String(second), undefined, {
+        numeric: true,
+        sensitivity: "base",
+      });
 
       return sort.direction === "asc" ? result : -result;
     });
@@ -314,12 +310,9 @@ export default function Viewsellar() {
     if (!result.isConfirmed) return;
 
     try {
-      const res = await axios.delete(
-        `${api_url}/sellar/deletesellar/${id}`,
-        {
-          withCredentials: true,
-        },
-      );
+      const res = await axios.delete(`${api_url}/sellar/deletesellar/${id}`, {
+        withCredentials: true,
+      });
 
       setdeta((prev) => prev.filter((item) => item._id !== id));
 
@@ -361,6 +354,16 @@ export default function Viewsellar() {
           py: 4,
         }}
       >
+        <PageHeader
+          title="Wholesaler Management"
+          subtitle="View, search and manage all your wholesalers."
+          backPath="/admin/home"
+          breadcrumbs={[
+            { label: "Dashboard", path: "/admin/home" },
+            
+            { label: "Wholesaler maneg" },
+          ]}
+        />
         <Box sx={{ maxWidth: 1550, mx: "auto" }}>
           {/* PAGE HEADER */}
           <Stack
@@ -372,24 +375,6 @@ export default function Viewsellar() {
               mb: 3,
             }}
           >
-            <Box sx={{ flexGrow: 1 }}>
-              <Typography
-                fontSize={{ xs: 25, md: 30 }}
-                fontWeight={800}
-                color="#172554"
-              >
-                Wholesaler Management
-              </Typography>
-
-              <Typography
-                color="#64748b"
-                fontSize={14}
-                sx={{ mt: 0.5 }}
-              >
-                View, search and manage all your wholesalers.
-              </Typography>
-            </Box>
-
             <Box>
               <Button
                 variant="contained"
@@ -438,11 +423,7 @@ export default function Viewsellar() {
                 borderRadius: 3,
               }}
             >
-              <Stack
-                direction="row"
-                spacing={2}
-                sx={{ alignItems: "center" }}
-              >
+              <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
                 <Avatar sx={{ bgcolor: "#eef2ff", color: "#4f46e5" }}>
                   <StorefrontIcon />
                 </Avatar>
@@ -466,11 +447,7 @@ export default function Viewsellar() {
                 borderRadius: 3,
               }}
             >
-              <Stack
-                direction="row"
-                spacing={2}
-                sx={{ alignItems: "center" }}
-              >
+              <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
                 <Avatar sx={{ bgcolor: "#dcfce7", color: "#16a34a" }}>
                   <BusinessIcon />
                 </Avatar>
@@ -494,11 +471,7 @@ export default function Viewsellar() {
                 borderRadius: 3,
               }}
             >
-              <Stack
-                direction="row"
-                spacing={2}
-                sx={{ alignItems: "center" }}
-              >
+              <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
                 <Avatar sx={{ bgcolor: "#fee2e2", color: "#dc2626" }}>
                   <PersonOutlineIcon />
                 </Avatar>
@@ -542,11 +515,7 @@ export default function Viewsellar() {
                   All Wholesalers
                 </Typography>
 
-                <Typography
-                  fontSize={13}
-                  color="#64748b"
-                  sx={{ mt: 0.5 }}
-                >
+                <Typography fontSize={13} color="#64748b" sx={{ mt: 0.5 }}>
                   {filtereddata.length} records found
                 </Typography>
               </Box>
@@ -623,10 +592,7 @@ export default function Viewsellar() {
                     <TableRow>
                       <TableCell colSpan={9} align="center" sx={{ py: 7 }}>
                         <CircularProgress size={32} />
-                        <Typography
-                          color="text.secondary"
-                          sx={{ mt: 1 }}
-                        >
+                        <Typography color="text.secondary" sx={{ mt: 1 }}>
                           Loading wholesalers...
                         </Typography>
                       </TableCell>
@@ -758,9 +724,7 @@ export default function Viewsellar() {
                             <EmailOutlinedIcon
                               sx={{ fontSize: 16, color: "#94a3b8" }}
                             />
-                            <Typography fontSize={13}>
-                              {item.Email}
-                            </Typography>
+                            <Typography fontSize={13}>{item.Email}</Typography>
                           </Stack>
                         </TableCell>
 
@@ -902,11 +866,7 @@ export default function Viewsellar() {
               Edit Wholesaler
             </Typography>
 
-            <Typography
-              fontSize={13}
-              color="#64748b"
-              sx={{ mt: 0.4 }}
-            >
+            <Typography fontSize={13} color="#64748b" sx={{ mt: 0.4 }}>
               Update wholesaler information
             </Typography>
           </Box>

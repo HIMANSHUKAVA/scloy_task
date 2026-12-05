@@ -1,4 +1,3 @@
-
 import React, { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 
@@ -23,6 +22,7 @@ import AdminDrawer from "./AdminDrawer";
 import Orderchart from "../Chart/Orderchart";
 import Productchart from "../Chart/Productchart";
 import OderCard from "../Component/OderCard";
+import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function AdminHome() {
   const [deta, setdeta] = useState([]);
@@ -46,7 +46,7 @@ export default function AdminHome() {
       Swal.fire(
         "Error",
         er.response?.data?.message || "Unable to fetch users",
-        "error"
+        "error",
       );
     } finally {
       setLoading(false);
@@ -60,26 +60,15 @@ export default function AdminHome() {
   // STATISTICS
   const totalUsers = deta.length;
 
-  const activeUsers = deta.filter((user) =>
-    Boolean(user.isActive)
-  ).length;
+  const activeUsers = deta.filter((user) => Boolean(user.isActive)).length;
 
   const disabledUsers = totalUsers - activeUsers;
 
   const activePercentage =
-    totalUsers > 0
-      ? Math.round((activeUsers / totalUsers) * 100)
-      : 0;
+    totalUsers > 0 ? Math.round((activeUsers / totalUsers) * 100) : 0;
 
   // STATISTICS CARD
-  const StatCard = ({
-    title,
-    value,
-    subtitle,
-    icon,
-    color,
-    background,
-  }) => (
+  const StatCard = ({ title, value, subtitle, icon, color, background }) => (
     <Card
       elevation={0}
       sx={{
@@ -182,6 +171,17 @@ export default function AdminHome() {
           overflowX: "hidden",
         }}
       >
+        <PageHeader
+          // title="Wholesaler Management"
+          // subtitle="View, search and manage all your wholesalers."
+          backPath="/admin/home"
+          breadcrumbs={[
+             { label: "User Managment" },
+            { label: "Dashboard", path: "/admin/home" },
+
+           
+          ]}
+        />
         {/* PAGE HEADER */}
 
         <Stack
@@ -208,11 +208,7 @@ export default function AdminHome() {
               User Management
             </Typography>
 
-            <Typography
-              color="#94a3b8"
-              fontSize={12}
-              sx={{ mt: 0.7 }}
-            >
+            <Typography color="#94a3b8" fontSize={12} sx={{ mt: 0.7 }}>
               Dashboard / Users / Manage Users
             </Typography>
           </Box>

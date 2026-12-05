@@ -2,7 +2,7 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import axios from "axios";
 import Swal from "sweetalert2";
-
+import PageHeader from "../ReuseComponent/PageHeader"
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
@@ -221,6 +221,16 @@ export default function ContectView() {
         }}
       >
         {/* HEADER */}
+        <PageHeader
+          // title="Wholesaler Management"
+          // subtitle="View, search and manage all your wholesalers."
+          backPath="/admin/home"
+          breadcrumbs={[
+            { label: "Dashboard", path: "/admin/home" },
+
+            { label: "Users Query" },
+          ]}
+        />
 
         <Stack
           direction={{ xs: "column", sm: "row" }}

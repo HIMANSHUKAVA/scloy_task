@@ -24,6 +24,7 @@ import axios from "axios";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 import AdminDrawer from "./AdminDrawer";
+import PageHeader from "../ReuseComponent/PageHeader";
 
 const primary = "#6366f1";
 const dark = "#111827";
@@ -267,6 +268,20 @@ export default function Addproduct() {
           pb: 5,
         }}
       >
+        <PageHeader
+          // title="Wholesaler Management"
+          // subtitle="View, search and manage all your wholesalers."
+          backPath="/admin/view-product"
+          breadcrumbs={[
+            { label: "Dashboard", path: "/admin/home" },
+
+            { label: "Product View", path: "/admin/view-product" },
+            {
+              label: "Add product",
+            },
+          ]}
+        />
+
         {/* Page Heading */}
         <Stack
           direction={{ xs: "column", sm: "row" }}
@@ -535,7 +550,11 @@ export default function Addproduct() {
                     color: "white",
                   }}
                 >
-                  <Stack direction="row" spacing={1.5}  sx={{alignItems:"center"}}>
+                  <Stack
+                    direction="row"
+                    spacing={1.5}
+                    sx={{ alignItems: "center" }}
+                  >
                     <Avatar
                       sx={{
                         bgcolor: "rgba(255,255,255,0.12)",

@@ -61,7 +61,7 @@ export async function remove_cart(productid, userid) {
     },
   );
 
-  console.log("Remove Result:", result);
+  // console.log("Remove Result:", result);
 
   return result.modifiedCount > 0;
 }

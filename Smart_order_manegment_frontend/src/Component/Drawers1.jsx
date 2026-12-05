@@ -83,6 +83,7 @@ export default function Drawers1({ children }) {
       text: "Products",
       icon: <Inventory2Icon />,
       to: "/view-product",
+      state: { from: "drawer" },
     },
     {
       text: "My Orders",
@@ -216,6 +217,7 @@ export default function Drawers1({ children }) {
                 <ListItemButton
                   component={Link}
                   to={item.to}
+                  state={item.state}
                   onClick={handleMenuClick}
                   sx={{
                     minHeight: 50,

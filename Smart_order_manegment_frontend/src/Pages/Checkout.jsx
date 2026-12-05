@@ -1,4 +1,3 @@
-
 import React, { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -22,6 +21,7 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import PaymentOutlinedIcon from "@mui/icons-material/PaymentOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
+import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function Checkout() {
   const location = useLocation();
@@ -49,7 +49,7 @@ export default function Checkout() {
   const totalItems = useMemo(() => {
     return products.reduce(
       (total, item) => total + (Number(item.quantity) || 1),
-      0
+      0,
     );
   }, [products]);
 
@@ -80,11 +80,7 @@ export default function Checkout() {
     const quantity = Number(item.quantity) || 1;
     const stock = Number(item.stock);
 
-    return (
-      !Number.isFinite(stock) ||
-      stock <= 0 ||
-      quantity > stock
-    );
+    return !Number.isFinite(stock) || stock <= 0 || quantity > stock;
   });
 
   // Place Order
@@ -152,16 +148,14 @@ export default function Checkout() {
         orderData,
         {
           withCredentials: true,
-        }
+        },
       );
 
       const createdOrder = res.data?.data?.order;
       const createdPayment = res.data?.data?.payment;
 
       if (!createdOrder?._id || !createdPayment) {
-        throw new Error(
-          "Order or payment details not received."
-        );
+        throw new Error("Order or payment details not received.");
       }
 
       await Swal.fire({
@@ -174,7 +168,10 @@ export default function Checkout() {
       });
 
       // Navigate to Payment Page
-      navigate(`/user/payment/${createdOrder._id}`);
+      navigate(`/user/payment/${createdOrder._id}` , {
+        state : {from : "cart"}
+      });
+
     } catch (error) {
       console.log("Checkout Error:", error);
 
@@ -228,10 +225,7 @@ export default function Checkout() {
               No Products Found
             </Typography>
 
-            <Typography
-              color="text.secondary"
-              sx={{ mt: 1, mb: 3 }}
-            >
+            <Typography color="text.secondary" sx={{ mt: 1, mb: 3 }}>
               Please add products to your cart before checkout.
             </Typography>
 
@@ -263,6 +257,16 @@ export default function Checkout() {
           pb: 6,
         }}
       >
+        <PageHeader
+          // title="Wholesaler Management"
+          // subtitle="View, search and manage all your wholesalers."
+          backPath="/cart"
+          breadcrumbs={[
+            { label: "Dashboard", path: "/home" },
+            { label: "ADD TO CART", path: "/cart" },
+            { label: "checkout" },
+          ]}
+        />
         <Box sx={{ maxWidth: 1400, mx: "auto" }}>
           {/* Header */}
           <Stack
@@ -285,10 +289,7 @@ export default function Checkout() {
                 Checkout
               </Typography>
 
-              <Typography
-                color="text.secondary"
-                sx={{ mt: 0.5 }}
-              >
+              <Typography color="text.secondary" sx={{ mt: 0.5 }}>
                 Review your order before proceeding to payment
               </Typography>
             </Box>
@@ -308,11 +309,7 @@ export default function Checkout() {
             />
           </Stack>
 
-          <Grid
-            container
-            spacing={3}
-            alignItems="flex-start"
-          >
+          <Grid container spacing={3} alignItems="flex-start">
             {/* Product Details */}
             <Grid size={{ xs: 12, lg: 8 }}>
               <Paper
@@ -329,20 +326,10 @@ export default function Checkout() {
                   spacing={1.5}
                   sx={{ mb: 2.5 }}
                 >
-                  <Stack
-                    direction="row"
-                    spacing={1.5}
-                    alignItems="center"
-                  >
-                    <ShoppingBagOutlinedIcon
-                      sx={{ color: "#253b80" }}
-                    />
+                  <Stack direction="row" spacing={1.5} alignItems="center">
+                    <ShoppingBagOutlinedIcon sx={{ color: "#253b80" }} />
 
-                    <Typography
-                      variant="h6"
-                      fontWeight={850}
-                      color="#172554"
-                    >
+                    <Typography variant="h6" fontWeight={850} color="#172554">
                       Order Items
                     </Typography>
                   </Stack>
@@ -426,10 +413,7 @@ export default function Checkout() {
                             {item.productName}
                           </Typography>
 
-                          <Typography
-                            variant="caption"
-                            color="text.secondary"
-                          >
+                          <Typography variant="caption" color="text.secondary">
                             SKU: {item.sku || "N/A"}
                           </Typography>
 
@@ -438,8 +422,7 @@ export default function Checkout() {
                             color="text.secondary"
                             sx={{ mt: 1 }}
                           >
-                            ₹{formatPrice(item.price)} ×{" "}
-                            {item.quantity || 1}
+                            ₹{formatPrice(item.price)} × {item.quantity || 1}
                           </Typography>
                         </Box>
 
@@ -453,10 +436,7 @@ export default function Checkout() {
                             minWidth: { sm: 130 },
                           }}
                         >
-                          <Typography
-                            variant="caption"
-                            color="text.secondary"
-                          >
+                          <Typography variant="caption" color="text.secondary">
                             ITEM TOTAL
                           </Typography>
 
@@ -468,7 +448,7 @@ export default function Checkout() {
                             ₹
                             {formatPrice(
                               Number(item.price || 0) *
-                                (Number(item.quantity) || 1)
+                                (Number(item.quantity) || 1),
                             )}
                           </Typography>
                         </Box>
@@ -493,20 +473,10 @@ export default function Checkout() {
                   top: 100,
                 }}
               >
-                <Stack
-                  direction="row"
-                  alignItems="center"
-                  spacing={1.5}
-                >
-                  <ReceiptLongOutlinedIcon
-                    sx={{ color: "#253b80" }}
-                  />
+                <Stack direction="row" alignItems="center" spacing={1.5}>
+                  <ReceiptLongOutlinedIcon sx={{ color: "#253b80" }} />
 
-                  <Typography
-                    variant="h6"
-                    fontWeight={850}
-                    color="#172554"
-                  >
+                  <Typography variant="h6" fontWeight={850} color="#172554">
                     Price Summary
                   </Typography>
                 </Stack>
@@ -523,9 +493,7 @@ export default function Checkout() {
                       Total Products
                     </Typography>
 
-                    <Typography fontWeight={750}>
-                      {products.length}
-                    </Typography>
+                    <Typography fontWeight={750}>{products.length}</Typography>
                   </Stack>
 
                   <Stack
@@ -537,9 +505,7 @@ export default function Checkout() {
                       Total Quantity
                     </Typography>
 
-                    <Typography fontWeight={750}>
-                      {totalItems}
-                    </Typography>
+                    <Typography fontWeight={750}>{totalItems}</Typography>
                   </Stack>
 
                   <Stack
@@ -547,9 +513,7 @@ export default function Checkout() {
                     justifyContent="space-between"
                     spacing={2}
                   >
-                    <Typography color="text.secondary">
-                      Subtotal
-                    </Typography>
+                    <Typography color="text.secondary">Subtotal</Typography>
 
                     <Typography fontWeight={750}>
                       ₹{formatPrice(subtotal)}
@@ -575,14 +539,9 @@ export default function Checkout() {
                     justifyContent="space-between"
                     spacing={2}
                   >
-                    <Typography color="text.secondary">
-                      Shipping
-                    </Typography>
+                    <Typography color="text.secondary">Shipping</Typography>
 
-                    <Typography
-                      color="success.main"
-                      fontWeight={750}
-                    >
+                    <Typography color="success.main" fontWeight={750}>
                       Free
                     </Typography>
                   </Stack>
@@ -596,18 +555,11 @@ export default function Checkout() {
                   alignItems="center"
                   spacing={2}
                 >
-                  <Typography
-                    fontWeight={850}
-                    color="#172554"
-                  >
+                  <Typography fontWeight={850} color="#172554">
                     Grand Total
                   </Typography>
 
-                  <Typography
-                    variant="h5"
-                    fontWeight={900}
-                    color="#253b80"
-                  >
+                  <Typography variant="h5" fontWeight={900} color="#253b80">
                     ₹{formatPrice(grandTotal)}
                   </Typography>
                 </Stack>
@@ -620,10 +572,7 @@ export default function Checkout() {
                   onClick={HandlePlaceOrder}
                   startIcon={
                     loading ? (
-                      <CircularProgress
-                        size={18}
-                        color="inherit"
-                      />
+                      <CircularProgress size={18} color="inherit" />
                     ) : (
                       <PaymentOutlinedIcon />
                     )
@@ -636,12 +585,10 @@ export default function Checkout() {
                     fontSize: 15,
                     fontWeight: 800,
                     bgcolor: "#253b80",
-                    background:
-                      "linear-gradient(135deg,#253b80,#536dce)",
+                    background: "linear-gradient(135deg,#253b80,#536dce)",
                     "&:hover": {
                       bgcolor: "#192c65",
-                      background:
-                        "linear-gradient(135deg,#192c65,#4059b4)",
+                      background: "linear-gradient(135deg,#192c65,#4059b4)",
                     },
                   }}
                 >
@@ -680,11 +627,7 @@ export default function Checkout() {
 
                 <Divider sx={{ my: 2.5 }} />
 
-                <Stack
-                  direction="row"
-                  spacing={1}
-                  alignItems="center"
-                >
+                <Stack direction="row" spacing={1} alignItems="center">
                   <LockOutlinedIcon
                     sx={{
                       color: "#16a34a",
@@ -692,10 +635,7 @@ export default function Checkout() {
                     }}
                   />
 
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                  >
+                  <Typography variant="caption" color="text.secondary">
                     Your payment details are handled securely.
                   </Typography>
                 </Stack>

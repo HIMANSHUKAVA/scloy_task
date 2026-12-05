@@ -34,6 +34,7 @@ import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
+import PageHeader from "../ReuseComponent/PageHeader";
 
 // Get User Name
 const getUserName = (item) => {
@@ -158,6 +159,7 @@ function SummaryCard({
         },
       }}
     >
+      
       <CardContent sx={{ p: 2.5 }}>
         <Stack
           direction="row"
@@ -332,6 +334,17 @@ export default function Paymentview() {
           p: { xs: 2, md: 3 },
         }}
       >
+
+        <PageHeader
+                  // title="Wholesaler Management"
+                  // subtitle="View, search and manage all your wholesalers."
+                  backPath="/admin/home"
+                  breadcrumbs={[
+                    { label: "Dashboard", path: "/admin/home" },
+        
+                    { label: "view users payment history" },
+                  ]}
+                />
         {/* Header */}
         <Stack
           direction={{ xs: "column", sm: "row" }}

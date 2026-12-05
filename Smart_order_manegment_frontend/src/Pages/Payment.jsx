@@ -1,7 +1,6 @@
-
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Swal from "sweetalert2";
 
 import Box from "@mui/material/Box";
@@ -31,6 +30,7 @@ import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
 import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
 
 import Drawers1 from "../Component/Drawers1";
+import PageHeader from "../ReuseComponent/PageHeader";
 
 const paymentOptions = [
   {
@@ -67,6 +67,12 @@ export default function Payment() {
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [cancelLoading, setCancelLoading] = useState(false);
 
+  const location = useLocation();
+
+  const isFromOrder = location.state?.from === "single view";
+  const isFromMyOrder = location.state?.from === "myorder";
+  const isFromCart = location.state?.from === "cart";
+
   const { id } = useParams();
   const navigate = useNavigate();
   const api_url = import.meta.env.VITE_API_URL;
@@ -90,7 +96,7 @@ export default function Payment() {
           {
             withCredentials: true,
             signal: controller.signal,
-          }
+          },
         );
 
         if (!controller.signal.aborted) {
@@ -144,7 +150,7 @@ export default function Payment() {
     const result = await Swal.fire({
       title: "Confirm Payment?",
       html: `You are about to pay <b>₹${formatPrice(
-        order.grandTotal
+        order.grandTotal,
       )}</b> using <b>${paymentMethod}</b>.`,
       icon: "question",
       showCancelButton: true,
@@ -167,7 +173,7 @@ export default function Payment() {
         },
         {
           withCredentials: true,
-        }
+        },
       );
 
       setPayment(
@@ -175,15 +181,14 @@ export default function Payment() {
           ...payment,
           Payment_Status: "Paid",
           Payment_Method: paymentMethod,
-        }
+        },
       );
 
       const successResult = await Swal.fire({
         icon: "success",
         title: "Payment Successful!",
         text:
-          res.data?.message ||
-          "Your payment has been completed successfully.",
+          res.data?.message || "Your payment has been completed successfully.",
         confirmButtonText: "Continue",
         confirmButtonColor: "#16a34a",
       });
@@ -195,7 +200,7 @@ export default function Payment() {
             {
               withCredentials: true,
               responseType: "blob",
-            }
+            },
           );
 
           const pdfBlob = new Blob([invoiceRes.data], {
@@ -271,7 +276,7 @@ export default function Payment() {
         },
         {
           withCredentials: true,
-        }
+        },
       );
 
       await Swal.fire({
@@ -326,9 +331,7 @@ export default function Payment() {
             textAlign: "center",
           }}
         >
-          <Typography variant="h6">
-            Payment details not found
-          </Typography>
+          <Typography variant="h6">Payment details not found</Typography>
 
           <Button
             variant="contained"
@@ -351,6 +354,46 @@ export default function Payment() {
           p: { xs: 2, sm: 3, md: 4 },
         }}
       >
+        {/* <PageHeader
+          backPath={isFromOrder ? "/home" : "/user/myorder"}
+          breadcrumbs={
+            isFromOrder
+              ? [
+                  { label: "Dashboard", path: "/home" },
+                  { label: "Payment Gateway" },
+                ]
+              : [
+                  { label: "Dashboard", path: "/home" },
+                  { label: "My Orders", path: "/user/myorder" },
+                  { label: "Payment Gateway" },
+                ]
+          }
+        /> */}
+
+        <PageHeader
+          backPath={
+            isFromOrder ? "/home" : isFromCart ? "/cart" : "/user/myorder"
+          }
+          breadcrumbs={
+            isFromOrder
+              ? [
+                  { label: "Dashboard", path: "/home" },
+                  { label: "Payment Gateway" },
+                ]
+              : isFromCart
+                ? [
+                    { label: "Dashboard", path: "/home" },
+                    { label: "Add to Cart", path: "/cart" },
+                    { label: "Checkout" },
+                    { label: "Payment Gateway" },
+                  ]
+                : [
+                    { label: "Dashboard", path: "/home" },
+                    { label: "My Orders", path: "/user/myorder" },
+                    { label: "Payment Gateway" },
+                  ]
+          }
+        />
         {/* HEADER */}
 
         <Box sx={{ mb: 4 }}>
@@ -411,10 +454,7 @@ export default function Payment() {
           >
             <LockIcon sx={{ fontSize: 16, color: "#16a34a" }} />
 
-            <Typography
-              variant="caption"
-              sx={{ color: "text.secondary" }}
-            >
+            <Typography variant="caption" sx={{ color: "text.secondary" }}>
               Secure Dummy Payment Simulation
             </Typography>
           </Stack>
@@ -491,9 +531,7 @@ export default function Payment() {
                       >
                         <FormControlLabel
                           value={option.value}
-                          disabled={
-                            isPaid || paymentLoading || cancelLoading
-                          }
+                          disabled={isPaid || paymentLoading || cancelLoading}
                           control={
                             <Radio
                               sx={{
@@ -535,10 +573,7 @@ export default function Payment() {
                               </Box>
 
                               <Box>
-                                <Typography
-                                  fontWeight={700}
-                                  color="#1e293b"
-                                >
+                                <Typography fontWeight={700} color="#1e293b">
                                   {option.label}
                                 </Typography>
 
@@ -584,9 +619,7 @@ export default function Payment() {
                   }}
                 >
                   <Box>
-                    <Typography fontWeight={700}>
-                      {paymentMethod}
-                    </Typography>
+                    <Typography fontWeight={700}>{paymentMethod}</Typography>
 
                     <Typography
                       variant="caption"
@@ -776,9 +809,7 @@ export default function Payment() {
                   <Chip
                     label={payment.Payment_Status || "Pending"}
                     size="small"
-                    color={
-                      statusColor[payment.Payment_Status] || "default"
-                    }
+                    color={statusColor[payment.Payment_Status] || "default"}
                     icon={
                       payment.Payment_Status === "Paid" ? (
                         <CheckCircleOutlineIcon />
@@ -831,13 +862,8 @@ export default function Payment() {
               <Divider sx={{ my: 2.5 }} />
 
               <Stack spacing={2}>
-                <Stack
-                  direction="row"
-                  sx={{ justifyContent: "space-between" }}
-                >
-                  <Typography
-                    sx={{ color: "text.secondary", fontSize: 14 }}
-                  >
+                <Stack direction="row" sx={{ justifyContent: "space-between" }}>
+                  <Typography sx={{ color: "text.secondary", fontSize: 14 }}>
                     Subtotal
                   </Typography>
 
@@ -846,13 +872,8 @@ export default function Payment() {
                   </Typography>
                 </Stack>
 
-                <Stack
-                  direction="row"
-                  sx={{ justifyContent: "space-between" }}
-                >
-                  <Typography
-                    sx={{ color: "text.secondary", fontSize: 14 }}
-                  >
+                <Stack direction="row" sx={{ justifyContent: "space-between" }}>
+                  <Typography sx={{ color: "text.secondary", fontSize: 14 }}>
                     Tax
                   </Typography>
 
@@ -879,11 +900,7 @@ export default function Payment() {
                   Total Amount
                 </Typography>
 
-                <Typography
-                  variant="h5"
-                  fontWeight={900}
-                  color="#4f46e5"
-                >
+                <Typography variant="h5" fontWeight={900} color="#4f46e5">
                   ₹{formatPrice(order.grandTotal)}
                 </Typography>
               </Stack>
@@ -911,18 +928,11 @@ export default function Payment() {
                   />
 
                   <Box>
-                    <Typography
-                      fontWeight={800}
-                      fontSize={14}
-                      color="#166534"
-                    >
+                    <Typography fontWeight={800} fontSize={14} color="#166534">
                       Safe & Secure Checkout
                     </Typography>
 
-                    <Typography
-                      variant="caption"
-                      sx={{ color: "#166534" }}
-                    >
+                    <Typography variant="caption" sx={{ color: "#166534" }}>
                       Your payment is handled through a dummy simulation.
                     </Typography>
                   </Box>

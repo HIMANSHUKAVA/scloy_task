@@ -26,6 +26,7 @@ import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
 import SecurityOutlinedIcon from "@mui/icons-material/SecurityOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
+import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function Cart() {
   const [deta, setdeta] = useState([]);
@@ -173,6 +174,15 @@ export default function Cart() {
           pb: 6,
         }}
       >
+        <PageHeader
+          // title="Wholesaler Management"
+          // subtitle="View, search and manage all your wholesalers."
+          backPath="/home"
+          breadcrumbs={[
+            { label: "Dashboard", path: "/home" },
+            { label: "ADD TO CART" },
+          ]}
+        />
         <Box sx={{ maxWidth: 1500, mx: "auto" }}>
           {/* Header */}
           <Stack
@@ -308,7 +318,7 @@ export default function Cart() {
               </Button>
             </Paper>
           ) : (
-            <Grid container spacing={3} sx={{alignItems:"flex-start"}}>
+            <Grid container spacing={3} sx={{ alignItems: "flex-start" }}>
               {/* Product List */}
               <Grid size={{ xs: 12, lg: 8 }}>
                 <Stack spacing={2.5}>
@@ -701,6 +711,7 @@ export default function Cart() {
                       navigate("/checkout", {
                         state: {
                           products: deta,
+                          
                         },
                       });
                     }}

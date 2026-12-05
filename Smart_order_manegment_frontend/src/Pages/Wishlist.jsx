@@ -22,6 +22,7 @@ import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
 
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
+import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function Wishlist() {
   const [wishlist, setwishlist] = useState([]);
@@ -171,6 +172,15 @@ export default function Wishlist() {
           pb: 5,
         }}
       >
+        <PageHeader
+          // title="Wholesaler Management"
+          // subtitle="View, search and manage all your wholesalers."
+          backPath="/home"
+          breadcrumbs={[
+            { label: "Dashboard", path: "/home" },
+            { label: "Wishlist" },
+          ]}
+        />
         {/* HEADER */}
 
         <Box sx={{ mb: 4 }}>

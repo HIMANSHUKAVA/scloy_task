@@ -23,8 +23,9 @@ import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
+import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function ViewProduct() {
   const [deta, setdeta] = useState([]);
@@ -33,6 +34,10 @@ export default function ViewProduct() {
   const navigate = useNavigate();
 
   const api_url = import.meta.env.VITE_API_URL;
+
+  const location = useLocation();
+
+  const from = location.state?.from;
 
   // Fetch Products
   useEffect(() => {
@@ -68,8 +73,6 @@ export default function ViewProduct() {
           icon: "success",
           timer: 1800,
           showConfirmButton: false,
-        }).then(() => {
-          navigate("/wishlist");
         });
       })
       .catch((er) => {
@@ -125,6 +128,33 @@ export default function ViewProduct() {
           boxSizing: "border-box",
         }}
       >
+        <PageHeader
+          backPath={
+            from === "dashboard"
+              ? "/home"
+              : from === "about"
+                ? "/about"
+                : "/home"
+          }
+          breadcrumbs={
+            from === "dashboard"
+              ? [
+                  { label: "Dashboard", path: "/home" },
+                  { label: "View Products" },
+                ]
+              : from === "about"
+                ? [
+                    { label: "Dashboard", path: "/home" },
+                    { label: "About", path: "/about" },
+                    { label: "View Products" },
+                  ]
+                : [
+                    { label: "Dashboard", path: "/home" },
+                    { label: "Products" },
+                    { label: "View Products" },
+                  ]
+          }
+        />
         {/* Page Header */}
         <Box
           sx={{

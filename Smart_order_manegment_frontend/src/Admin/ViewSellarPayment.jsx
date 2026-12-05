@@ -1,4 +1,3 @@
-
 import React, { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import Swal from "sweetalert2";
@@ -30,6 +29,7 @@ import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 
 import AdminDrawer from "./AdminDrawer";
+import PageHeader from "../ReuseComponent/PageHeader";
 
 const formatCurrency = (amount) =>
   `₹${Number(amount || 0).toLocaleString("en-IN", {
@@ -55,9 +55,7 @@ export default function ViewSellarPayment() {
         withCredentials: true,
       });
 
-      setwholsellardetail(
-        Array.isArray(res.data.data) ? res.data.data : []
-      );
+      setwholsellardetail(Array.isArray(res.data.data) ? res.data.data : []);
     } catch (error) {
       setwholsellardetail([]);
 
@@ -65,8 +63,7 @@ export default function ViewSellarPayment() {
         icon: "error",
         title: "Failed to Load",
         text:
-          error.response?.data?.message ||
-          "Unable to fetch wholesaler data.",
+          error.response?.data?.message || "Unable to fetch wholesaler data.",
         confirmButtonColor: "#3730A3",
       });
     } finally {
@@ -96,13 +93,11 @@ export default function ViewSellarPayment() {
         `${api_url}/sellarpayment/admin/fetchdeta/${selectedWholesaler}`,
         {
           withCredentials: true,
-        }
+        },
       );
 
       setOrders(
-        Array.isArray(res.data.data?.orders)
-          ? res.data.data.orders
-          : []
+        Array.isArray(res.data.data?.orders) ? res.data.data.orders : [],
       );
     } catch (error) {
       setOrders([]);
@@ -111,8 +106,7 @@ export default function ViewSellarPayment() {
         icon: "error",
         title: "Failed to Fetch Orders",
         text:
-          error.response?.data?.message ||
-          "Unable to fetch pending orders.",
+          error.response?.data?.message || "Unable to fetch pending orders.",
         confirmButtonColor: "#3730A3",
       });
     } finally {
@@ -123,12 +117,12 @@ export default function ViewSellarPayment() {
   // Summary Calculations
   const totalOutstanding = orders.reduce(
     (sum, order) => sum + Number(order.Remaining_Amount || 0),
-    0
+    0,
   );
 
   const totalAlreadyPaid = orders.reduce(
     (sum, order) => sum + Number(order.Total_Paid || 0),
-    0
+    0,
   );
 
   return (
@@ -140,8 +134,21 @@ export default function ViewSellarPayment() {
           minHeight: "100vh",
         }}
       >
+        <PageHeader
+          title="view suplier vise payment"
+          subtitle="manage supliers payment"
+          backPath="/admin/viewpurchaseorder"
+          breadcrumbs={[
+            { label: "Dashboard", path: "/admin/home" },
+            {
+              label: "Purchase Order",
+              path: "/admin/viewpurchaseorder",
+            },
+            { label: "view suplier wise payment" },
+          ]}
+        />
         {/* Header */}
-        <Stack
+        {/* <Stack
           direction="row"
           spacing={1.5}
           sx={{
@@ -170,7 +177,7 @@ export default function ViewSellarPayment() {
               Manage supplier payments and outstanding purchase orders
             </Typography>
           </Box>
-        </Stack>
+        </Stack> */}
 
         {/* Wholesaler Selection */}
         <Paper
@@ -245,27 +252,18 @@ export default function ViewSellarPayment() {
               }}
             >
               <CardContent>
-                <Stack
-                  direction="row"
-                  sx={{ justifyContent: "space-between" }}
-                >
+                <Stack direction="row" sx={{ justifyContent: "space-between" }}>
                   <Box>
                     <Typography color="text.secondary" variant="body2">
                       Pending Orders
                     </Typography>
 
-                    <Typography
-                      variant="h4"
-                      fontWeight={700}
-                      sx={{ mt: 1 }}
-                    >
+                    <Typography variant="h4" fontWeight={700} sx={{ mt: 1 }}>
                       {orders.length}
                     </Typography>
                   </Box>
 
-                  <ReceiptLongIcon
-                    sx={{ fontSize: 35, color: "#4F46E5" }}
-                  />
+                  <ReceiptLongIcon sx={{ fontSize: 35, color: "#4F46E5" }} />
                 </Stack>
               </CardContent>
             </Card>
@@ -280,20 +278,13 @@ export default function ViewSellarPayment() {
               }}
             >
               <CardContent>
-                <Stack
-                  direction="row"
-                  sx={{ justifyContent: "space-between" }}
-                >
+                <Stack direction="row" sx={{ justifyContent: "space-between" }}>
                   <Box>
                     <Typography color="text.secondary" variant="body2">
                       Total Outstanding
                     </Typography>
 
-                    <Typography
-                      variant="h5"
-                      fontWeight={700}
-                      sx={{ mt: 1 }}
-                    >
+                    <Typography variant="h5" fontWeight={700} sx={{ mt: 1 }}>
                       {formatCurrency(totalOutstanding)}
                     </Typography>
                   </Box>
@@ -315,27 +306,18 @@ export default function ViewSellarPayment() {
               }}
             >
               <CardContent>
-                <Stack
-                  direction="row"
-                  sx={{ justifyContent: "space-between" }}
-                >
+                <Stack direction="row" sx={{ justifyContent: "space-between" }}>
                   <Box>
                     <Typography color="text.secondary" variant="body2">
                       Total Already Paid
                     </Typography>
 
-                    <Typography
-                      variant="h5"
-                      fontWeight={700}
-                      sx={{ mt: 1 }}
-                    >
+                    <Typography variant="h5" fontWeight={700} sx={{ mt: 1 }}>
                       {formatCurrency(totalAlreadyPaid)}
                     </Typography>
                   </Box>
 
-                  <PaymentsIcon
-                    sx={{ fontSize: 35, color: "#16A34A" }}
-                  />
+                  <PaymentsIcon sx={{ fontSize: 35, color: "#16A34A" }} />
                 </Stack>
               </CardContent>
             </Card>
@@ -394,21 +376,13 @@ export default function ViewSellarPayment() {
               <Table sx={{ minWidth: 750 }}>
                 <TableHead sx={{ bgcolor: "#F8FAFC" }}>
                   <TableRow>
-                    <TableCell sx={{ fontWeight: 700 }}>
-                      PO Number
-                    </TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>PO Number</TableCell>
 
-                    <TableCell sx={{ fontWeight: 700 }}>
-                      Grand Total
-                    </TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>Grand Total</TableCell>
 
-                    <TableCell sx={{ fontWeight: 700 }}>
-                      Total Paid
-                    </TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>Total Paid</TableCell>
 
-                    <TableCell sx={{ fontWeight: 700 }}>
-                      Remaining
-                    </TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>Remaining</TableCell>
 
                     <TableCell sx={{ fontWeight: 700 }}>
                       Payment Status
@@ -429,13 +403,9 @@ export default function ViewSellarPayment() {
                         </Typography>
                       </TableCell>
 
-                      <TableCell>
-                        {formatCurrency(order.Grand_Total)}
-                      </TableCell>
+                      <TableCell>{formatCurrency(order.Grand_Total)}</TableCell>
 
-                      <TableCell>
-                        {formatCurrency(order.Total_Paid)}
-                      </TableCell>
+                      <TableCell>{formatCurrency(order.Total_Paid)}</TableCell>
 
                       <TableCell>
                         <Typography fontWeight={700} color="#D97706">
@@ -464,7 +434,10 @@ export default function ViewSellarPayment() {
                             startIcon={<PaymentsIcon />}
                             onClick={() =>
                               navigate(
-                                `/admin/createpaymentorder/${order._id}`
+                                `/admin/createpaymentorder/${order._id}`,
+                                {
+                                  state: { from: "suplier wise payment" },
+                                },
                               )
                             }
                             sx={{

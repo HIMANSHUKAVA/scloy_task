@@ -1,9 +1,4 @@
-import React, {
-  useEffect,
-  useState,
-  useMemo,
-  useCallback,
-} from "react";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
 
 import axios from "axios";
 import AdminDrawer from "./AdminDrawer";
@@ -48,6 +43,7 @@ import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
+import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function ViewOrder() {
   const navigate = useNavigate();
@@ -79,12 +75,9 @@ export default function ViewOrder() {
     setloading(true);
 
     try {
-      const res = await axios.get(
-        `${api_url}/order/admin/fetchorderbyadmin`,
-        {
-          withCredentials: true,
-        },
-      );
+      const res = await axios.get(`${api_url}/order/admin/fetchorderbyadmin`, {
+        withCredentials: true,
+      });
 
       setdeta(res.data.deta || []);
     } catch (er) {
@@ -317,9 +310,7 @@ export default function ViewOrder() {
 
       Swal.fire({
         icon: "success",
-        title: isApproved
-          ? "Cancellation Approved!"
-          : "Cancellation Rejected!",
+        title: isApproved ? "Cancellation Approved!" : "Cancellation Rejected!",
         text: res.data.message,
         confirmButtonColor: "#4f46e5",
       });
@@ -346,10 +337,12 @@ export default function ViewOrder() {
       Cancelled: { bg: "#fee2e2", color: "#dc2626" },
     };
 
-    return colors[value] || {
-      bg: "#f1f5f9",
-      color: "#475569",
-    };
+    return (
+      colors[value] || {
+        bg: "#f1f5f9",
+        color: "#475569",
+      }
+    );
   };
 
   const getCancelColor = (value) => {
@@ -360,24 +353,19 @@ export default function ViewOrder() {
       Rejected: { bg: "#fee2e2", color: "#dc2626" },
     };
 
-    return colors[value] || {
-      bg: "#f1f5f9",
-      color: "#64748b",
-    };
+    return (
+      colors[value] || {
+        bg: "#f1f5f9",
+        color: "#64748b",
+      }
+    );
   };
 
   // --------------------------------
   // STAT CARD
   // --------------------------------
 
-  const StatCard = ({
-    title,
-    value,
-    subtitle,
-    icon,
-    color,
-    background,
-  }) => (
+  const StatCard = ({ title, value, subtitle, icon, color, background }) => (
     <Card
       elevation={0}
       sx={{
@@ -487,6 +475,16 @@ export default function ViewOrder() {
         }}
       >
         {/* PAGE HEADER */}
+        <PageHeader
+          // title="Wholesaler Management"
+          // subtitle="View, search and manage all your wholesalers."
+          backPath="/admin/home"
+          breadcrumbs={[
+            { label: "Dashboard", path: "/admin/home" },
+
+            { label: "view orders" },
+          ]}
+        />
 
         <Stack
           direction={{ xs: "column", sm: "row" }}
@@ -500,10 +498,6 @@ export default function ViewOrder() {
           <Box>
             <Typography fontSize={26} fontWeight={800} color="#111827">
               Order Management
-            </Typography>
-
-            <Typography color="#94a3b8" fontSize={13} sx={{ mt: 0.7 }}>
-              Dashboard / Orders / Manage Orders
             </Typography>
           </Box>
 
@@ -782,10 +776,7 @@ export default function ViewOrder() {
                   </TableRow>
                 ) : (
                   filteredOrders
-                    .slice(
-                      page * rowperpage,
-                      page * rowperpage + rowperpage,
-                    )
+                    .slice(page * rowperpage, page * rowperpage + rowperpage)
                     .map((item) => {
                       const orderColor = getOrderColor(item.orderStatus);
 
@@ -1069,9 +1060,7 @@ export default function ViewOrder() {
                                     <MenuItem value="Approved">
                                       Approve
                                     </MenuItem>
-                                    <MenuItem value="Rejected">
-                                      Reject
-                                    </MenuItem>
+                                    <MenuItem value="Rejected">Reject</MenuItem>
                                   </Select>
 
                                   {selectedCancel && (
@@ -1129,9 +1118,9 @@ export default function ViewOrder() {
                                       return;
                                     }
 
-                                    navigate(
-                                      `/admin/single/view/${productId}`,
-                                    );
+                                    navigate(`/admin/single/view/${productId}` , {
+                                      state : {from : "order"}
+                                    });
                                   }}
                                   sx={{
                                     bgcolor: "#eef2ff",

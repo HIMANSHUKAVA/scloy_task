@@ -18,7 +18,7 @@ import InputLabel from "@mui/material/InputLabel";
 import Select from "@mui/material/Select";
 import Divider from "@mui/material/Divider";
 import Chip from "@mui/material/Chip";
-
+import PageHeader from "../ReuseComponent/PageHeader"
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import BusinessOutlinedIcon from "@mui/icons-material/BusinessOutlined";
 import HistoryIcon from "@mui/icons-material/History";
@@ -447,8 +447,20 @@ export default function ReciveStock() {
         }}
       >
         {/* ================= HEADER ================= */}
-
-        <Box sx={{ mb: { xs: 2.5, md: 3.5 } }}>
+        <PageHeader
+          title="recive stock"
+          subtitle="manage recive stock"
+          backPath="/admin/viewpurchaseorder"
+          breadcrumbs={[
+            { label: "Dashboard", path: "/admin/home" },
+            {
+              label: "Purchase Order",
+              path: "/admin/viewpurchaseorder",
+            },
+            { label: "stock manegment" },
+          ]}
+        />
+        {/* <Box sx={{ mb: { xs: 2.5, md: 3.5 } }}>
           <Button
             variant="text"
             size="small"
@@ -551,7 +563,7 @@ export default function ReciveStock() {
               </Typography>
             </Box>
           </Box>
-        </Box>
+        </Box> */}
 
         {/* ================= PURCHASE ORDER STATUS ================= */}
 
@@ -682,8 +694,7 @@ export default function ReciveStock() {
         <Grid
           container
           spacing={{ xs: 2, md: 3 }}
-          sx={{ mb: 3 , alignItems : "stretch" }}
-          
+          sx={{ mb: 3, alignItems: "stretch" }}
         >
           {/* PURCHASE ORDER INFORMATION */}
 

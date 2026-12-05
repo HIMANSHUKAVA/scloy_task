@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import Drawers1 from "../Component/Drawers1";
 import axios from "axios";
@@ -34,6 +33,7 @@ import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import PendingActionsIcon from "@mui/icons-material/PendingActions";
 import DoneAllIcon from "@mui/icons-material/DoneAll";
 import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
+import PageHeader from "../ReuseComponent/PageHeader";
 
 const api_url = import.meta.env.VITE_API_URL;
 
@@ -74,19 +74,16 @@ export default function Myorder() {
     setLoading(true);
 
     try {
-      const res = await axios.get(
-        `${api_url}/order/user/orderview`,
-        {
-          withCredentials: true,
-        }
-      );
+      const res = await axios.get(`${api_url}/order/user/orderview`, {
+        withCredentials: true,
+      });
 
       setorder(
         Array.isArray(res.data.deta)
           ? res.data.deta
           : res.data.deta
             ? [res.data.deta]
-            : []
+            : [],
       );
     } catch (error) {
       console.log("Order Fetch Error:", error);
@@ -94,9 +91,7 @@ export default function Myorder() {
       Swal.fire({
         icon: "error",
         title: "Unable to Load Orders",
-        text:
-          error.response?.data?.message ||
-          "Please try again later.",
+        text: error.response?.data?.message || "Please try again later.",
       });
     } finally {
       setLoading(false);
@@ -154,7 +149,7 @@ export default function Myorder() {
       return;
     }
 
-    navigate(`/user/payment/${item._id}`);
+    navigate(`/user/payment/${item._id}` , {state : {from : "myorder"}});
   };
 
   // ORDER COUNTS
@@ -176,23 +171,20 @@ export default function Myorder() {
   }).length;
 
   const deliveredOrders = order.filter(
-    (item) => item.orderStatus?.toLowerCase() === "delivered"
+    (item) => item.orderStatus?.toLowerCase() === "delivered",
   ).length;
 
   const cancelledOrders = order.filter(
-    (item) => item.orderStatus?.toLowerCase() === "cancelled"
+    (item) => item.orderStatus?.toLowerCase() === "cancelled",
   ).length;
 
   // DOWNLOAD INVOICE
   const DownloadInvoice = async (orderId) => {
     try {
-      const response = await axios.get(
-        `${api_url}/pdf/user/${orderId}`,
-        {
-          withCredentials: true,
-          responseType: "blob",
-        }
-      );
+      const response = await axios.get(`${api_url}/pdf/user/${orderId}`, {
+        withCredentials: true,
+        responseType: "blob",
+      });
 
       const url = window.URL.createObjectURL(response.data);
       const link = document.createElement("a");
@@ -206,9 +198,7 @@ export default function Myorder() {
       Swal.fire({
         icon: "error",
         title: "Invoice Failed",
-        text:
-          error.response?.data?.message ||
-          "Unable to generate invoice.",
+        text: error.response?.data?.message || "Unable to generate invoice.",
       });
     }
   };
@@ -228,8 +218,7 @@ export default function Myorder() {
 
   const getStepHistory = (item, step) => {
     return item.statusHistory?.find(
-      (history) =>
-        history.status?.toLowerCase() === step.toLowerCase()
+      (history) => history.status?.toLowerCase() === step.toLowerCase(),
     );
   };
 
@@ -292,14 +281,13 @@ export default function Myorder() {
         },
         {
           withCredentials: true,
-        }
+        },
       );
 
       await Swal.fire({
         title: "Request Submitted!",
         text:
-          res.data.message ||
-          "Cancellation request submitted successfully.",
+          res.data.message || "Cancellation request submitted successfully.",
         icon: "success",
         confirmButtonColor: "#4f46e5",
       });
@@ -308,9 +296,7 @@ export default function Myorder() {
     } catch (error) {
       Swal.fire({
         title: "Request Failed",
-        text:
-          error.response?.data?.message ||
-          "Something went wrong!",
+        text: error.response?.data?.message || "Something went wrong!",
         icon: "error",
         confirmButtonColor: "#4f46e5",
       });
@@ -344,8 +330,7 @@ export default function Myorder() {
           </Stack>
 
           <Typography sx={{ fontSize: 13, color: "#991b1b" }}>
-            {item.cancellation?.reason ||
-              "This order has been cancelled."}
+            {item.cancellation?.reason || "This order has been cancelled."}
           </Typography>
         </Box>
       );
@@ -354,8 +339,7 @@ export default function Myorder() {
     return (
       <Box sx={{ mt: 1 }}>
         {trackingSteps.map((step, index) => {
-          const completed =
-            activeStep !== -1 && index <= activeStep;
+          const completed = activeStep !== -1 && index <= activeStep;
 
           const current = index === activeStep;
           const history = getStepHistory(item, step);
@@ -380,9 +364,7 @@ export default function Myorder() {
                   justifyContent: "center",
                   alignItems: "center",
                   bgcolor: completed ? "#4f46e5" : "#fff",
-                  border: completed
-                    ? "none"
-                    : "2px solid #cbd5e1",
+                  border: completed ? "none" : "2px solid #cbd5e1",
                   color: "#fff",
                   zIndex: 1,
                   boxShadow: current
@@ -390,9 +372,7 @@ export default function Myorder() {
                     : "none",
                 }}
               >
-                {completed && (
-                  <CheckCircleIcon sx={{ fontSize: 19 }} />
-                )}
+                {completed && <CheckCircleIcon sx={{ fontSize: 19 }} />}
               </Box>
 
               {index !== trackingSteps.length - 1 && (
@@ -404,9 +384,7 @@ export default function Myorder() {
                     height: compact ? 27 : 39,
                     width: 2,
                     bgcolor:
-                      completed && index < activeStep
-                        ? "#4f46e5"
-                        : "#e2e8f0",
+                      completed && index < activeStep ? "#4f46e5" : "#e2e8f0",
                   }}
                 />
               )}
@@ -537,6 +515,14 @@ export default function Myorder() {
           overflowX: "hidden",
         }}
       >
+        <PageHeader
+          backPath={"/home"}
+          breadcrumbs={[
+            
+            { label: "Dashboard", path: "/admin/home" },
+            { label : "My Orders"}
+          ]}
+        />
         {/* HEADER */}
         <Stack
           direction={{ xs: "column", sm: "row" }}
@@ -849,14 +835,12 @@ export default function Myorder() {
             const paymentStyle = getPaymentStyle(paymentStatus);
 
             const isPaid = paymentStatus.toLowerCase() === "paid";
-            const isPaymentFailed =
-              paymentStatus.toLowerCase() === "failed";
+            const isPaymentFailed = paymentStatus.toLowerCase() === "failed";
 
             const isCancelled = status.toLowerCase() === "cancelled";
             const isDelivered = status.toLowerCase() === "delivered";
 
-            const cancellationRequested =
-              item.cancellation?.requested;
+            const cancellationRequested = item.cancellation?.requested;
 
             return (
               <Paper
@@ -952,7 +936,7 @@ export default function Myorder() {
                                 day: "numeric",
                                 month: "short",
                                 year: "numeric",
-                              }
+                              },
                             )
                           : "Date unavailable"}
                       </Typography>
@@ -996,13 +980,7 @@ export default function Myorder() {
                       sx={{ flexWrap: "wrap" }}
                     >
                       <Chip
-                        icon={
-                          isCancelled ? (
-                            <CloseIcon />
-                          ) : (
-                            <CheckCircleIcon />
-                          )
-                        }
+                        icon={isCancelled ? <CloseIcon /> : <CheckCircleIcon />}
                         label={status}
                         sx={{
                           height: 35,
@@ -1145,7 +1123,7 @@ export default function Myorder() {
                                 >
                                   ₹
                                   {Number(
-                                    p.total ?? (p.price * quantity) ?? 0
+                                    p.total ?? p.price * quantity ?? 0,
                                   ).toLocaleString("en-IN")}
                                 </Typography>
                               </Box>
@@ -1158,7 +1136,9 @@ export default function Myorder() {
                         );
                       })
                     ) : (
-                      <Typography sx={{ color: "text.secondary", fontSize: 13 }}>
+                      <Typography
+                        sx={{ color: "text.secondary", fontSize: 13 }}
+                      >
                         No Products Found
                       </Typography>
                     )}
@@ -1505,12 +1485,9 @@ export default function Myorder() {
                     label={selectedOrder.orderStatus || "Pending"}
                     sx={{
                       fontWeight: 700,
-                      bgcolor: getStatusStyle(
-                        selectedOrder.orderStatus
-                      ).bgcolor,
-                      color: getStatusStyle(
-                        selectedOrder.orderStatus
-                      ).color,
+                      bgcolor: getStatusStyle(selectedOrder.orderStatus)
+                        .bgcolor,
+                      color: getStatusStyle(selectedOrder.orderStatus).color,
                     }}
                   />
                 </Stack>

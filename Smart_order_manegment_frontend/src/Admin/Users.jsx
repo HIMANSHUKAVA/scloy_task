@@ -1,11 +1,13 @@
-
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 
 import AdminDrawer from "./AdminDrawer";
-
+import Dialog from "@mui/material/Dialog";
+import DialogTitle from "@mui/material/DialogTitle";
+import DialogContent from "@mui/material/DialogContent";
+import DialogActions from "@mui/material/DialogActions";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
@@ -38,6 +40,7 @@ import DeleteRoundedIcon from "@mui/icons-material/DeleteRounded";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import PersonAddAlt1RoundedIcon from "@mui/icons-material/PersonAddAlt1Rounded";
 import PersonOffRoundedIcon from "@mui/icons-material/PersonOffRounded";
+import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function Users() {
   const navigate = useNavigate();
@@ -53,6 +56,13 @@ export default function Users() {
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("All");
 
+  const [editOpen, setEditOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [editForm, setEditForm] = useState({
+    username: "",
+    email: "",
+  });
+  const [editLoading, setEditLoading] = useState(false);
   // SORTING STATES
   const [order, setOrder] = useState("asc");
   const [orderBy, setOrderBy] = useState("username");
@@ -62,12 +72,9 @@ export default function Users() {
     setLoading(true);
 
     try {
-      const res = await axios.get(
-        `${api_url}/auth/admin/getdeta`,
-        {
-          withCredentials: true,
-        }
-      );
+      const res = await axios.get(`${api_url}/auth/admin/getdeta`, {
+        withCredentials: true,
+      });
 
       setdeta(res.data.data || []);
     } catch (error) {
@@ -76,7 +83,7 @@ export default function Users() {
       Swal.fire(
         "Error",
         error.response?.data?.message || "Unable to fetch users",
-        "error"
+        "error",
       );
     } finally {
       setLoading(false);
@@ -90,9 +97,7 @@ export default function Users() {
   // TOTAL COUNTS
   const totalUsers = deta.length;
 
-  const activeUsers = deta.filter(
-    (user) => Boolean(user.isActive)
-  ).length;
+  const activeUsers = deta.filter((user) => Boolean(user.isActive)).length;
 
   const disabledUsers = totalUsers - activeUsers;
 
@@ -105,8 +110,7 @@ export default function Users() {
       const email = user.email?.toLowerCase() || "";
 
       const searchMatch =
-        username.includes(searchText) ||
-        email.includes(searchText);
+        username.includes(searchText) || email.includes(searchText);
 
       const statusMatch =
         filterStatus === "All" ||
@@ -119,8 +123,7 @@ export default function Users() {
 
   // SORTING FUNCTION
   const handleSort = (property) => {
-    const isAscending =
-      orderBy === property && order === "asc";
+    const isAscending = orderBy === property && order === "asc";
 
     setOrder(isAscending ? "desc" : "asc");
     setOrderBy(property);
@@ -140,18 +143,13 @@ export default function Users() {
         valueB = b[orderBy] || "";
       }
 
-      if (
-        typeof valueA === "string" &&
-        typeof valueB === "string"
-      ) {
+      if (typeof valueA === "string" && typeof valueB === "string") {
         return order === "asc"
           ? valueA.localeCompare(valueB)
           : valueB.localeCompare(valueA);
       }
 
-      return order === "asc"
-        ? valueA - valueB
-        : valueB - valueA;
+      return order === "asc" ? valueA - valueB : valueB - valueA;
     });
   }, [filteredUsers, order, orderBy]);
 
@@ -163,11 +161,6 @@ export default function Users() {
   const handleRowsChange = (event) => {
     setrowperpage(parseInt(event.target.value, 10));
     setpage(0);
-  };
-
-  // EDIT USER
-  const handleEdit = (id) => {
-    navigate(`/admin/edit/`);
   };
 
   // DELETE USER
@@ -185,16 +178,11 @@ export default function Users() {
     if (!result.isConfirmed) return;
 
     try {
-      const res = await axios.delete(
-        `${api_url}/auth/admin/deletebyid/${id}`,
-        {
-          withCredentials: true,
-        }
-      );
+      const res = await axios.delete(`${api_url}/auth/admin/deletebyid/${id}`, {
+        withCredentials: true,
+      });
 
-      const updated = deta.filter(
-        (user) => user._id !== id
-      );
+      const updated = deta.filter((user) => user._id !== id);
 
       setdeta(updated);
 
@@ -205,8 +193,7 @@ export default function Users() {
         const searchText = search.toLowerCase();
 
         const searchMatch =
-          username.includes(searchText) ||
-          email.includes(searchText);
+          username.includes(searchText) || email.includes(searchText);
 
         const statusMatch =
           filterStatus === "All" ||
@@ -216,10 +203,7 @@ export default function Users() {
         return searchMatch && statusMatch;
       }).length;
 
-      const lastPage = Math.max(
-        0,
-        Math.ceil(filteredCount / rowperpage) - 1
-      );
+      const lastPage = Math.max(0, Math.ceil(filteredCount / rowperpage) - 1);
 
       if (page > lastPage) {
         setpage(lastPage);
@@ -236,7 +220,7 @@ export default function Users() {
       Swal.fire(
         "Error!",
         error.response?.data?.message || "Something went wrong",
-        "error"
+        "error",
       );
     }
   };
@@ -249,7 +233,7 @@ export default function Users() {
         { isActive },
         {
           withCredentials: true,
-        }
+        },
       );
 
       setdeta((prev) =>
@@ -259,8 +243,8 @@ export default function Users() {
                 ...user,
                 isActive: res.data.isActive,
               }
-            : user
-        )
+            : user,
+        ),
       );
 
       Swal.fire({
@@ -274,11 +258,99 @@ export default function Users() {
       Swal.fire(
         "Error",
         error.response?.data?.message || "Unable to update status",
-        "error"
+        "error",
       );
     }
   };
 
+  const handleEdit = (user) => {
+    setSelectedUser(user);
+
+    setEditForm({
+      username: user.username || "",
+      email: user.email || "",
+    });
+
+    setEditOpen(true);
+  };
+
+  const handleCloseEdit = () => {
+    if (editLoading) return;
+
+    setEditOpen(false);
+    setSelectedUser(null);
+    setEditForm({
+      username: "",
+      email: "",
+    });
+  };
+
+  const handleUpdateUser = async () => {
+    const username = editForm.username.trim();
+    const email = editForm.email.trim();
+
+    if (!username || !email) {
+      Swal.fire("Validation Error", "All fields are required.", "warning");
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailRegex.test(email)) {
+      Swal.fire(
+        "Invalid Email",
+        "Please enter a valid email address.",
+        "warning",
+      );
+      return;
+    }
+
+    try {
+      setEditLoading(true);
+
+      const res = await axios.put(
+        `${api_url}/auth/admin/updatebyuser/${selectedUser._id}`,
+        {
+          username,
+          email,
+        },
+        {
+          withCredentials: true,
+        },
+      );
+
+      setdeta((prev) =>
+        prev.map((user) =>
+          user._id === selectedUser._id
+            ? {
+                ...user,
+                username,
+                email,
+              }
+            : user,
+        ),
+      );
+
+      setEditOpen(false);
+      setSelectedUser(null);
+
+      Swal.fire({
+        title: "Updated!",
+        text: res.data.message || "User details updated successfully.",
+        icon: "success",
+        timer: 1800,
+        showConfirmButton: false,
+      });
+    } catch (error) {
+      Swal.fire(
+        "Update Failed",
+        error.response?.data?.message || "Unable to update user.",
+        "error",
+      );
+    } finally {
+      setEditLoading(false);
+    }
+  };
   return (
     <AdminDrawer>
       <Box
@@ -297,6 +369,16 @@ export default function Users() {
           overflowX: "hidden",
         }}
       >
+        <PageHeader
+          // title="Wholesaler Management"
+          // subtitle="View, search and manage all your wholesalers."
+          backPath="/admin/home"
+          breadcrumbs={[
+            { label: "Dashboard", path: "/admin/home" },
+
+            { label: "view users" },
+          ]}
+        />
         {/* PAGE HEADER */}
         <Stack
           direction={{ xs: "column", sm: "row" }}
@@ -316,13 +398,6 @@ export default function Users() {
               User Management
             </Typography>
 
-            <Typography
-              fontSize={12}
-              color="#94a3b8"
-              sx={{ mt: 0.7 }}
-            >
-              Dashboard / Users / Manage Users
-            </Typography>
           </Box>
 
           <Button
@@ -397,11 +472,7 @@ export default function Users() {
               }}
             >
               <Box sx={{ minWidth: 0 }}>
-                <Typography
-                  fontSize={13}
-                  color="#64748b"
-                  fontWeight={600}
-                >
+                <Typography fontSize={13} color="#64748b" fontWeight={600}>
                   {item.title}
                 </Typography>
 
@@ -414,11 +485,7 @@ export default function Users() {
                   {item.value}
                 </Typography>
 
-                <Typography
-                  fontSize={11}
-                  color="#94a3b8"
-                  sx={{ mt: 0.5 }}
-                >
+                <Typography fontSize={11} color="#94a3b8" sx={{ mt: 0.5 }}>
                   {item.subtitle}
                 </Typography>
               </Box>
@@ -462,27 +529,16 @@ export default function Users() {
               }}
             >
               <Box>
-                <Typography
-                  fontSize={18}
-                  fontWeight={800}
-                  color="#111827"
-                >
+                <Typography fontSize={18} fontWeight={800} color="#111827">
                   Registered Users
                 </Typography>
 
-                <Typography
-                  fontSize={12}
-                  color="#94a3b8"
-                  sx={{ mt: 0.5 }}
-                >
+                <Typography fontSize={12} color="#94a3b8" sx={{ mt: 0.5 }}>
                   Manage and monitor all user accounts
                 </Typography>
               </Box>
 
-              <Stack
-                direction={{ xs: "column", sm: "row" }}
-                spacing={1.5}
-              >
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
                 <TextField
                   size="small"
                   fullWidth
@@ -503,9 +559,7 @@ export default function Users() {
                   slotProps={{
                     startAdornment: (
                       <InputAdornment position="start">
-                        <SearchRoundedIcon
-                          sx={{ color: "#94a3b8" }}
-                        />
+                        <SearchRoundedIcon sx={{ color: "#94a3b8" }} />
                       </InputAdornment>
                     ),
                   }}
@@ -595,10 +649,7 @@ export default function Users() {
                 {loading ? (
                   <TableRow>
                     <TableCell colSpan={5} align="center">
-                      <CircularProgress
-                        size={30}
-                        sx={{ my: 4 }}
-                      />
+                      <CircularProgress size={30} sx={{ my: 4 }} />
                     </TableCell>
                   </TableRow>
                 ) : sortedUsers.length === 0 ? (
@@ -613,10 +664,7 @@ export default function Users() {
                           }}
                         />
 
-                        <Typography
-                          fontWeight={700}
-                          color="#475569"
-                        >
+                        <Typography fontWeight={700} color="#475569">
                           No Users Found
                         </Typography>
 
@@ -632,10 +680,7 @@ export default function Users() {
                   </TableRow>
                 ) : (
                   sortedUsers
-                    .slice(
-                      page * rowperpage,
-                      page * rowperpage + rowperpage
-                    )
+                    .slice(page * rowperpage, page * rowperpage + rowperpage)
                     .map((user, index) => (
                       <TableRow
                         key={user._id}
@@ -662,7 +707,7 @@ export default function Users() {
                         <TableCell>
                           <Stack
                             direction="row"
-                            sx={{alignItems:"center"}}
+                            sx={{ alignItems: "center" }}
                             spacing={1.5}
                           >
                             <Avatar
@@ -687,10 +732,7 @@ export default function Users() {
                                 {user.username}
                               </Typography>
 
-                              <Typography
-                                fontSize={10}
-                                color="#94a3b8"
-                              >
+                              <Typography fontSize={10} color="#94a3b8">
                                 Registered User
                               </Typography>
                             </Box>
@@ -702,7 +744,7 @@ export default function Users() {
                           <Stack
                             direction="row"
                             sx={{
-                              alignItems:"center"
+                              alignItems: "center",
                             }}
                             spacing={1}
                           >
@@ -727,7 +769,7 @@ export default function Users() {
                         <TableCell>
                           <Stack
                             direction="row"
-                            sx={{alignItems:"center"}}
+                            sx={{ alignItems: "center" }}
                             spacing={1}
                           >
                             <Switch
@@ -745,12 +787,8 @@ export default function Users() {
                               sx={{
                                 fontWeight: 700,
                                 fontSize: 10,
-                                bgcolor: user.isActive
-                                  ? "#dcfce7"
-                                  : "#fee2e2",
-                                color: user.isActive
-                                  ? "#15803d"
-                                  : "#dc2626",
+                                bgcolor: user.isActive ? "#dcfce7" : "#fee2e2",
+                                color: user.isActive ? "#15803d" : "#dc2626",
                                 borderRadius: 1.5,
                               }}
                             />
@@ -766,7 +804,7 @@ export default function Users() {
                           >
                             <Tooltip title="Edit User">
                               <IconButton
-                                onClick={() => handleEdit(user._id)}
+                                onClick={() => handleEdit(user)}
                                 size="small"
                                 sx={{
                                   bgcolor: "#eef2ff",
@@ -824,13 +862,126 @@ export default function Users() {
                 px: { xs: 1, sm: 2 },
                 flexWrap: { xs: "wrap", sm: "nowrap" },
               },
-              "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows": {
-                fontSize: 12,
-                color: "#64748b",
-              },
+              "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows":
+                {
+                  fontSize: 12,
+                  color: "#64748b",
+                },
             }}
           />
         </Paper>
+
+        {/* EDIT USER DIALOG */}
+        <Dialog
+          open={editOpen}
+          onClose={handleCloseEdit}
+          fullWidth
+          maxWidth="sm"
+          slotProps={{
+            paper: {
+              sx: {
+                borderRadius: 3,
+                p: 1,
+              },
+            },
+          }}
+        >
+          <DialogTitle>
+            <Typography
+              sx={{ fontSize: 21, fontWeight: 800, color: "#111827" }}
+            >
+              Edit User Details
+            </Typography>
+
+            <Typography sx={{ fontSize: 12, color: "#94a3b8", mt: 0.5 }}>
+              Update the selected user's information
+            </Typography>
+          </DialogTitle>
+
+          <Divider />
+
+          <DialogContent sx={{ pt: 3 }}>
+            <Stack spacing={2.5}>
+              <Box>
+                <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 1 }}>
+                  Username
+                </Typography>
+
+                <TextField
+                  fullWidth
+                  size="small"
+                  placeholder="Enter username"
+                  value={editForm.username}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({
+                      ...prev,
+                      username: e.target.value,
+                    }))
+                  }
+                />
+              </Box>
+
+              <Box>
+                <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 1 }}>
+                  Email Address
+                </Typography>
+
+                <TextField
+                  fullWidth
+                  size="small"
+                  type="email"
+                  placeholder="Enter email address"
+                  value={editForm.email}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({
+                      ...prev,
+                      email: e.target.value,
+                    }))
+                  }
+                />
+              </Box>
+            </Stack>
+          </DialogContent>
+
+          <Divider />
+
+          <DialogActions sx={{ p: 2.5 }}>
+            <Button
+              onClick={handleCloseEdit}
+              disabled={editLoading}
+              variant="outlined"
+              sx={{
+                textTransform: "none",
+                borderRadius: 2,
+                fontWeight: 700,
+              }}
+            >
+              Cancel
+            </Button>
+
+            <Button
+              onClick={handleUpdateUser}
+              variant="contained"
+              disabled={editLoading}
+              startIcon={
+                editLoading ? (
+                  <CircularProgress size={17} color="inherit" />
+                ) : null
+              }
+              sx={{
+                textTransform: "none",
+                borderRadius: 2,
+                fontWeight: 700,
+                bgcolor: "#4f46e5",
+                "&:hover": {
+                  bgcolor: "#4338ca",
+                },
+              }}
+            >
+              {editLoading ? "Updating..." : "Save Changes"}
+            </Button>
+          </DialogActions>
+        </Dialog>
 
         {/* FOOTER */}
         <Box sx={{ textAlign: "center", mt: 3, pb: 2 }}>

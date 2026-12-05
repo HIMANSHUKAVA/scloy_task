@@ -1,10 +1,9 @@
-
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 import AdminDrawer from "./AdminDrawer";
-
+import PageHeader from "../ReuseComponent/PageHeader";
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import Avatar from "@mui/material/Avatar";
@@ -68,12 +67,9 @@ export default function Viewproduct() {
     setloading(true);
 
     try {
-      const res = await axios.get(
-        `${api_url}/view/product/admin/viewdeta`,
-        {
-          withCredentials: true,
-        }
-      );
+      const res = await axios.get(`${api_url}/view/product/admin/viewdeta`, {
+        withCredentials: true,
+      });
 
       setproduct(res.data.data || []);
     } catch (er) {
@@ -99,30 +95,25 @@ export default function Viewproduct() {
 
   const totalStock = product.reduce(
     (total, item) => total + (Number(item.stock) || 0),
-    0
+    0,
   );
 
   const lowStock = product.filter(
-    (item) => Number(item.stock) > 0 && Number(item.stock) <= 5
+    (item) => Number(item.stock) > 0 && Number(item.stock) <= 5,
   ).length;
 
-  const outOfStock = product.filter(
-    (item) => Number(item.stock) <= 0
-  ).length;
+  const outOfStock = product.filter((item) => Number(item.stock) <= 0).length;
 
   const inventoryValue = product.reduce(
     (total, item) =>
-      total +
-      (Number(item.price) || 0) * (Number(item.stock) || 0),
-    0
+      total + (Number(item.price) || 0) * (Number(item.stock) || 0),
+    0,
   );
 
   // ================= CATEGORY LIST =================
 
   const categories = [
-    ...new Set(
-      product.map((item) => item.category).filter(Boolean)
-    ),
+    ...new Set(product.map((item) => item.category).filter(Boolean)),
   ];
 
   // ================= SEARCH + FILTER + SORT =================
@@ -142,31 +133,25 @@ export default function Viewproduct() {
           item.price,
           item.stock,
         ].some((field) =>
-          String(field ?? "").toLowerCase().includes(value)
-        )
+          String(field ?? "")
+            .toLowerCase()
+            .includes(value),
+        ),
       );
     }
 
     if (categoryFilter !== "All") {
-      result = result.filter(
-        (item) => item.category === categoryFilter
-      );
+      result = result.filter((item) => item.category === categoryFilter);
     }
 
     if (stockFilter === "In Stock") {
-      result = result.filter(
-        (item) => Number(item.stock) > 5
-      );
+      result = result.filter((item) => Number(item.stock) > 5);
     } else if (stockFilter === "Low Stock") {
       result = result.filter(
-        (item) =>
-          Number(item.stock) > 0 &&
-          Number(item.stock) <= 5
+        (item) => Number(item.stock) > 0 && Number(item.stock) <= 5,
       );
     } else if (stockFilter === "Out of Stock") {
-      result = result.filter(
-        (item) => Number(item.stock) <= 0
-      );
+      result = result.filter((item) => Number(item.stock) <= 0);
     }
 
     result.sort((a, b) => {
@@ -175,44 +160,26 @@ export default function Viewproduct() {
 
       let comparison;
 
-      if (
-        typeof first === "number" &&
-        typeof second === "number"
-      ) {
+      if (typeof first === "number" && typeof second === "number") {
         comparison = first - second;
       } else {
-        comparison = String(first).localeCompare(
-          String(second),
-          undefined,
-          {
-            numeric: true,
-            sensitivity: "base",
-          }
-        );
+        comparison = String(first).localeCompare(String(second), undefined, {
+          numeric: true,
+          sensitivity: "base",
+        });
       }
 
-      return sortOrder === "asc"
-        ? comparison
-        : -comparison;
+      return sortOrder === "asc" ? comparison : -comparison;
     });
 
     return result;
-  }, [
-    product,
-    search,
-    categoryFilter,
-    stockFilter,
-    sortField,
-    sortOrder,
-  ]);
+  }, [product, search, categoryFilter, stockFilter, sortField, sortOrder]);
 
   // ================= SORT HANDLER =================
 
   const handleSort = (field) => {
     if (sortField === field) {
-      setsortOrder((prev) =>
-        prev === "asc" ? "desc" : "asc"
-      );
+      setsortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
     } else {
       setsortField(field);
       setsortOrder("asc");
@@ -228,7 +195,9 @@ export default function Viewproduct() {
   // ================= VIEW PRODUCT =================
 
   const handleView = (id) => {
-    navigate(`/admin/single/view/${id}`);
+    navigate(`/admin/single/view/${id}`,{
+      state : {from : "product"},
+    });
   };
 
   // ================= DELETE PRODUCT =================
@@ -248,16 +217,11 @@ export default function Viewproduct() {
     if (!result.isConfirmed) return;
 
     try {
-      const res = await axios.delete(
-        `${api_url}/view/delete-product/${id}`,
-        {
-          withCredentials: true,
-        }
-      );
+      const res = await axios.delete(`${api_url}/view/delete-product/${id}`, {
+        withCredentials: true,
+      });
 
-      const updated = product.filter(
-        (item) => item._id !== id
-      );
+      const updated = product.filter((item) => item._id !== id);
 
       setproduct(updated);
 
@@ -275,9 +239,7 @@ export default function Viewproduct() {
       Swal.fire({
         icon: "error",
         title: "Delete Failed",
-        text:
-          er.response?.data?.message ||
-          "Something went wrong",
+        text: er.response?.data?.message || "Something went wrong",
       });
     }
   };
@@ -362,6 +324,16 @@ export default function Viewproduct() {
           overflowX: "hidden",
         }}
       >
+        <PageHeader
+          // title="Wholesaler Management"
+          // subtitle="View, search and manage all your wholesalers."
+          backPath="/admin/home"
+          breadcrumbs={[
+            { label: "Dashboard", path: "/admin/home" },
+
+            { label: "view products" },
+          ]}
+        />
         {/* ================= PAGE HEADER ================= */}
 
         <Stack
@@ -521,8 +493,7 @@ export default function Viewproduct() {
                     xs: "none",
                     sm: "translateY(-3px)",
                   },
-                  boxShadow:
-                    "0 10px 25px rgba(15,23,42,0.06)",
+                  boxShadow: "0 10px 25px rgba(15,23,42,0.06)",
                 },
               }}
             >
@@ -615,11 +586,7 @@ export default function Viewproduct() {
               },
             }}
           >
-            <Stack
-              direction="row"
-              spacing={1.5}
-              sx={{ alignItems: "center" }}
-            >
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
               <Avatar
                 sx={{
                   bgcolor: "#ecfdf5",
@@ -643,11 +610,7 @@ export default function Viewproduct() {
             </Stack>
 
             <Box>
-              <Typography
-                variant="h5"
-                fontWeight={800}
-                color="#059669"
-              >
+              <Typography variant="h5" fontWeight={800} color="#059669">
                 ₹{inventoryValue.toLocaleString("en-IN")}
               </Typography>
 
@@ -686,11 +649,7 @@ export default function Viewproduct() {
               }}
             >
               <Box>
-                <Typography
-                  variant="h6"
-                  fontWeight={800}
-                  color="#172554"
-                >
+                <Typography variant="h6" fontWeight={800} color="#172554">
                   All Products
                 </Typography>
 
@@ -817,9 +776,7 @@ export default function Viewproduct() {
                 <MenuItem value="All">All Stock</MenuItem>
                 <MenuItem value="In Stock">In Stock</MenuItem>
                 <MenuItem value="Low Stock">Low Stock</MenuItem>
-                <MenuItem value="Out of Stock">
-                  Out of Stock
-                </MenuItem>
+                <MenuItem value="Out of Stock">Out of Stock</MenuItem>
               </Select>
             </FormControl>
 
@@ -878,13 +835,9 @@ export default function Viewproduct() {
                   ].map((col) => (
                     <TableCell
                       key={col.label}
-                      onClick={() =>
-                        col.field && handleSort(col.field)
-                      }
+                      onClick={() => col.field && handleSort(col.field)}
                       sx={{
-                        cursor: col.field
-                          ? "pointer"
-                          : "default",
+                        cursor: col.field ? "pointer" : "default",
                       }}
                     >
                       <Stack
@@ -899,23 +852,20 @@ export default function Viewproduct() {
                             sx={{
                               fontSize: 15,
                               color:
-                                sortField === col.field
-                                  ? "#4f46e5"
-                                  : "#cbd5e1",
+                                sortField === col.field ? "#4f46e5" : "#cbd5e1",
                             }}
                           />
                         )}
 
-                        {sortField === col.field &&
-                          col.field && (
-                            <Typography
-                              component="span"
-                              fontSize={10}
-                              color="#4f46e5"
-                            >
-                              {sortOrder === "asc" ? "↑" : "↓"}
-                            </Typography>
-                          )}
+                        {sortField === col.field && col.field && (
+                          <Typography
+                            component="span"
+                            fontSize={10}
+                            color="#4f46e5"
+                          >
+                            {sortOrder === "asc" ? "↑" : "↓"}
+                          </Typography>
+                        )}
                       </Stack>
                     </TableCell>
                   ))}
@@ -925,15 +875,8 @@ export default function Viewproduct() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell
-                      colSpan={8}
-                      align="center"
-                      sx={{ py: 8 }}
-                    >
-                      <CircularProgress
-                        size={35}
-                        sx={{ color: "#4f46e5" }}
-                      />
+                    <TableCell colSpan={8} align="center" sx={{ py: 8 }}>
+                      <CircularProgress size={35} sx={{ color: "#4f46e5" }} />
 
                       <Typography
                         color="#94a3b8"
@@ -946,11 +889,7 @@ export default function Viewproduct() {
                   </TableRow>
                 ) : filteredProducts.length === 0 ? (
                   <TableRow>
-                    <TableCell
-                      colSpan={8}
-                      align="center"
-                      sx={{ py: 8 }}
-                    >
+                    <TableCell colSpan={8} align="center" sx={{ py: 8 }}>
                       <Avatar
                         sx={{
                           width: 55,
@@ -964,10 +903,7 @@ export default function Viewproduct() {
                         <ShoppingBagOutlinedIcon fontSize="large" />
                       </Avatar>
 
-                      <Typography
-                        fontWeight={700}
-                        color="#334155"
-                      >
+                      <Typography fontWeight={700} color="#334155">
                         No Products Found
                       </Typography>
 
@@ -982,17 +918,14 @@ export default function Viewproduct() {
                   </TableRow>
                 ) : (
                   filteredProducts
-                    .slice(
-                      page * rowperpage,
-                      page * rowperpage + rowperpage
-                    )
+                    .slice(page * rowperpage, page * rowperpage + rowperpage)
                     .map((item) => {
                       const imageUrl = item.productImage
                         ? item.productImage.startsWith("http")
                           ? item.productImage
                           : `${api_url}/${item.productImage.replace(
                               /^\/+/,
-                              ""
+                              "",
                             )}`
                         : "";
 
@@ -1058,10 +991,7 @@ export default function Viewproduct() {
                                   {item.productName}
                                 </Typography>
 
-                                <Typography
-                                  variant="caption"
-                                  color="#94a3b8"
-                                >
+                                <Typography variant="caption" color="#94a3b8">
                                   ID: {item._id?.slice(-8)}
                                 </Typography>
                               </Box>
@@ -1072,9 +1002,7 @@ export default function Viewproduct() {
 
                           <TableCell>
                             <Chip
-                              label={
-                                item.category || "Uncategorized"
-                              }
+                              label={item.category || "Uncategorized"}
                               size="small"
                               sx={{
                                 bgcolor: "#f1f5f9",
@@ -1105,10 +1033,7 @@ export default function Viewproduct() {
                               fontSize={14}
                               color="#172554"
                             >
-                              ₹
-                              {Number(
-                                item.price || 0
-                              ).toLocaleString("en-IN")}
+                              ₹{Number(item.price || 0).toLocaleString("en-IN")}
                             </Typography>
                           </TableCell>
 
@@ -1127,10 +1052,8 @@ export default function Viewproduct() {
                               <LinearProgress
                                 variant="determinate"
                                 value={Math.min(
-                                  ((Number(item.stock) || 0) /
-                                    50) *
-                                    100,
-                                  100
+                                  ((Number(item.stock) || 0) / 50) * 100,
+                                  100,
                                 )}
                                 sx={{
                                   height: 5,
@@ -1172,15 +1095,10 @@ export default function Viewproduct() {
                           {/* ACTIONS */}
 
                           <TableCell>
-                            <Stack
-                              direction="row"
-                              spacing={0.7}
-                            >
+                            <Stack direction="row" spacing={0.7}>
                               <Tooltip title="View Product">
                                 <IconButton
-                                  onClick={() =>
-                                    handleView(item._id)
-                                  }
+                                  onClick={() => handleView(item._id)}
                                   size="small"
                                   sx={{
                                     width: 34,
@@ -1199,9 +1117,7 @@ export default function Viewproduct() {
 
                               <Tooltip title="Edit Product">
                                 <IconButton
-                                  onClick={() =>
-                                    handleEdit(item._id)
-                                  }
+                                  onClick={() => handleEdit(item._id)}
                                   size="small"
                                   sx={{
                                     width: 34,
@@ -1220,9 +1136,7 @@ export default function Viewproduct() {
 
                               <Tooltip title="Delete Product">
                                 <IconButton
-                                  onClick={() =>
-                                    handleDelete(item._id)
-                                  }
+                                  onClick={() => handleDelete(item._id)}
                                   size="small"
                                   sx={{
                                     width: 34,
@@ -1270,11 +1184,12 @@ export default function Viewproduct() {
                 flexWrap: "wrap",
                 px: { xs: 1, sm: 2 },
               },
-              "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows": {
-                color: "#64748b",
-                fontSize: 12,
-                fontWeight: 600,
-              },
+              "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows":
+                {
+                  color: "#64748b",
+                  fontSize: 12,
+                  fontWeight: 600,
+                },
             }}
           />
         </Paper>

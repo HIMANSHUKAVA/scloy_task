@@ -1,4 +1,3 @@
-
 import React from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -22,6 +21,7 @@ import TrackChangesOutlinedIcon from "@mui/icons-material/TrackChangesOutlined";
 import FavoriteBorderOutlinedIcon from "@mui/icons-material/FavoriteBorderOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
+import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function About() {
   const navigate = useNavigate();
@@ -136,6 +136,15 @@ export default function About() {
           overflowX: "hidden",
         }}
       >
+        <PageHeader
+          // title="Wholesaler Management"
+          // subtitle="View, search and manage all your wholesalers."
+          backPath="/home"
+          breadcrumbs={[
+            { label: "dashboard", path: "/home" },
+            { label: "About" },
+          ]}
+        />
         {/* PAGE HEADING */}
         <Box sx={{ mb: { xs: 2.5, md: 3.5 } }}>
           <Typography
@@ -248,7 +257,8 @@ export default function About() {
               >
                 Shopping Made
                 <Box component="span" sx={{ color: "#c7d2fe" }}>
-                  {" "}Simple & Better.
+                  {" "}
+                  Simple & Better.
                 </Box>
               </Typography>
 
@@ -261,9 +271,9 @@ export default function About() {
                   mb: 3,
                 }}
               >
-                We believe shopping should be simple, convenient and
-                enjoyable. Discover products, manage your orders and
-                experience a smarter way to shop.
+                We believe shopping should be simple, convenient and enjoyable.
+                Discover products, manage your orders and experience a smarter
+                way to shop.
               </Typography>
 
               <Stack
@@ -275,7 +285,9 @@ export default function About() {
                   fullWidth
                   variant="contained"
                   endIcon={<ArrowForwardIcon />}
-                  onClick={() => navigate("/view-product")}
+                  onClick={() =>
+                    navigate("/view-product", { state: { from: "about" } })
+                  }
                   sx={{
                     bgcolor: "#fff",
                     color: "#3730a3",
@@ -391,10 +403,9 @@ export default function About() {
                 mb: 2,
               }}
             >
-              Our shopping platform is designed to make online shopping
-              easier and more convenient. We bring product discovery,
-              shopping cart management and order tracking together in one
-              place.
+              Our shopping platform is designed to make online shopping easier
+              and more convenient. We bring product discovery, shopping cart
+              management and order tracking together in one place.
             </Typography>
 
             <Typography
@@ -404,14 +415,16 @@ export default function About() {
                 lineHeight: 2,
               }}
             >
-              We focus on creating a user-friendly experience where
-              customers can explore products, manage their purchases and
-              access important order information with ease.
+              We focus on creating a user-friendly experience where customers
+              can explore products, manage their purchases and access important
+              order information with ease.
             </Typography>
 
             <Button
               endIcon={<ArrowForwardIcon />}
-              onClick={() => navigate("/view-product")}
+              onClick={() =>
+                navigate("/view-product", { state: { from: "about" } })
+              }
               sx={{
                 mt: 2,
                 color: "#4f46e5",
@@ -481,13 +494,9 @@ export default function About() {
         {/* MISSION AND VISION */}
         <Box sx={{ mb: { xs: 3, md: 4 }, mt: { xs: 4, md: 7 } }}>
           <Box sx={{ mb: 2.5 }}>
-            <Typography sx={sectionHeading}>
-              Our Mission & Vision
-            </Typography>
+            <Typography sx={sectionHeading}>Our Mission & Vision</Typography>
 
-            <Typography
-              sx={{ fontSize: 13, color: "#94a3b8", mt: 0.5 }}
-            >
+            <Typography sx={{ fontSize: 13, color: "#94a3b8", mt: 0.5 }}>
               What drives us to create a better shopping experience.
             </Typography>
           </Box>
@@ -541,8 +550,8 @@ export default function About() {
                 }}
               >
                 Our mission is to make shopping simple and accessible by
-                providing an easy-to-use platform for product discovery,
-                order management and customer assistance.
+                providing an easy-to-use platform for product discovery, order
+                management and customer assistance.
               </Typography>
             </Paper>
 
@@ -585,8 +594,8 @@ export default function About() {
                 }}
               >
                 Our vision is to build a convenient and customer-focused
-                shopping platform that makes every interaction smooth,
-                reliable and enjoyable.
+                shopping platform that makes every interaction smooth, reliable
+                and enjoyable.
               </Typography>
             </Paper>
           </Box>
@@ -594,13 +603,9 @@ export default function About() {
 
         {/* WHAT WE OFFER */}
         <Box sx={{ mb: { xs: 3, md: 4 }, mt: { xs: 4, md: 8 } }}>
-          <Typography sx={sectionHeading}>
-            What We Offer
-          </Typography>
+          <Typography sx={sectionHeading}>What We Offer</Typography>
 
-          <Typography
-            sx={{ fontSize: 13, color: "#94a3b8", mt: 0.5, mb: 2.5 }}
-          >
+          <Typography sx={{ fontSize: 13, color: "#94a3b8", mt: 0.5, mb: 2.5 }}>
             Features designed to improve your shopping experience.
           </Typography>
 
@@ -670,13 +675,9 @@ export default function About() {
             mt: { xs: 4, md: 8 },
           }}
         >
-          <Typography sx={sectionHeading}>
-            How It Works
-          </Typography>
+          <Typography sx={sectionHeading}>How It Works</Typography>
 
-          <Typography
-            sx={{ fontSize: 13, color: "#94a3b8", mt: 0.5, mb: 3 }}
-          >
+          <Typography sx={{ fontSize: 13, color: "#94a3b8", mt: 0.5, mb: 3 }}>
             Start your shopping journey in four simple steps.
           </Typography>
 
@@ -802,8 +803,8 @@ export default function About() {
                 }}
               >
                 We believe a great shopping experience goes beyond products.
-                That's why our platform brings together easy navigation,
-                order management and customer assistance in one place.
+                That's why our platform brings together easy navigation, order
+                management and customer assistance in one place.
               </Typography>
             </Box>
           </Stack>
@@ -864,8 +865,8 @@ export default function About() {
                   lineHeight: 1.8,
                 }}
               >
-                Explore our platform, discover products and enjoy a
-                convenient shopping experience.
+                Explore our platform, discover products and enjoy a convenient
+                shopping experience.
               </Typography>
             </Box>
 
@@ -878,7 +879,9 @@ export default function About() {
                 fullWidth
                 variant="contained"
                 endIcon={<ArrowForwardIcon />}
-                onClick={() => navigate("/view-product")}
+                onClick={() =>
+                  navigate("/view-product", { state: { from: "about" } })
+                }
                 sx={{
                   bgcolor: "#fff",
                   color: "#3730a3",

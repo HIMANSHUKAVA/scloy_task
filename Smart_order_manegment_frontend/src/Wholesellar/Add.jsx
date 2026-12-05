@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import AdminDrawer from "../Admin/AdminDrawer";
 
@@ -30,6 +29,7 @@ import ApartmentIcon from "@mui/icons-material/Apartment";
 import axios from "axios";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
+import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function Add() {
   const navigate = useNavigate();
@@ -92,7 +92,7 @@ export default function Add() {
     if (
       wholesellar.GST_Number.trim() &&
       !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(
-        wholesellar.GST_Number.trim().toUpperCase()
+        wholesellar.GST_Number.trim().toUpperCase(),
       )
     ) {
       error.GST_Number = "Enter a valid GST number";
@@ -137,13 +137,9 @@ export default function Add() {
     }
 
     try {
-      const res = await axios.post(
-        `${api_url}/sellar/addsellar`,
-        wholesellar,
-        {
-          withCredentials: true,
-        }
-      );
+      const res = await axios.post(`${api_url}/sellar/addsellar`, wholesellar, {
+        withCredentials: true,
+      });
 
       Swal.fire({
         icon: "success",
@@ -161,9 +157,7 @@ export default function Add() {
         icon: "error",
         title: "Error!",
         text:
-          er.response?.data?.message ||
-          er.message ||
-          "Something went wrong.",
+          er.response?.data?.message || er.message || "Something went wrong.",
         confirmButtonColor: "#dc2626",
       });
     }
@@ -215,6 +209,19 @@ export default function Add() {
           py: 4,
         }}
       >
+         <PageHeader
+                  // title="Add Wholesaler"
+                  // subtitle="Create and manage your business supplier information."
+                  backPath="/admin/viewsellar"
+                  breadcrumbs={[
+                    { label: "Dashboard", path: "/admin/home" },
+                    
+                    { label: "view wholsellar" , path : "/admin/viewsellar" },
+                    {
+                      label : "Add wholsellar"
+                    }
+                  ]}
+                />
         <Box sx={{ maxWidth: 1200, mx: "auto" }}>
           {/* PAGE HEADER */}
           <Stack
@@ -227,30 +234,6 @@ export default function Add() {
             }}
           >
             <Box>
-              <Breadcrumbs sx={{ mb: 1.2 }}>
-                <Link
-                  href="#"
-                  underline="hover"
-                  color="text.secondary"
-                  fontSize={13}
-                >
-                  Dashboard
-                </Link>
-
-                <Link
-                  href="#"
-                  underline="hover"
-                  color="text.secondary"
-                  fontSize={13}
-                >
-                  Wholesalers
-                </Link>
-
-                <Typography color="primary" fontSize={13} fontWeight={600}>
-                  Add New
-                </Typography>
-              </Breadcrumbs>
-
               <Typography
                 sx={{
                   fontSize: { xs: 25, md: 30 },
@@ -418,9 +401,7 @@ export default function Add() {
                 </Avatar>
 
                 <Box>
-                  <Typography sx={sectionTitle}>
-                    Contact Information
-                  </Typography>
+                  <Typography sx={sectionTitle}>Contact Information</Typography>
 
                   <Typography fontSize={12.5} color="#64748b">
                     Add contact person and communication details
@@ -547,9 +528,7 @@ export default function Add() {
                 </Avatar>
 
                 <Box>
-                  <Typography sx={sectionTitle}>
-                    Address & Status
-                  </Typography>
+                  <Typography sx={sectionTitle}>Address & Status</Typography>
 
                   <Typography fontSize={12.5} color="#64748b">
                     Provide business location and account status
@@ -674,10 +653,9 @@ export default function Add() {
           </Paper>
 
           <Typography
-            
             fontSize={12}
             color="#94a3b8"
-            sx={{ mt: 3 , textAlign:"center" }}
+            sx={{ mt: 3, textAlign: "center" }}
           >
             Wholesaler Management • Admin Dashboard
           </Typography>

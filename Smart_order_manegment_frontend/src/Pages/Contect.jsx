@@ -13,7 +13,7 @@ import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import Avatar from "@mui/material/Avatar";
 import Divider from "@mui/material/Divider";
-
+import PageHeader from "../ReuseComponent/PageHeader"
 import ContactSupportOutlinedIcon from "@mui/icons-material/ContactSupportOutlined";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import AccountCircleOutlinedIcon from "@mui/icons-material/AccountCircleOutlined";
@@ -164,6 +164,16 @@ export default function Contect() {
           pb: 6,
         }}
       >
+        <PageHeader
+          // title="Wholesaler Management"
+          // subtitle="View, search and manage all your wholesalers."
+          backPath="/home"
+          breadcrumbs={[
+            { label: "Dashboard", path: "/home" },
+
+            { label: "Contect" },
+          ]}
+        />
         <Box sx={{ maxWidth: 1450, mx: "auto" }}>
           {/* PAGE HEADING */}
           <motion.div initial="hidden" animate="visible" variants={fadeUp}>

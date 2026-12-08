@@ -1,5 +1,7 @@
 
 import {
+  CashfreeWebhook,
+  create_cashfree_payment,
   Failedpayment,
   Insertpayment,
   Successpayment,
@@ -65,4 +67,17 @@ payment_route.put(
   Failedpayment
 );
 
+// Create Cashfree Order
+payment_route.post(
+  "/user/create-cashfree-order/:id",
+  VarifyTokenMiddlware,
+  HasRoleMiddlware("User"),
+  create_cashfree_payment
+);
+
+// Cashfree Webhook (No JWT)
+payment_route.post(
+  "/cashfree/webhook",
+  CashfreeWebhook
+);
 export default payment_route;

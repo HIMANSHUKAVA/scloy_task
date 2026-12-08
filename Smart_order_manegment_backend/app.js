@@ -78,7 +78,13 @@ app.use(
 );
 
 // Middleware
-app.use(express.json());
+app.use(
+  express.json({
+    verify: (req, res, buf) => {
+      req.rawBody = buf.toString("utf8");
+    },
+  }),
+);
 app.use(express.urlencoded({ extended: true }));
 
 // Static Images
@@ -100,8 +106,12 @@ app.use("/sellar", whole_route);
 app.use("/purchase", purachse_router);
 app.use("/payment", payment_route);
 app.use("/sellarpayment", pay_route);
-app.use(router)
+app.use(router);
 // Start Server
+app.get("/", (req, res) => {
+  res.status(200).send("Smart Order Backend Running");
+});
+
 http_server.listen(5600, () => {
   console.log("Server running on port 5600");
 });

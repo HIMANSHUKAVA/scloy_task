@@ -36,6 +36,10 @@ const payment_schema = new mongoose.Schema(
       unique: true,
       sparse: true,
     },
+    Cashfree_Order_ID: {
+      type: String,
+      default: "",
+    },
 
     Subtotal: {
       type: Number,

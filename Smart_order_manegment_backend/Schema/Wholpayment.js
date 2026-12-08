@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const PurchasePaymentSchema = new mongoose.Schema(
@@ -39,7 +40,7 @@ const PurchasePaymentSchema = new mongoose.Schema(
     Payment_Status: {
       type: String,
       enum: ["Pending", "Success", "Failed"],
-      default: "Success",
+      default: "Pending",
     },
 
     Paid_By: {
@@ -52,9 +53,45 @@ const PurchasePaymentSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+
+    // Cashfree Cashgram details
+    Cashgram_ID: {
+      type: String,
+      default: undefined,
+    },
+
+    Cashgram_Link: {
+      type: String,
+      default: undefined,
+    },
+
+    Cashgram_Status: {
+      type: String,
+      default: "PENDING",
+    },
+
+    Cashfree_Reference_ID: {
+      type: String,
+      default: undefined,
+    },
+
+    // Actual Cashfree transfer details
+    Cashfree_Transfer_ID: {
+      type: String,
+      default: undefined,
+    },
+
+    UTR: {
+      type: String,
+      default: undefined,
+    },
+
+    Transfer_Status: {
+      type: String,
+      default: "PENDING",
+    },
   },
   { timestamps: true }
 );
 
-
-export default PurchasePaymentSchema
+export default PurchasePaymentSchema;

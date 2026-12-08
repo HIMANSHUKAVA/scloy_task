@@ -1,74 +1,152 @@
+
 import {
-  ViewSellarPayment,
   createpayment,
-  getpaymentbywholid,
+  verifyCashfreePayout,
+  ViewSellarPayment,
   updatepaymentstatus,
+  getpaymentbywholid,
 } from "../Model_API/sellarpayment.js";
 
-// 1. Create Payment
-export async function CreateSellarPayment(req, resp) {
-  try {
-    const result = await createpayment(req.body);
+// --------------------------------------------------
+// 1. CREATE PAYMENT
+// --------------------------------------------------
 
-    return resp.status(201).json({
-      message: "Payment Created Successfully",
-      data: result,
+export async function createpayments(req, res) {
+  try {
+    const paidBy =
+      req.user?.user_id ||
+      req.user?._id ||
+      req.user?.id;
+
+    if (!paidBy) {
+      return res.status(401).json({
+        success: false,
+        message: "User authentication required",
+      });
+    }
+
+    const result = await createpayment({
+      ...req.body,
+      Paid_By: paidBy,
     });
+
+    return res.status(201).json({
+      success: true,
+      data: result,
+      message: result.message,
+    });
+
   } catch (error) {
-    return resp.status(400).json({
+    console.error("Create Payment Error:", error);
+
+    return res.status(400).json({
+      success: false,
       message: error.message,
     });
   }
 }
 
-// 2. View All Payments
-export async function ViewAllSellarPayment(req, resp) {
+// --------------------------------------------------
+// 2. VIEW ALL PAYMENTS
+// --------------------------------------------------
+
+export async function ViewAllSellarPayment(req, res) {
   try {
     const result = await ViewSellarPayment();
 
-    return resp.status(200).json({
-      message: "Payment Details Fetched Successfully",
+    return res.status(200).json({
+      success: true,
       data: result,
     });
+
   } catch (error) {
-    return resp.status(500).json({
+    console.error("View Payment Error:", error);
+
+    return res.status(500).json({
+      success: false,
       message: error.message,
     });
   }
 }
 
-// 3. Get Payment by Wholesaler ID
-export async function GetPaymentByWholesaler(req, resp) {
+// --------------------------------------------------
+// 3. UPDATE PAYMENT STATUS
+// --------------------------------------------------
+
+export async function UpdateSellarPaymentStatus(req, res) {
   try {
-    const { id } = req.params;
+    const { Payment_Status } = req.body;
 
-    const result = await getpaymentbywholid(id);
+    if (!Payment_Status) {
+      return res.status(400).json({
+        success: false,
+        message: "Payment status is required",
+      });
+    }
 
-    return resp.status(200).json({
-      message: "Wholesaler Pending Payments Fetched Successfully",
+    const result = await updatepaymentstatus(
+      req.params.id,
+      Payment_Status
+    );
+
+    return res.status(200).json({
+      success: true,
       data: result,
+      message: "Payment status updated",
     });
+
   } catch (error) {
-    return resp.status(400).json({
+    console.error("Update Payment Error:", error);
+
+    return res.status(400).json({
+      success: false,
       message: error.message,
     });
   }
 }
 
-// 4. Update Payment Status
-export async function UpdateSellarPaymentStatus(req, resp) {
+// --------------------------------------------------
+// 4. GET PAYMENTS BY WHOLESALER
+// --------------------------------------------------
+
+export async function GetPaymentByWholesaler(req, res) {
   try {
-    const { id } = req.params;
-    const { status } = req.body;
+    const result = await getpaymentbywholid(req.params.id);
 
-    const result = await updatepaymentstatus(id, status);
-
-    return resp.status(200).json({
-      message: "Payment Status Updated Successfully",
+    return res.status(200).json({
+      success: true,
       data: result,
     });
+
   } catch (error) {
-    return resp.status(400).json({
+    console.error("Wholesaler Payment Error:", error);
+
+    return res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+}
+
+// --------------------------------------------------
+// 5. VERIFY CASHFREE CASHGRAM
+// --------------------------------------------------
+
+export async function InitialCashfree(req, res) {
+  try {
+    const result = await verifyCashfreePayout(req.params.id);
+
+    return res.status(200).json({
+      success: true,
+      data: result,
+      message: result.message,
+    });
+
+  } catch (error) {
+    console.error("Cashfree Verification Error:", error);
+
+    return res.status(400).json({
+      success: false,
       message: error.message,
     });
   }

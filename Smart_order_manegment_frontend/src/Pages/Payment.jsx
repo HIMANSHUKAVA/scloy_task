@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { load } from "@cashfreepayments/cashfree-js";
 import axios from "axios";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Swal from "sweetalert2";
@@ -27,7 +28,6 @@ import PaymentsIcon from "@mui/icons-material/Payments";
 import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
-import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
 
 import Drawers1 from "../Component/Drawers1";
 import PageHeader from "../ReuseComponent/PageHeader";
@@ -65,7 +65,6 @@ export default function Payment() {
   const [payment, setPayment] = useState(null);
   const [loading, setLoading] = useState(true);
   const [paymentLoading, setPaymentLoading] = useState(false);
-  const [cancelLoading, setCancelLoading] = useState(false);
 
   const location = useLocation();
 
@@ -143,159 +142,190 @@ export default function Payment() {
   const isFailed = payment?.Payment_Status === "Failed";
 
   const handlePaymentSuccess = async () => {
-    if (!payment?._id || !order?._id || paymentLoading || cancelLoading) {
-      return;
-    }
+    if (!payment?._id || !order?._id || paymentLoading) return;
 
-    const result = await Swal.fire({
+    const confirmResult = await Swal.fire({
       title: "Confirm Payment?",
       html: `You are about to pay <b>₹${formatPrice(
         order.grandTotal,
-      )}</b> using <b>${paymentMethod}</b>.`,
+      )}</b> through Cashfree.`,
       icon: "question",
       showCancelButton: true,
-      confirmButtonText: "Yes, Pay Now",
+      confirmButtonText: "Continue to Payment",
       cancelButtonText: "Go Back",
       confirmButtonColor: "#4f46e5",
       cancelButtonColor: "#64748b",
     });
 
-    if (!result.isConfirmed) return;
+    if (!confirmResult.isConfirmed) return;
+
+    const phoneResult = await Swal.fire({
+      title: "Mobile Number",
+      text: "Enter your 10-digit mobile number for Cashfree checkout.",
+      input: "tel",
+      inputPlaceholder: "9876543210",
+      inputAttributes: {
+        maxlength: "10",
+        inputmode: "numeric",
+        autocomplete: "tel",
+      },
+      showCancelButton: true,
+      confirmButtonText: "Proceed",
+      confirmButtonColor: "#4f46e5",
+      inputValidator: (value) => {
+        if (!/^[6-9]\d{9}$/.test(String(value || "").trim())) {
+          return "Please enter a valid 10-digit Indian mobile number.";
+        }
+      },
+    });
+
+    if (!phoneResult.isConfirmed) return;
 
     setPaymentLoading(true);
 
     try {
-      const res = await axios.put(
-        `${api_url}/payment/user/updatepaymentstatus/${payment._id}`,
+      // 1. Create Cashfree order from your backend.
+      const createOrderResponse = await axios.post(
+        `${api_url}/payment/user/create-cashfree-order/${payment._id}`,
         {
-          Payment_Status: "Paid",
-          Payment_Method: paymentMethod,
+          customer_phone: phoneResult.value.trim(),
         },
         {
           withCredentials: true,
         },
       );
 
-      setPayment(
-        res.data?.deta || {
-          ...payment,
-          Payment_Status: "Paid",
-          Payment_Method: paymentMethod,
-        },
-      );
+      const paymentSessionId =
+        createOrderResponse.data?.data?.payment_session_id;
 
-      const successResult = await Swal.fire({
-        icon: "success",
-        title: "Payment Successful!",
-        text:
-          res.data?.message || "Your payment has been completed successfully.",
-        confirmButtonText: "Continue",
-        confirmButtonColor: "#16a34a",
-      });
-
-      if (successResult.isConfirmed) {
-        try {
-          const invoiceRes = await axios.get(
-            `${api_url}/pdf/user/${order._id}`,
-            {
-              withCredentials: true,
-              responseType: "blob",
-            },
-          );
-
-          const pdfBlob = new Blob([invoiceRes.data], {
-            type: "application/pdf",
-          });
-
-          const pdfUrl = window.URL.createObjectURL(pdfBlob);
-          const invoiceWindow = window.open(pdfUrl, "_blank");
-
-          if (!invoiceWindow) {
-            window.URL.revokeObjectURL(pdfUrl);
-
-            await Swal.fire({
-              icon: "warning",
-              title: "Popup Blocked",
-              text: "Please allow popups to open your invoice.",
-            });
-          } else {
-            window.setTimeout(() => {
-              window.URL.revokeObjectURL(pdfUrl);
-            }, 60000);
-          }
-        } catch (error) {
-          console.error("Invoice Error:", error);
-
-          await Swal.fire({
-            icon: "error",
-            title: "Invoice Error",
-            text: "Invoice open nahi ho paya.",
-          });
-        }
+      if (!paymentSessionId) {
+        throw new Error("Cashfree payment session ID not received.");
       }
 
-      navigate("/home");
+      // 2. Open Cashfree hosted checkout.
+      const cashfree = await load({ mode: "sandbox" });
+
+      const checkoutResult = await cashfree.checkout({
+        paymentSessionId,
+        redirectTarget: "_modal",
+      });
+
+      if (checkoutResult?.redirect) {
+        await Swal.fire({
+          icon: "info",
+          title: "Continue Payment",
+          text: "Cashfree is redirecting you to its secure payment page.",
+          confirmButtonColor: "#4f46e5",
+        });
+        return;
+      }
+
+      // 3. Checkout callback is not final proof of payment.
+      // Wait for the backend webhook to update the payment record.
+      let latestPayment = null;
+
+      for (let attempt = 0; attempt < 8; attempt += 1) {
+        const statusResponse = await axios.get(
+          `${api_url}/order/user/single-order/${id.trim()}`,
+          { withCredentials: true },
+        );
+
+        latestPayment = statusResponse.data?.payment || null;
+
+        if (
+          latestPayment?.Payment_Status === "Paid" ||
+          latestPayment?.Payment_Status === "Failed"
+        ) {
+          break;
+        }
+
+        await new Promise((resolve) => window.setTimeout(resolve, 1500));
+      }
+
+      if (latestPayment) {
+        setPayment(latestPayment);
+      }
+
+      if (latestPayment?.Payment_Status === "Paid") {
+        const successResult = await Swal.fire({
+          icon: "success",
+          title: "Payment Successful!",
+          text: "Your payment has been verified successfully.",
+          confirmButtonText: "Continue",
+          confirmButtonColor: "#16a34a",
+        });
+
+        if (successResult.isConfirmed) {
+          try {
+            const invoiceRes = await axios.get(
+              `${api_url}/pdf/user/${order._id}`,
+              {
+                withCredentials: true,
+                responseType: "blob",
+              },
+            );
+
+            const pdfBlob = new Blob([invoiceRes.data], {
+              type: "application/pdf",
+            });
+
+            const pdfUrl = window.URL.createObjectURL(pdfBlob);
+            const invoiceWindow = window.open(pdfUrl, "_blank");
+
+            if (!invoiceWindow) {
+              window.URL.revokeObjectURL(pdfUrl);
+              await Swal.fire({
+                icon: "warning",
+                title: "Popup Blocked",
+                text: "Please allow popups to open your invoice.",
+              });
+            } else {
+              window.setTimeout(() => {
+                window.URL.revokeObjectURL(pdfUrl);
+              }, 60000);
+            }
+          } catch (invoiceError) {
+            console.error("Invoice Error:", invoiceError);
+            await Swal.fire({
+              icon: "error",
+              title: "Invoice Error",
+              text: "Payment is successful, but the invoice could not be opened.",
+            });
+          }
+        }
+
+        navigate("/home");
+      } else if (latestPayment?.Payment_Status === "Failed") {
+        await Swal.fire({
+          icon: "error",
+          title: "Payment Failed",
+          text:
+            latestPayment.Failure_Reason ||
+            "Cashfree could not complete this payment. You can retry.",
+          confirmButtonColor: "#dc2626",
+        });
+      } else {
+        await Swal.fire({
+          icon: "info",
+          title: "Payment Processing",
+          text: "Cashfree has not confirmed the final status yet. Please check My Orders again in a few moments. Do not pay again until the status is updated.",
+          confirmButtonColor: "#4f46e5",
+        });
+      }
     } catch (error) {
+      console.error("Cashfree Payment Error:", error);
+
       await Swal.fire({
         icon: "error",
-        title: "Payment Failed!",
+        title: "Unable to Start Payment",
         text:
           error.response?.data?.message ||
-          "Unable to complete payment. Please try again.",
+          error.message ||
+          "Unable to start Cashfree checkout. Please try again.",
         confirmButtonColor: "#dc2626",
       });
     } finally {
       setPaymentLoading(false);
-    }
-  };
-
-  const handleCancelPayment = async () => {
-    if (!payment?._id || paymentLoading || cancelLoading) return;
-
-    const result = await Swal.fire({
-      title: "Cancel Payment?",
-      text: "Your payment will be marked as failed. You can retry it later.",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: "Yes, Cancel Payment",
-      cancelButtonText: "Continue Payment",
-      confirmButtonColor: "#dc2626",
-      cancelButtonColor: "#64748b",
-    });
-
-    if (!result.isConfirmed) return;
-
-    setCancelLoading(true);
-
-    try {
-      const res = await axios.put(
-        `${api_url}/user/updatepaymentstatusfailed/${payment._id}`,
-        {
-          Payment_Status: "Failed",
-          Failure_Reason: "Payment cancelled by user",
-        },
-        {
-          withCredentials: true,
-        },
-      );
-
-      await Swal.fire({
-        icon: "success",
-        title: "Payment Cancelled",
-        text: res.data?.message || "Your payment has been cancelled.",
-        confirmButtonColor: "#4f46e5",
-      });
-
-      navigate("/user/home");
-    } catch (error) {
-      await Swal.fire({
-        icon: "error",
-        title: "Unable to Cancel",
-        text: error.response?.data?.message || "Something went wrong.",
-        confirmButtonColor: "#dc2626",
-      });
-    } finally {
-      setCancelLoading(false);
     }
   };
 
@@ -455,7 +485,7 @@ export default function Payment() {
             <LockIcon sx={{ fontSize: 16, color: "#16a34a" }} />
 
             <Typography variant="caption" sx={{ color: "text.secondary" }}>
-              Secure Dummy Payment Simulation
+              Secure Cashfree Payment Gateway
             </Typography>
           </Stack>
         </Box>
@@ -495,7 +525,8 @@ export default function Payment() {
                   mb: 3,
                 }}
               >
-                Choose your preferred payment option.
+                Choose a preferred option. You can select the final payment
+                method in Cashfree checkout.
               </Typography>
 
               <Alert
@@ -531,7 +562,7 @@ export default function Payment() {
                       >
                         <FormControlLabel
                           value={option.value}
-                          disabled={isPaid || paymentLoading || cancelLoading}
+                          disabled={isPaid || paymentLoading}
                           control={
                             <Radio
                               sx={{
@@ -596,7 +627,7 @@ export default function Payment() {
               <Divider sx={{ my: 3 }} />
 
               <Typography fontWeight={800} sx={{ mb: 2 }}>
-                Selected Payment Option
+                Preferred Payment Option
               </Typography>
 
               <Box
@@ -625,7 +656,7 @@ export default function Payment() {
                       variant="caption"
                       sx={{ color: "text.secondary" }}
                     >
-                      Dummy payment mode
+                      Payment will be completed securely through Cashfree
                     </Typography>
                   </Box>
 
@@ -649,7 +680,7 @@ export default function Payment() {
                     variant="contained"
                     size="large"
                     onClick={handlePaymentSuccess}
-                    disabled={paymentLoading || cancelLoading}
+                    disabled={paymentLoading}
                     endIcon={
                       paymentLoading ? (
                         <CircularProgress size={18} color="inherit" />
@@ -677,30 +708,6 @@ export default function Payment() {
                         ? `Retry Payment ₹${formatPrice(order.grandTotal)}`
                         : `Pay Now ₹${formatPrice(order.grandTotal)}`}
                   </Button>
-
-                  {/* <Button
-                    fullWidth
-                    variant="outlined"
-                    color="error"
-                    onClick={handleCancelPayment}
-                    disabled={paymentLoading || cancelLoading}
-                    startIcon={
-                      cancelLoading ? (
-                        <CircularProgress size={17} />
-                      ) : (
-                        <CancelOutlinedIcon />
-                      )
-                    }
-                    sx={{
-                      mt: 1.5,
-                      py: 1.4,
-                      borderRadius: 2,
-                      textTransform: "none",
-                      fontWeight: 700,
-                    }}
-                  >
-                    {cancelLoading ? "Cancelling..." : "PAY LATER"}
-                  </Button> */}
                 </>
               )}
 
@@ -722,7 +729,8 @@ export default function Payment() {
                     textAlign: "center",
                   }}
                 >
-                  This is a dummy payment. No real money will be charged.
+                  You will be redirected to Cashfree's secure checkout to
+                  complete payment.
                 </Typography>
               </Stack>
             </Paper>
@@ -933,7 +941,7 @@ export default function Payment() {
                     </Typography>
 
                     <Typography variant="caption" sx={{ color: "#166534" }}>
-                      Your payment is handled through a dummy simulation.
+                      Your payment is securely handled by Cashfree.
                     </Typography>
                   </Box>
                 </Stack>

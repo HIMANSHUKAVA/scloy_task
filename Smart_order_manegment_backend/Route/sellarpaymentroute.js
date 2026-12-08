@@ -1,18 +1,59 @@
-import {CreateSellarPayment , GetPaymentByWholesaler , UpdateSellarPaymentStatus , ViewAllSellarPayment} from "../Controller/SellarPaymnetcontroller.js"
-import express from "express"
-import {HasRoleMiddlware , VarifyTokenMiddlware} from '../MiddleWare/loginMiddlware.js'
+
+import express from "express";
+
+import {
+  HasRoleMiddlware,
+  VarifyTokenMiddlware,
+} from "../MiddleWare/loginMiddlware.js";
+
+import {
+  createpayments,
+  GetPaymentByWholesaler,
+  UpdateSellarPaymentStatus,
+  ViewAllSellarPayment,
+  InitialCashfree,
+} from "../Controller/SellarPaymnetcontroller.js";
 
 const pay_route = express.Router();
 
-pay_route.post("/admin/createsellarpayment" , VarifyTokenMiddlware , HasRoleMiddlware("Admin") , CreateSellarPayment)
-pay_route.get("/admin/viewpaymenthistory" , VarifyTokenMiddlware , HasRoleMiddlware("Admin") , ViewAllSellarPayment)
-pay_route.put("/admin/sellarupdatestatus/:id" , VarifyTokenMiddlware , HasRoleMiddlware , UpdateSellarPaymentStatus)
-pay_route.get("/admin/fetchdeta/:id" , VarifyTokenMiddlware , HasRoleMiddlware("Admin") , GetPaymentByWholesaler)
+// Create supplier Cashgram payment
+pay_route.post(
+  "/admin/createsellarpayment",
+  VarifyTokenMiddlware,
+  HasRoleMiddlware("Admin"),
+  createpayments
+);
 
-export default pay_route
+// View all supplier payment history
+pay_route.get(
+  "/admin/viewpaymenthistory",
+  VarifyTokenMiddlware,
+  HasRoleMiddlware("Admin"),
+  ViewAllSellarPayment
+);
 
+// Update payment status
+pay_route.put(
+  "/admin/sellarupdatestatus/:id",
+  VarifyTokenMiddlware,
+  HasRoleMiddlware("Admin"),
+  UpdateSellarPaymentStatus
+);
 
+// Get payment details by wholesaler ID
+pay_route.get(
+  "/admin/fetchdeta/:id",
+  VarifyTokenMiddlware,
+  HasRoleMiddlware("Admin"),
+  GetPaymentByWholesaler
+);
 
+// Verify Cashfree Cashgram payment
+pay_route.get(
+  "/admin/verifycashfree/:id",
+  VarifyTokenMiddlware,
+  HasRoleMiddlware("Admin"),
+  InitialCashfree
+);
 
-
-
+export default pay_route;

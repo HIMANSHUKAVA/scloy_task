@@ -1,2 +1,6 @@
 node_modules/
+.DS_StoreSmart_order_manegment_backend/.env
+
+/Smart_order_manegment_backend/.env
+/Smart_order_manegment_backend/env.zip
 .DS_Store

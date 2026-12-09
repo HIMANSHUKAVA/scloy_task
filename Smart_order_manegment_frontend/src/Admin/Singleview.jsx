@@ -1,7 +1,8 @@
+
 import axios from "axios";
 import React, { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { useLocation } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
+
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
 import Paper from "@mui/material/Paper";
@@ -16,13 +17,11 @@ import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
 
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
-import EditIcon from "@mui/icons-material/Edit";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import CurrencyRupeeIcon from "@mui/icons-material/CurrencyRupee";
 import PercentIcon from "@mui/icons-material/Percent";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
-import ImageNotSupportedOutlinedIcon from "@mui/icons-material/ImageNotSupportedOutlined";
+import ImageNotSupportedOutlinedIcon from "@mui/icons-material/ImageNotSupported";
 import CategoryOutlinedIcon from "@mui/icons-material/CategoryOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircle";
@@ -39,39 +38,67 @@ const formatCurrency = (value) =>
 
 export default function Singleview() {
   const [product, setProduct] = useState({});
+  const [payment, setPayment] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
   const navigate = useNavigate();
   const { id } = useParams();
+  const location = useLocation();
 
-  // Fetch Single Product
+  const isFromOrder = location.state?.from === "order";
+
+  // Fetch Product / Order Details
   const fetchProduct = useCallback(async () => {
     try {
       setLoading(true);
       setError(false);
 
-      const res = await axios.get(
-        `${API_URL}/view/product/admin/single-product/${id}`,
-        {
-          withCredentials: true,
-        },
-      );
+      if (isFromOrder) {
+        const res = await axios.get(
+          `${API_URL}/order/admin/single-order/${id}`,
+          { withCredentials: true }
+        );
 
-      setProduct(res.data.data || {});
+        setProduct(res.data.deta || {});
+        setPayment(res.data.payment || {});
+      } else {
+        const res = await axios.get(
+          `${API_URL}/view/product/admin/single-product/${id}`,
+          { withCredentials: true }
+        );
+
+        setProduct(res.data.data || {});
+        setPayment({});
+      }
     } catch (er) {
+      console.log("FETCH ERROR:", er.response?.data || er.message);
       setError(true);
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, isFromOrder]);
 
   useEffect(() => {
     fetchProduct();
   }, [fetchProduct]);
 
-  // Product Image
-  const imagePath = product.productImage;
+  // Order Product Snapshot
+  const orderProducts = product.products || [];
+  const firstOrderProduct = orderProducts[0] || {};
+
+  // Display Values
+  const displayName = isFromOrder
+    ? firstOrderProduct.name
+    : product.productName;
+
+  const displayPrice = isFromOrder
+    ? firstOrderProduct.price
+    : product.price;
+
+  const imagePath = isFromOrder
+    ? firstOrderProduct.image
+    : product.productImage;
 
   const imageUrl = imagePath
     ? imagePath.startsWith("http")
@@ -79,17 +106,14 @@ export default function Singleview() {
       : `${API_URL.replace(/\/$/, "")}/${imagePath.replace(/^\/+/, "")}`
     : "";
 
-  // Stock Status
+  // Stock Status (Product Mode Only)
   const stock = Number(product.stock || 0);
 
-  const location = useLocation();
-
-  const isFromOrder = location.state?.from === "order";
-  
   const stockStatus =
     stock <= 0 ? "Out of Stock" : stock <= 5 ? "Low Stock" : "In Stock";
 
-  const stockColor = stock <= 0 ? "error" : stock <= 5 ? "warning" : "success";
+  const stockColor =
+    stock <= 0 ? "error" : stock <= 5 ? "warning" : "success";
 
   // Copy SKU
   const handleCopy = async () => {
@@ -144,7 +168,9 @@ export default function Singleview() {
           whiteSpace: "pre-wrap",
         }}
       >
-        {value !== undefined && value !== null && value !== "" ? value : "—"}
+        {value !== undefined && value !== null && value !== ""
+          ? value
+          : "—"}
       </Typography>
     </Box>
   );
@@ -238,11 +264,11 @@ export default function Singleview() {
             }}
           >
             <Typography variant="h5" fontWeight={700}>
-              Product Not Found
+              {isFromOrder ? "Order Not Found" : "Product Not Found"}
             </Typography>
 
             <Typography color="text.secondary" sx={{ mt: 1 }}>
-              Unable to fetch product details.
+              Unable to fetch details.
             </Typography>
 
             <Button
@@ -256,8 +282,12 @@ export default function Singleview() {
         ) : (
           <>
             <PageHeader
-              title="Product Details"
-              subtitle="View product information"
+              title={isFromOrder ? "Order Details" : "Product Details"}
+              subtitle={
+                isFromOrder
+                  ? "View saved order and payment information"
+                  : "View product information"
+              }
               backPath={
                 isFromOrder ? "/admin/vieworder" : "/admin/view-product"
               }
@@ -266,7 +296,7 @@ export default function Singleview() {
                   ? [
                       { label: "Dashboard", path: "/admin/home" },
                       { label: "Orders", path: "/admin/vieworder" },
-                      { label: "Product Details" },
+                      { label: "Order Details" },
                     ]
                   : [
                       { label: "Dashboard", path: "/admin/home" },
@@ -275,6 +305,7 @@ export default function Singleview() {
                     ]
               }
             />
+
             {/* Page Header */}
             <Stack
               direction={{ xs: "column", sm: "row" }}
@@ -300,7 +331,7 @@ export default function Singleview() {
 
                 <Box>
                   <Typography variant="h4" fontWeight={800} color="#172554">
-                    Product Overview
+                    {isFromOrder ? "Order Overview" : "Product Overview"}
                   </Typography>
 
                   <Typography
@@ -308,91 +339,105 @@ export default function Singleview() {
                     color="text.secondary"
                     sx={{ mt: 0.5 }}
                   >
-                    Complete product information and inventory details
+                    {isFromOrder
+                      ? `Order Number: ${product.orderNumber || "—"}`
+                      : "Complete product information and inventory details"}
                   </Typography>
                 </Box>
               </Stack>
-
-              <Stack direction="row" spacing={1}>
-                {/* <Button
-                  variant="outlined"
-                  startIcon={<ArrowBackIcon />}
-                  onClick={() => navigate(-1)}
-                  sx={{
-                    borderRadius: 2,
-                    px: 2,
-                    borderColor: "#dbe3f0",
-                    color: "#475569",
-                    textTransform: "none",
-                    fontWeight: 600,
-                  }}
-                >
-                  Back
-                </Button> */}
-
-                {/* <Button
-                  variant="contained"
-                  startIcon={<EditIcon />}
-                  onClick={() => navigate(`/admin/edit-product/${id}`)}
-                  sx={{
-                    borderRadius: 2,
-                    px: 2.5,
-                    bgcolor: "#4f46e5",
-                    textTransform: "none",
-                    fontWeight: 700,
-                    boxShadow: "none",
-                    "&:hover": {
-                      bgcolor: "#4338ca",
-                      boxShadow: "none",
-                    },
-                  }}
-                >
-                  Edit Product
-                </Button> */}
-              </Stack>
             </Stack>
 
-            {/* Product Overview Cards */}
+            {/* Overview Cards */}
             <Grid container spacing={2.5} sx={{ mb: 3 }}>
-              <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-                <OverviewCard
-                  title="Product Price"
-                  value={formatCurrency(product.price)}
-                  subtitle="Current selling price"
-                  icon={<CurrencyRupeeIcon />}
-                  color="#4f46e5"
-                  bg="#eef2ff"
-                />
-              </Grid>
+              {isFromOrder ? (
+                <>
+                  <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                    <OverviewCard
+                      title="Order Subtotal"
+                      value={formatCurrency(payment.Subtotal)}
+                      subtitle="Saved order subtotal"
+                      icon={<CurrencyRupeeIcon />}
+                      color="#4f46e5"
+                      bg="#eef2ff"
+                    />
+                  </Grid>
 
-              <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-                <OverviewCard
-                  title="Available Stock"
-                  value={stock}
-                  subtitle={stockStatus}
-                  icon={<Inventory2OutlinedIcon />}
-                  color="#0891b2"
-                  bg="#ecfeff"
-                />
-              </Grid>
+                  <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                    <OverviewCard
+                      title="Tax Amount"
+                      value={formatCurrency(payment.Tax_Amount)}
+                      subtitle={`${payment.Tax ?? 0}% tax`}
+                      icon={<PercentIcon />}
+                      color="#d97706"
+                      bg="#fffbeb"
+                    />
+                  </Grid>
 
-              <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-                <OverviewCard
-                  title="Product Tax"
-                  value={`${product.tax ?? 0}%`}
-                  subtitle="Applicable tax rate"
-                  icon={<PercentIcon />}
-                  color="#d97706"
-                  bg="#fffbeb"
-                />
-              </Grid>
+                  <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                    <OverviewCard
+                      title="Grand Total"
+                      value={formatCurrency(payment.Grand_Total)}
+                      subtitle="Total payable amount"
+                      icon={<CurrencyRupeeIcon />}
+                      color="#0891b2"
+                      bg="#ecfeff"
+                    />
+                  </Grid>
+
+                  <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                    <OverviewCard
+                      title="Payment Status"
+                      value={payment.Payment_Status || "—"}
+                      subtitle="Payment information"
+                      icon={<CheckCircleOutlineIcon />}
+                      color="#16a34a"
+                      bg="#f0fdf4"
+                    />
+                  </Grid>
+                </>
+              ) : (
+                <>
+                  <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+                    <OverviewCard
+                      title="Product Price"
+                      value={formatCurrency(product.price)}
+                      subtitle="Current selling price"
+                      icon={<CurrencyRupeeIcon />}
+                      color="#4f46e5"
+                      bg="#eef2ff"
+                    />
+                  </Grid>
+
+                  <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+                    <OverviewCard
+                      title="Available Stock"
+                      value={stock}
+                      subtitle={stockStatus}
+                      icon={<Inventory2OutlinedIcon />}
+                      color="#0891b2"
+                      bg="#ecfeff"
+                    />
+                  </Grid>
+
+                  <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+                    <OverviewCard
+                      title="Product Tax"
+                      value={`${product.tax ?? 0}%`}
+                      subtitle="Applicable tax rate"
+                      icon={<PercentIcon />}
+                      color="#d97706"
+                      bg="#fffbeb"
+                    />
+                  </Grid>
+                </>
+              )}
             </Grid>
 
             {/* Main Layout */}
             <Grid container spacing={3} sx={{ mt: 1 }}>
               {/* Left Column */}
               <Grid size={{ xs: 12, md: 8 }}>
-                {/* Product Information */}
+                {/* Information */}
                 <Paper
                   elevation={0}
                   sx={{
@@ -425,140 +470,231 @@ export default function Singleview() {
                           fontWeight={800}
                           color="#172554"
                         >
-                          General Information
+                          {isFromOrder ? "Order Information" : "General Information"}
                         </Typography>
 
                         <Typography variant="caption" color="text.secondary">
-                          Basic product identification details
+                          {isFromOrder
+                            ? "Saved order details and product price snapshot"
+                            : "Basic product identification details"}
                         </Typography>
                       </Box>
                     </Stack>
 
                     <Divider sx={{ my: 2.5 }} />
 
-                    {/* SKU Box */}
-                    <Box
-                      sx={{
-                        p: 2,
-                        bgcolor: "#f8faff",
-                        border: "1px solid #e0e7ff",
-                        borderRadius: 2,
-                        mb: 3,
-                      }}
-                    >
-                      <Stack
-                        direction="row"
-                        sx={{
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                        }}
-                      >
-                        <Box>
-                          <Typography
-                            variant="caption"
-                            color="text.secondary"
-                            fontWeight={700}
-                          >
-                            PRODUCT SKU
-                          </Typography>
-
-                          <Typography
-                            variant="h6"
-                            fontWeight={800}
-                            color="#3730a3"
-                            letterSpacing={1.5}
-                            sx={{ mt: 0.5 }}
-                          >
-                            {product.sku || "N/A"}
-                          </Typography>
-                        </Box>
-
-                        <Tooltip title="Copy SKU">
-                          <IconButton
-                            onClick={handleCopy}
-                            sx={{
-                              bgcolor: "#e0e7ff",
-                              color: "#4f46e5",
-                              borderRadius: 2,
-                            }}
-                          >
-                            <ContentCopyIcon fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                      </Stack>
-                    </Box>
-
-                    {/* Product Details */}
-                    <Grid container spacing={3}>
-                      <Grid size={{ xs: 12, sm: 6 }}>
-                        <Typography
-                          fontWeight={700}
-                          color="#334155"
-                          sx={{ mb: 1 }}
-                        >
-                          Product Details
+                    {isFromOrder ? (
+                      <>
+                        <Typography fontWeight={700} color="#334155" sx={{ mb: 1 }}>
+                          Order Details
                         </Typography>
 
                         <DetailItem
-                          label="Product Name"
-                          value={product.productName}
-                        />
-
-                        <DetailItem label="Category" value={product.category} />
-
-                        <DetailItem
-                          label="Sub Category"
-                          value={product.subCategory}
-                        />
-
-                        <DetailItem label="Brand" value={product.brand} />
-
-                        <DetailItem label="Unit" value={product.unit} />
-                      </Grid>
-
-                      <Grid size={{ xs: 12, sm: 6 }}>
-                        <Typography
-                          fontWeight={700}
-                          color="#334155"
-                          sx={{ mb: 1 }}
-                        >
-                          Inventory & Pricing
-                        </Typography>
-
-                        <DetailItem
-                          label="Minimum Quantity"
-                          value={product.minQty}
+                          label="Order Number"
+                          value={product.orderNumber}
                         />
 
                         <DetailItem
-                          label="Available Stock"
-                          value={product.stock}
+                          label="Order ID"
+                          value={product._id}
                         />
 
                         <DetailItem
-                          label="Price"
+                          label="Order Status"
+                          value={product.orderStatus}
+                        />
+
+                        <DetailItem
+                          label="Order Date"
                           value={
-                            product.price != null
-                              ? formatCurrency(product.price)
+                            product.createdAt
+                              ? new Date(product.createdAt).toLocaleString("en-IN")
                               : "—"
                           }
                         />
 
-                        <DetailItem
-                          label="Tax"
-                          value={product.tax != null ? `${product.tax}%` : "—"}
-                        />
+                        <Divider sx={{ my: 3 }} />
 
-                        <DetailItem
-                          label="Discount Type"
-                          value={product.discountType}
-                        />
-                      </Grid>
-                    </Grid>
+                        <Typography fontWeight={700} color="#334155" sx={{ mb: 1 }}>
+                          Ordered Products
+                        </Typography>
+
+                        {orderProducts.map((item, index) => (
+                          <Box
+                            key={item._id || index}
+                            sx={{
+                              mb: 2,
+                              p: 2,
+                              bgcolor: "#f8faff",
+                              border: "1px solid #e0e7ff",
+                              borderRadius: 2,
+                            }}
+                          >
+                            <Typography fontWeight={700} color="#172554">
+                              {item.name || "Product"}
+                            </Typography>
+
+                            <DetailItem
+                              label="Product ID"
+                              value={item.productId}
+                            />
+
+                            <DetailItem
+                              label="Price at Order Time"
+                              value={formatCurrency(item.price)}
+                            />
+
+                            <DetailItem
+                              label="Ordered Quantity"
+                              value={item.quantity}
+                            />
+
+                            <DetailItem
+                              label="Product Total"
+                              value={formatCurrency(item.total)}
+                            />
+                          </Box>
+                        ))}
+                      </>
+                    ) : (
+                      <>
+                        {/* SKU Box */}
+                        <Box
+                          sx={{
+                            p: 2,
+                            bgcolor: "#f8faff",
+                            border: "1px solid #e0e7ff",
+                            borderRadius: 2,
+                            mb: 3,
+                          }}
+                        >
+                          <Stack
+                            direction="row"
+                            sx={{
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                            }}
+                          >
+                            <Box>
+                              <Typography
+                                variant="caption"
+                                color="text.secondary"
+                                fontWeight={700}
+                              >
+                                PRODUCT SKU
+                              </Typography>
+
+                              <Typography
+                                variant="h6"
+                                fontWeight={800}
+                                color="#3730a3"
+                                letterSpacing={1.5}
+                                sx={{ mt: 0.5 }}
+                              >
+                                {product.sku || "N/A"}
+                              </Typography>
+                            </Box>
+
+                            <Tooltip title="Copy SKU">
+                              <IconButton
+                                onClick={handleCopy}
+                                sx={{
+                                  bgcolor: "#e0e7ff",
+                                  color: "#4f46e5",
+                                  borderRadius: 2,
+                                }}
+                              >
+                                <ContentCopyIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          </Stack>
+                        </Box>
+
+                        <Grid container spacing={3}>
+                          <Grid size={{ xs: 12, sm: 6 }}>
+                            <Typography
+                              fontWeight={700}
+                              color="#334155"
+                              sx={{ mb: 1 }}
+                            >
+                              Product Details
+                            </Typography>
+
+                            <DetailItem
+                              label="Product Name"
+                              value={product.productName}
+                            />
+
+                            <DetailItem
+                              label="Category"
+                              value={product.category}
+                            />
+
+                            <DetailItem
+                              label="Sub Category"
+                              value={product.subCategory}
+                            />
+
+                            <DetailItem
+                              label="Brand"
+                              value={product.brand}
+                            />
+
+                            <DetailItem
+                              label="Unit"
+                              value={product.unit}
+                            />
+                          </Grid>
+
+                          <Grid size={{ xs: 12, sm: 6 }}>
+                            <Typography
+                              fontWeight={700}
+                              color="#334155"
+                              sx={{ mb: 1 }}
+                            >
+                              Inventory & Pricing
+                            </Typography>
+
+                            <DetailItem
+                              label="Minimum Quantity"
+                              value={product.minQty}
+                            />
+
+                            <DetailItem
+                              label="Available Stock"
+                              value={product.stock}
+                            />
+
+                            <DetailItem
+                              label="Price"
+                              value={
+                                product.price != null
+                                  ? formatCurrency(product.price)
+                                  : "—"
+                              }
+                            />
+
+                            <DetailItem
+                              label="Tax"
+                              value={
+                                product.tax != null
+                                  ? `${product.tax}%`
+                                  : "—"
+                              }
+                            />
+
+                            <DetailItem
+                              label="Discount Type"
+                              value={product.discountType}
+                            />
+                          </Grid>
+                        </Grid>
+                      </>
+                    )}
                   </Box>
                 </Paper>
 
-                {/* Description */}
+                {/* Description / Payment Information */}
                 <Paper
                   elevation={0}
                   sx={{
@@ -570,8 +706,6 @@ export default function Singleview() {
                   <Stack
                     direction="row"
                     spacing={1.5}
-                    // alignItems="center"
-
                     sx={{ mb: 2, alignItems: "center" }}
                   >
                     <Avatar
@@ -585,26 +719,84 @@ export default function Singleview() {
 
                     <Box>
                       <Typography variant="h6" fontWeight={800} color="#172554">
-                        Product Description
+                        {isFromOrder ? "Payment Information" : "Product Description"}
                       </Typography>
 
                       <Typography variant="caption" color="text.secondary">
-                        Additional product information
+                        {isFromOrder
+                          ? "Payment details associated with this order"
+                          : "Additional product information"}
                       </Typography>
                     </Box>
                   </Stack>
 
                   <Divider sx={{ mb: 2 }} />
-                  <Typography
-                    variant="body2"
-                    color="#475569"
-                    sx={{
-                      lineHeight: 1.9,
-                      whiteSpace: "pre-wrap",
-                    }}
-                  >
-                    {product.description || "No description available."}
-                  </Typography>
+
+                  {isFromOrder ? (
+                    <>
+                      <DetailItem
+                        label="Payment Status"
+                        value={payment.Payment_Status}
+                      />
+
+                      <DetailItem
+                        label="Payment Subtotal"
+                        value={formatCurrency(payment.Subtotal)}
+                      />
+
+                      <DetailItem
+                        label="Tax Rate"
+                        value={`${payment.Tax ?? 0}%`}
+                      />
+
+                      <DetailItem
+                        label="Tax Amount"
+                        value={formatCurrency(payment.Tax_Amount)}
+                      />
+
+                      <DetailItem
+                        label="Grand Total"
+                        value={formatCurrency(payment.Grand_Total)}
+                      />
+
+                      <DetailItem
+                        label="Transaction ID"
+                        value={payment.Transaction_ID}
+                      />
+
+                      <DetailItem
+                        label="Payment Date"
+                        value={
+                          payment.Payment_Date
+                            ? new Date(payment.Payment_Date).toLocaleString("en-IN")
+                            : "—"
+                        }
+                      />
+
+                      <DetailItem
+                        label="Payment Record ID"
+                        value={payment._id}
+                      />
+
+                      {payment.Failure_Reason && (
+                        <DetailItem
+                          label="Failure Reason"
+                          value={payment.Failure_Reason}
+                        />
+                      )}
+                    </>
+                  ) : (
+                    <Typography
+                      variant="body2"
+                      color="#475569"
+                      sx={{
+                        lineHeight: 1.9,
+                        whiteSpace: "pre-wrap",
+                      }}
+                    >
+                      {product.description || "No description available."}
+                    </Typography>
+                  )}
                 </Paper>
               </Grid>
 
@@ -622,7 +814,7 @@ export default function Singleview() {
                 >
                   <Box sx={{ p: 3 }}>
                     <Typography variant="h6" fontWeight={800} color="#172554">
-                      Product Image
+                      {isFromOrder ? "Ordered Product Image" : "Product Image"}
                     </Typography>
 
                     <Typography variant="caption" color="text.secondary">
@@ -646,7 +838,7 @@ export default function Singleview() {
                         <Box
                           component="img"
                           src={imageUrl}
-                          alt={product.productName || "Product"}
+                          alt={displayName || "Product"}
                           sx={{
                             width: "100%",
                             height: "100%",
@@ -672,7 +864,7 @@ export default function Singleview() {
                     </Box>
 
                     <Typography fontWeight={700} color="#172554" sx={{ mt: 2 }}>
-                      {product.productName || "Product"}
+                      {displayName || "Product"}
                     </Typography>
 
                     <Typography
@@ -691,98 +883,194 @@ export default function Singleview() {
                   </Box>
                 </Paper>
 
-                {/* Stock Information */}
-                <Paper
-                  elevation={0}
-                  sx={{
-                    border: "1px solid #e8edf5",
-                    borderRadius: 3,
-                    p: 3,
-                  }}
-                >
-                  <Stack
-                    direction="row"
-                    spacing={1.5}
-                    sx={{ mb: 2, alignItems: "center" }}
+                {/* Order Summary / Stock Information */}
+                {isFromOrder ? (
+                  <Paper
+                    elevation={0}
+                    sx={{
+                      border: "1px solid #e8edf5",
+                      borderRadius: 3,
+                      p: 3,
+                    }}
                   >
-                    <Avatar
+                    <Stack
+                      direction="row"
+                      spacing={1.5}
+                      sx={{ mb: 2, alignItems: "center" }}
+                    >
+                      <Avatar
+                        sx={{
+                          bgcolor: "#eef2ff",
+                          color: "#4f46e5",
+                        }}
+                      >
+                        <StorefrontOutlinedIcon />
+                      </Avatar>
+
+                      <Typography variant="h6" fontWeight={800} color="#172554">
+                        Order Summary
+                      </Typography>
+                    </Stack>
+
+                    <Divider sx={{ mb: 2.5 }} />
+
+                    <DetailItem
+                      label="Total Products"
+                      value={orderProducts.length}
+                    />
+
+                    <DetailItem
+                      label="Total Quantity"
+                      value={orderProducts.reduce(
+                        (sum, item) => sum + Number(item.quantity || 0),
+                        0
+                      )}
+                    />
+
+                    <DetailItem
+                      label="Order Status"
+                      value={product.orderStatus}
+                    />
+
+                    <DetailItem
+                      label="Payment Status"
+                      value={payment.Payment_Status}
+                    />
+
+                    <Divider sx={{ my: 2.5 }} />
+
+                    <DetailItem
+                      label="Subtotal"
+                      value={formatCurrency(payment.Subtotal)}
+                    />
+
+                    <DetailItem
+                      label="Tax"
+                      value={formatCurrency(payment.Tax_Amount)}
+                    />
+
+                    <Box
                       sx={{
-                        bgcolor: "#eef2ff",
-                        color: "#4f46e5",
+                        mt: 2,
+                        p: 2,
+                        borderRadius: 2,
+                        bgcolor: "#f0fdf4",
                       }}
                     >
-                      <StorefrontOutlinedIcon />
-                    </Avatar>
+                      <Typography
+                        variant="body2"
+                        color="#166534"
+                        fontWeight={600}
+                      >
+                        Grand Total
+                      </Typography>
 
-                    <Typography variant="h6" fontWeight={800} color="#172554">
-                      Stock Overview
-                    </Typography>
-                  </Stack>
-
-                  <Divider sx={{ mb: 2.5 }} />
-
-                  <Typography variant="body2" color="text.secondary">
-                    Current Availability
-                  </Typography>
-
-                  <Stack
-                    direction="row"
+                      <Typography
+                        variant="h5"
+                        color="#166534"
+                        fontWeight={800}
+                        sx={{ mt: 0.5 }}
+                      >
+                        {formatCurrency(payment.Grand_Total)}
+                      </Typography>
+                    </Box>
+                  </Paper>
+                ) : (
+                  <Paper
+                    elevation={0}
                     sx={{
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      mt: 1,
+                      border: "1px solid #e8edf5",
+                      borderRadius: 3,
+                      p: 3,
                     }}
                   >
-                    <Typography variant="h4" fontWeight={800} color="#172554">
-                      {stock}
-                    </Typography>
-
-                    <Chip
-                      label={stockStatus}
-                      color={stockColor}
-                      size="small"
-                      sx={{ fontWeight: 700 }}
-                    />
-                  </Stack>
-
-                  <Divider sx={{ my: 2.5 }} />
-
-                  <DetailItem
-                    label="Minimum Quantity"
-                    value={product.minQty ?? "—"}
-                  />
-
-                  <DetailItem label="Current Stock" value={stock} />
-
-                  <DetailItem
-                    label="Product Status"
-                    value={product.status || "—"}
-                  />
-
-                  <Box
-                    sx={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 1,
-                      mt: 2,
-                      p: 1.5,
-                      borderRadius: 2,
-                      bgcolor: "#f0fdf4",
-                    }}
-                  >
-                    <CheckCircleOutlineIcon
-                      sx={{ color: "#16a34a", fontSize: 19 }}
-                    />
-
-                    <Typography
-                      variant="caption"
-                      color="#166534"
-                      fontWeight={600}
+                    <Stack
+                      direction="row"
+                      spacing={1.5}
+                      sx={{ mb: 2, alignItems: "center" }}
                     >
-                      Inventory information updated
+                      <Avatar
+                        sx={{
+                          bgcolor: "#eef2ff",
+                          color: "#4f46e5",
+                        }}
+                      >
+                        <StorefrontOutlinedIcon />
+                      </Avatar>
+
+                      <Typography variant="h6" fontWeight={800} color="#172554">
+                        Stock Overview
+                      </Typography>
+                    </Stack>
+
+                    <Divider sx={{ mb: 2.5 }} />
+
+                    <Typography variant="body2" color="text.secondary">
+                      Current Availability
                     </Typography>
-                  </Box>
-                </Paper>
+
+                    <Stack
+                      direction="row"
+                      sx={{
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        mt: 1,
+                      }}
+                    >
+                      <Typography variant="h4" fontWeight={800} color="#172554">
+                        {stock}
+                      </Typography>
+
+                      <Chip
+                        label={stockStatus}
+                        color={stockColor}
+                        size="small"
+                        sx={{ fontWeight: 700 }}
+                      />
+                    </Stack>
+
+                    <Divider sx={{ my: 2.5 }} />
+
+                    <DetailItem
+                      label="Minimum Quantity"
+                      value={product.minQty ?? "—"}
+                    />
+
+                    <DetailItem
+                      label="Current Stock"
+                      value={stock}
+                    />
+
+                    <DetailItem
+                      label="Product Status"
+                      value={product.status || "—"}
+                    />
+
+                    <Box
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 1,
+                        mt: 2,
+                        p: 1.5,
+                        borderRadius: 2,
+                        bgcolor: "#f0fdf4",
+                      }}
+                    >
+                      <CheckCircleOutlineIcon
+                        sx={{ color: "#16a34a", fontSize: 19 }}
+                      />
+
+                      <Typography
+                        variant="caption"
+                        color="#166534"
+                        fontWeight={600}
+                      >
+                        Inventory information updated
+                      </Typography>
+                    </Box>
+                  </Paper>
+                )}
               </Grid>
             </Grid>
           </>

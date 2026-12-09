@@ -383,7 +383,7 @@ export default function Viewpurchase() {
         </Box>
 
         {/* Summary Cards */}
-        <Grid container spacing={2.5} sx={{ mb: 4 }}>
+        {/* <Grid container spacing={2.5} sx={{ mb: 4 }}>
           {summaryCards.map((card) => (
             <Grid key={card.title} size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
               <Paper
@@ -449,7 +449,7 @@ export default function Viewpurchase() {
               </Paper>
             </Grid>
           ))}
-        </Grid>
+        </Grid> */}
 
         {/* Purchase Order Table Section */}
         <Paper

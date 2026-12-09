@@ -1118,8 +1118,8 @@ export default function ViewOrder() {
                                       return;
                                     }
 
-                                    navigate(`/admin/single/view/${productId}` , {
-                                      state : {from : "order"}
+                                    navigate(`/admin/single/view/${item._id}`, {
+                                      state: { from: "order" },
                                     });
                                   }}
                                   sx={{

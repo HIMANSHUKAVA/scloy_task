@@ -421,7 +421,7 @@ export default function Users() {
         </Stack>
 
         {/* STATISTICS CARDS */}
-        <Box
+        {/* <Box
           sx={{
             display: "grid",
             gridTemplateColumns: {
@@ -505,7 +505,7 @@ export default function Users() {
               </Avatar>
             </Paper>
           ))}
-        </Box>
+        </Box> */}
 
         {/* USERS TABLE */}
         <Paper

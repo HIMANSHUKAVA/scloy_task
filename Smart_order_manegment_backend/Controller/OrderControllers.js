@@ -3,6 +3,7 @@ import {
   createorder,
   GetAllOderByadmin,
   getmyorders,
+  GetSingleOrderAdmin,
   GstSingleOrder,
   HandlCartapi,
   updateorderstatus,
@@ -239,6 +240,25 @@ export async function createcartcontroller(req, resp) {
     console.log("CART ORDER ERROR:", error);
 
     return resp.status(400).json({
+      message: error.message,
+    });
+  }
+}
+
+export async function GetAllSingleorder(req, resp) {
+  try {
+    const orderid = req.params.id;
+    
+
+    const result = await GetSingleOrderAdmin(orderid);
+
+    return resp.status(200).json({
+      message: "Order fetched successfully",
+      deta: result.order,
+      payment: result.payment,
+    });
+  } catch (error) {
+    return resp.status(500).json({
       message: error.message,
     });
   }

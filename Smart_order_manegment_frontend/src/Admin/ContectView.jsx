@@ -217,7 +217,7 @@ export default function ContectView() {
           minWidth: 0,
           boxSizing: "border-box",
           bgcolor: "#f5f7fb",
-          mt: 7,
+          mt: 0,
         }}
       >
         {/* HEADER */}
@@ -288,7 +288,7 @@ export default function ContectView() {
         </Stack>
 
         {/* SUMMARY CARDS */}
-
+{/* 
         <Box
           sx={{
             display: "grid",
@@ -363,7 +363,7 @@ export default function ContectView() {
               {resolvedMessages}
             </Typography>
           </Paper>
-        </Box>
+        </Box> */}
 
         {/* MAIN TABLE CARD */}
 

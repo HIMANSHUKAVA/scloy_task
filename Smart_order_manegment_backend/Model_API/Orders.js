@@ -127,6 +127,7 @@ export async function createorder(data, userId) {
   }
 }
 
+
 export async function getmyorders(userid) {
   const orders = await order_model
     .find({ userId: userid })
@@ -478,4 +479,28 @@ export async function HandlCartapi(data, userid) {
   } finally {
     await session.endSession();
   }
+}
+
+
+export async function GetSingleOrderAdmin(orderid) {
+  const result = await order_model.findOne({
+    _id: orderid,
+  });
+
+  if (!result) {
+    throw new Error("Order not found");
+  }
+
+  const paymentdetails = await payment_model.findOne({
+    Order_ID: orderid,
+  });
+
+  if (!paymentdetails) {
+    throw new Error("Payment not found");
+  }
+
+  return {
+    order: result,
+    payment: paymentdetails,
+  };
 }

@@ -69,7 +69,7 @@ export default function PageHeader({
           startIcon={<ArrowBackRoundedIcon />}
           onClick={() => (backPath ? navigate(backPath) : navigate(-1))}
           sx={{
-            ml: "auto",
+            ml: "auto", 
             flexShrink: 0,
             textTransform: "none",
             fontWeight: 700,

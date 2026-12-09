@@ -355,12 +355,12 @@ export default function Viewsellar() {
         }}
       >
         <PageHeader
-          title="Wholesaler Management"
-          subtitle="View, search and manage all your wholesalers."
+          // title="Wholesaler Management"
+          // subtitle="View, search and manage all your wholesalers."
           backPath="/admin/home"
           breadcrumbs={[
             { label: "Dashboard", path: "/admin/home" },
-            
+
             { label: "Wholesaler maneg" },
           ]}
         />
@@ -375,6 +375,12 @@ export default function Viewsellar() {
               mb: 3,
             }}
           >
+            <Box>
+              <Typography variant="h4">Wholesaler Management</Typography>
+              <Typography variant="body2">
+                View, search and manage all your wholesalers.
+              </Typography>
+            </Box>
             <Box>
               <Button
                 variant="contained"
@@ -401,92 +407,6 @@ export default function Viewsellar() {
               </Button>
             </Box>
           </Stack>
-
-          {/* STAT CARDS */}
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: {
-                xs: "1fr",
-                sm: "repeat(3, 1fr)",
-              },
-              gap: 2.5,
-              mb: 3.5,
-              mt: 4,
-            }}
-          >
-            <Paper
-              elevation={0}
-              sx={{
-                p: 2.5,
-                border: "1px solid #e2e8f0",
-                borderRadius: 3,
-              }}
-            >
-              <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-                <Avatar sx={{ bgcolor: "#eef2ff", color: "#4f46e5" }}>
-                  <StorefrontIcon />
-                </Avatar>
-
-                <Box>
-                  <Typography fontSize={13} color="#64748b">
-                    Total Wholesalers
-                  </Typography>
-                  <Typography fontSize={25} fontWeight={800} color="#172554">
-                    {deta.length}
-                  </Typography>
-                </Box>
-              </Stack>
-            </Paper>
-
-            <Paper
-              elevation={0}
-              sx={{
-                p: 2.5,
-                border: "1px solid #e2e8f0",
-                borderRadius: 3,
-              }}
-            >
-              <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-                <Avatar sx={{ bgcolor: "#dcfce7", color: "#16a34a" }}>
-                  <BusinessIcon />
-                </Avatar>
-
-                <Box>
-                  <Typography fontSize={13} color="#64748b">
-                    Active Wholesalers
-                  </Typography>
-                  <Typography fontSize={25} fontWeight={800} color="#172554">
-                    {deta.filter((item) => item.status === "Active").length}
-                  </Typography>
-                </Box>
-              </Stack>
-            </Paper>
-
-            <Paper
-              elevation={0}
-              sx={{
-                p: 2.5,
-                border: "1px solid #e2e8f0",
-                borderRadius: 3,
-              }}
-            >
-              <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-                <Avatar sx={{ bgcolor: "#fee2e2", color: "#dc2626" }}>
-                  <PersonOutlineIcon />
-                </Avatar>
-
-                <Box>
-                  <Typography fontSize={13} color="#64748b">
-                    Inactive Wholesalers
-                  </Typography>
-                  <Typography fontSize={25} fontWeight={800} color="#172554">
-                    {deta.filter((item) => item.status === "Inactive").length}
-                  </Typography>
-                </Box>
-              </Stack>
-            </Paper>
-          </Box>
 
           {/* MAIN TABLE CARD */}
           <Paper

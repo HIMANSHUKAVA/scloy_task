@@ -62,6 +62,7 @@ export default function Login() {
       localStorage.setItem("email", res.data.data.email);
       localStorage.setItem("role", res.data.data.role);
       localStorage.setItem("userId", res.data.data.id);
+      localStorage.setItem("numner", res.data.data.number)
 
       setdeta({
         email: "",

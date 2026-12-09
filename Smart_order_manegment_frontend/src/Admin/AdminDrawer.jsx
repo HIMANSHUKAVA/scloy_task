@@ -96,6 +96,11 @@ export default function AdminDrawer({ children }) {
       icon: <PaymentIcon />,
       to: "/admin/viewpayment",
     },
+    {
+      text : "view invoice",
+      icon : <PeopleAltIcon/>,
+      to : "/admin/viewinvoice"
+    }
   ];
 
   // Close mobile drawer and restore focus

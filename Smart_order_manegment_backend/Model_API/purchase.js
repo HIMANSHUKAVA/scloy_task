@@ -63,6 +63,9 @@ export async function ViewPurchaseByid(id) {
       "Wholesaler_ID",
       "Wholesaler_Name Company_Name Mobile_number  Email Address Contact_person",
     );
+
+
+
   return result;
 }
 

@@ -42,6 +42,7 @@ import AuthRedirect from "./Component/AuthRedirect";
 import ViewSellarPayment from "./Admin/ViewSellarPayment";
 import ViewPaymentsellar from "./Admin/ViewPaymentsellar";
 import ScrollToTop from "./Component/ScrollToTop";
+import Invoice from "./Admin/Invoice";
 
 export default function App() {
   return (
@@ -83,6 +84,7 @@ export default function App() {
           <Route path="/admin/notification" element={<Notification />} />
           <Route path="/admin/addwholesaller" element={<Add />} />
           <Route path="/admin/viewsellar" element={<Viewsellar />} />
+          <Route path="/admin/viewinvoice" element={<Invoice/>}/>
           <Route
             path="/admin/addpurchaseorder"
             element={<Addpurchaseorder />}
@@ -108,6 +110,8 @@ export default function App() {
             element={<ViewPaymentsellar />}
           />
         </Route>
+
+      
       </Routes>
     </BrowserRouter>
   );

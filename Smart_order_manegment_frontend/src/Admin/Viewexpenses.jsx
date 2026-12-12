@@ -1,0 +1,1380 @@
+import React, { useEffect, useMemo, useState, useCallback } from "react";
+import axios from "axios";
+import { useNavigate } from "react-router-dom";
+import Swal from "sweetalert2";
+
+import AdminDrawer from "./AdminDrawer";
+import PageHeader from "../ReuseComponent/PageHeader";
+
+// MUI
+import Box from "@mui/material/Box";
+import Paper from "@mui/material/Paper";
+import Typography from "@mui/material/Typography";
+import Grid from "@mui/material/Grid";
+import TextField from "@mui/material/TextField";
+import MenuItem from "@mui/material/MenuItem";
+import InputAdornment from "@mui/material/InputAdornment";
+import Button from "@mui/material/Button";
+import Stack from "@mui/material/Stack";
+import Chip from "@mui/material/Chip";
+import IconButton from "@mui/material/IconButton";
+import Tooltip from "@mui/material/Tooltip";
+import Table from "@mui/material/Table";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableContainer from "@mui/material/TableContainer";
+import TableHead from "@mui/material/TableHead";
+import TableRow from "@mui/material/TableRow";
+import TablePagination from "@mui/material/TablePagination";
+import Dialog from "@mui/material/Dialog";
+import DialogTitle from "@mui/material/DialogTitle";
+import DialogContent from "@mui/material/DialogContent";
+import DialogActions from "@mui/material/DialogActions";
+import Divider from "@mui/material/Divider";
+import CircularProgress from "@mui/material/CircularProgress";
+// Icons
+import SearchIcon from "@mui/icons-material/Search";
+import WalletIcon from "@mui/icons-material/AccountBalanceWallet";
+import RupeeIcon from "@mui/icons-material/CurrencyRupee";
+import ReceiptIcon from "@mui/icons-material/ReceiptLong";
+import CalendarIcon from "@mui/icons-material/CalendarMonth";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import FilterIcon from "@mui/icons-material/FilterAlt";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import CloseIcon from "@mui/icons-material/Close";
+import EditIcon from "@mui/icons-material/Edit";
+import DeleteIcon from "@mui/icons-material/Delete";
+import AddIcon from "@mui/icons-material/Add";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import RefreshIcon from "@mui/icons-material/Refresh";
+
+export default function Viewexpenses() {
+  const navigate = useNavigate();
+  const api_url = import.meta.env.VITE_API_URL;
+
+  const primary = "#6366f1";
+  const dark = "#111827";
+  const muted = "#64748b";
+
+  const currentDate = new Date();
+
+  const initialSummary = {
+    todayExpense: 0,
+    monthlyExpense: 0,
+    yearlyExpense: 0,
+    overallExpense: 0,
+  };
+
+  const monthNames = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ];
+
+  const expenseCategories = [
+    "Office Rent",
+    "Employee Salary",
+    "Electricity Bill",
+    "Internet Bill",
+    "Transportation",
+    "Packaging",
+    "Marketing",
+    "Maintenance",
+    "Miscellaneous",
+    "Other",
+  ];
+
+  const yearOptions = Array.from(
+    { length: 5 },
+    (_, index) => currentDate.getFullYear() - index,
+  );
+
+  // States
+  const [deta, setdeta] = useState([]);
+  const [loading, setloading] = useState(true);
+
+  const [summary, setsummary] = useState(initialSummary);
+  const [summaryLoading, setsummaryLoading] = useState(true);
+  const [paidsorted, setpaidsorted] = useState("All");
+
+  const [selectedMonth, setselectedMonth] = useState(
+    currentDate.getMonth() + 1,
+  );
+
+  const [selectedYear, setselectedYear] = useState(currentDate.getFullYear());
+
+  const [monthlyReport, setmonthlyReport] = useState({});
+  const [reportLoading, setreportLoading] = useState(false);
+
+  const [page, setpage] = useState(0);
+  const [rowperpage, setrowperpage] = useState(5);
+
+  const [serchdeta, setserchdeta] = useState("");
+  const [sortby, setsortby] = useState("newest");
+  const [category, setcategory] = useState("All");
+
+  const [selectedExpense, setselectedExpense] = useState(null);
+
+  // Currency Format
+  const formatCurrency = (amount) =>
+    new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 2,
+    }).format(Number(amount) || 0);
+
+  // Date Format
+  const formatDate = (date) => {
+    if (!date) return "-";
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) return "-";
+
+    return parsedDate.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  // API response data helper
+  const getResponseData = (response) => {
+    return response?.data?.data ?? response?.data ?? {};
+  };
+
+  // Fetch All Expenses
+  const fetchExpenses = useCallback(async () => {
+    try {
+      setloading(true);
+
+      const res = await axios.get(`${api_url}/expense/admin/all`, {
+        withCredentials: true,
+      });
+
+      const result = getResponseData(res);
+      setdeta(Array.isArray(result) ? result : []);
+    } catch (error) {
+      console.log("Expense Fetch Error:", error.message);
+
+      Swal.fire({
+        icon: "error",
+        title: "Unable to Load Expenses",
+        text:
+          error.response?.data?.message ||
+          "Something went wrong while fetching expenses.",
+        confirmButtonColor: primary,
+      });
+    } finally {
+      setloading(false);
+    }
+  }, [api_url]);
+
+  // Fetch Summary API
+  const fetchSummary = useCallback(async () => {
+    try {
+      setsummaryLoading(true);
+
+      const res = await axios.get(`${api_url}/expense/admin/summary`, {
+        withCredentials: true,
+      });
+
+      const result = getResponseData(res);
+
+      setsummary({
+        todayExpense: Number(result.todayExpense || 0),
+        monthlyExpense: Number(result.monthlyExpense || 0),
+        yearlyExpense: Number(result.yearlyExpense || 0),
+        overallExpense: Number(result.overallExpense || 0),
+      });
+    } catch (error) {
+      console.log("Summary Error:", error.message);
+    } finally {
+      setsummaryLoading(false);
+    }
+  }, [api_url]);
+
+  // Fetch Monthly Report API
+  const fetchMonthlyReport = useCallback(async () => {
+    try {
+      setreportLoading(true);
+
+      const res = await axios.get(`${api_url}/expense/admin/monthly-report`, {
+        params: {
+          month: selectedMonth,
+          year: selectedYear,
+        },
+        withCredentials: true,
+      });
+
+      const result = getResponseData(res);
+      setmonthlyReport(result || {});
+    } catch (error) {
+      console.log("Monthly Report Error:", error.message);
+      setmonthlyReport({});
+    } finally {
+      setreportLoading(false);
+    }
+  }, [api_url, selectedMonth, selectedYear]);
+
+  useEffect(() => {
+    fetchExpenses();
+    fetchSummary();
+  }, [fetchExpenses, fetchSummary]);
+
+  useEffect(() => {
+    fetchMonthlyReport();
+  }, [fetchMonthlyReport]);
+
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  // Search and Filter
+  const filterorder = useMemo(() => {
+    return deta.filter((item) => {
+      const searchText = serchdeta.toLowerCase().trim();
+
+      const searchMatch =
+        !searchText ||
+        item.Expense_Title?.toLowerCase().includes(searchText) ||
+        item.Expense_Category?.toLowerCase().includes(searchText) ||
+        String(item.Amount).includes(searchText) ||
+        item.Expense_Date?.toString().toLowerCase().includes(searchText) ||
+        item.Reference_ID?.toLowerCase().includes(searchText) ||
+        item.Payment_Method?.toLowerCase().includes(searchText);
+
+      const categoryMatch =
+        category === "All" || item.Expense_Category === category;
+
+      const paidfilter =
+        paidsorted === "All" || item.Payment_Method === paidsorted;
+      const itemDate = new Date(item.Expense_Date);
+
+      const start = startDate ? new Date(`${startDate}T00:00:00`) : null;
+
+      const end = endDate ? new Date(`${endDate}T23:59:59.999`) : null;
+
+      const dateMatch =
+        (!start || itemDate >= start) && (!end || itemDate <= end);
+
+      return searchMatch && categoryMatch && paidfilter && dateMatch;
+    });
+  }, [deta, serchdeta, category, paidsorted , startDate , endDate]);
+
+  // Sorting
+  const sorteddata = useMemo(() => {
+    const result = [...filterorder];
+
+    if (sortby === "newest") {
+      result.sort(
+        (a, b) => new Date(b.Expense_Date) - new Date(a.Expense_Date),
+      );
+    } else if (sortby === "oldest") {
+      result.sort(
+        (a, b) => new Date(a.Expense_Date) - new Date(b.Expense_Date),
+      );
+    } else if (sortby === "high") {
+      result.sort((a, b) => Number(b.Amount) - Number(a.Amount));
+    } else if (sortby === "low") {
+      result.sort((a, b) => Number(a.Amount) - Number(b.Amount));
+    }
+
+    return result;
+  }, [filterorder, sortby]);
+
+  // Pagination
+  const paginatedata = useMemo(() => {
+    const start = page * rowperpage;
+    return sorteddata.slice(start, start + rowperpage);
+  }, [sorteddata, page, rowperpage]);
+
+  // Keep current page valid after filtering/deleting
+  useEffect(() => {
+    const totalPages = Math.ceil(sorteddata.length / rowperpage);
+
+    if (totalPages === 0 && page !== 0) {
+      setpage(0);
+    } else if (totalPages > 0 && page >= totalPages) {
+      setpage(totalPages - 1);
+    }
+  }, [sorteddata.length, rowperpage, page]);
+
+  // Monthly Report Data
+  const reportEntries = Object.entries(monthlyReport || {})
+    .filter(([, amount]) => Number(amount) > 0)
+    .sort((a, b) => Number(b[1]) - Number(a[1]));
+
+  const reportTotal = reportEntries.reduce(
+    (total, [, amount]) => total + Number(amount || 0),
+    0,
+  );
+
+  const maxReportAmount = Math.max(
+    ...reportEntries.map(([, amount]) => Number(amount)),
+    1,
+  );
+
+  // Summary Cards
+  const summaryCards = [
+    {
+      title: "Today's Expense",
+      amount: summary.todayExpense,
+      subtitle: "Today's total spending",
+      icon: <CalendarIcon />,
+      color: "#6366f1",
+      bg: "#eef2ff",
+      highlight: true,
+    },
+    {
+      title: "Monthly Expense",
+      amount: summary.monthlyExpense,
+      subtitle: "Current month",
+      icon: <TrendingUpIcon />,
+      color: "#0891b2",
+      bg: "#ecfeff",
+    },
+    {
+      title: "Yearly Expense",
+      amount: summary.yearlyExpense,
+      subtitle: "Current year",
+      icon: <ReceiptIcon />,
+      color: "#059669",
+      bg: "#ecfdf5",
+    },
+    {
+      title: "Overall Expense",
+      amount: summary.overallExpense,
+      subtitle: "All-time spending",
+      icon: <WalletIcon />,
+      color: "#d97706",
+      bg: "#fffbeb",
+    },
+  ];
+
+  // Delete Expense
+  const handleDelete = async (id) => {
+    const confirm = await Swal.fire({
+      title: "Delete Expense?",
+      text: "This expense record will be permanently deleted.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#ef4444",
+      cancelButtonColor: "#64748b",
+      confirmButtonText: "Yes, Delete",
+      cancelButtonText: "Cancel",
+    });
+
+    if (!confirm.isConfirmed) return;
+
+    try {
+      const res = await axios.delete(`${api_url}/expense/admin/delete/${id}`, {
+        withCredentials: true,
+      });
+
+      setdeta((prev) => prev.filter((item) => item._id !== id));
+
+      if (selectedExpense?._id === id) {
+        setselectedExpense(null);
+      }
+
+      await Promise.all([fetchSummary(), fetchMonthlyReport()]);
+
+      Swal.fire({
+        icon: "success",
+        title: "Deleted!",
+        text: res.data.message || "Expense deleted successfully.",
+        confirmButtonColor: primary,
+      });
+    } catch (error) {
+      Swal.fire({
+        icon: "error",
+        title: "Delete Failed",
+        text:
+          error.response?.data?.message ||
+          "Unable to delete expense. Please try again.",
+        confirmButtonColor: primary,
+      });
+    }
+  };
+
+  // Handlers
+  const handleView = (item) => setselectedExpense(item);
+
+  const handleAddExpense = () => {
+    navigate("/admin/add-expense");
+  };
+
+  const handleEdit = (id) => {
+    navigate(`/admin/edit-expense/${id}`);
+  };
+
+  const handleRefresh = async () => {
+    await Promise.all([fetchExpenses(), fetchSummary(), fetchMonthlyReport()]);
+  };
+
+  return (
+    <AdminDrawer>
+      <Box
+        sx={{
+          minHeight: "100vh",
+          background: "#f8fafc",
+          p: { xs: 2, md: 3 },
+        }}
+      >
+        <PageHeader
+          backPath="/admin/home"
+          breadcrumbs={[
+            { label: "Dashboard", path: "/admin/home" },
+            { label: "Business Expenses" },
+          ]}
+        />
+
+        {/* Page Heading */}
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          spacing={2}
+          sx={{
+            mb: 2.5,
+            justifyContent: "space-between",
+            alignItems: { xs: "flex-start", sm: "center" },
+          }}
+        >
+          <Box>
+            <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+              <WalletIcon sx={{ color: primary, fontSize: 27 }} />
+              <Typography
+                sx={{
+                  fontSize: { xs: 21, md: 24 },
+                  fontWeight: 800,
+                  color: dark,
+                }}
+              >
+                Business Expenses
+              </Typography>
+            </Stack>
+
+            <Typography sx={{ color: muted, fontSize: 13, mt: 0.5 }}>
+              Monitor and manage your business spending.
+            </Typography>
+          </Box>
+
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+            <Tooltip title="Refresh Data">
+              <IconButton
+                onClick={handleRefresh}
+                sx={{
+                  border: "1px solid #e2e8f0",
+                  borderRadius: 2,
+                  color: muted,
+                }}
+              >
+                <RefreshIcon />
+              </IconButton>
+            </Tooltip>
+
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={handleAddExpense}
+              sx={{
+                bgcolor: primary,
+                borderRadius: 2,
+                px: 2.2,
+                py: 1,
+                textTransform: "none",
+                fontWeight: 700,
+                boxShadow: "none",
+                "&:hover": {
+                  bgcolor: "#4f46e5",
+                  boxShadow: "none",
+                },
+              }}
+            >
+              Add Expense
+            </Button>
+          </Stack>
+        </Stack>
+
+        {/* Summary Cards */}
+        <Grid container spacing={2} sx={{ mb: 2.5 }}>
+          {summaryCards.map((card) => (
+            <Grid size={{ xs: 12, sm: 6, lg: 3 }} key={card.title}>
+              <Paper
+                elevation={0}
+                sx={{
+                  p: 2,
+                  height: "100%",
+                  borderRadius: 2.5,
+                  border: card.highlight
+                    ? "1px solid #c7d2fe"
+                    : "1px solid #e5e7eb",
+                  background: card.highlight ? "#fafaff" : "#fff",
+                  transition: "0.2s",
+                  "&:hover": {
+                    transform: "translateY(-2px)",
+                    boxShadow: "0 6px 18px rgba(15,23,42,0.06)",
+                  },
+                }}
+              >
+                <Stack
+                  direction="row"
+                  sx={{ alignItems: "center", justifyContent: "space-between" }}
+                  spacing={1}
+                >
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography
+                      sx={{
+                        color: muted,
+                        fontSize: 12,
+                        fontWeight: 700,
+                        mb: 0.8,
+                      }}
+                    >
+                      {card.title}
+                    </Typography>
+
+                    <Typography
+                      sx={{
+                        color: dark,
+                        fontSize: { xs: 19, md: 21 },
+                        fontWeight: 800,
+                        lineHeight: 1.3,
+                        overflowWrap: "anywhere",
+                      }}
+                    >
+                      {summaryLoading ? (
+                        <CircularProgress size={18} sx={{ color: primary }} />
+                      ) : (
+                        formatCurrency(card.amount)
+                      )}
+                    </Typography>
+
+                    <Typography
+                      sx={{ color: "#94a3b8", fontSize: 11, mt: 0.7 }}
+                    >
+                      {card.subtitle}
+                    </Typography>
+                  </Box>
+
+                  <Box
+                    sx={{
+                      width: 42,
+                      height: 42,
+                      minWidth: 42,
+                      borderRadius: 2,
+                      bgcolor: card.bg,
+                      color: card.color,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    {React.cloneElement(card.icon, {
+                      sx: { fontSize: 22 },
+                    })}
+                  </Box>
+                </Stack>
+              </Paper>
+            </Grid>
+          ))}
+        </Grid>
+
+        {/* Monthly Report */}
+        <Paper
+          elevation={0}
+          sx={{
+            p: { xs: 2, md: 2.5 },
+            mb: 2.5,
+            borderRadius: 2.5,
+            border: "1px solid #e5e7eb",
+            mt: 5,
+          }}
+        >
+          {/* Report Header */}
+          <Stack
+            direction={{ xs: "column", md: "row" }}
+            spacing={1.5}
+            sx={{
+              mb: 2,
+              justifyContent: "space-between",
+              alignItems: { xs: "flex-start", md: "center" },
+            }}
+          >
+            <Stack direction="row" spacing={1.2} sx={{ alignItems: "center" }}>
+              <Box
+                sx={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 2,
+                  bgcolor: "#eef2ff",
+                  color: primary,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <BarChartIcon />
+              </Box>
+
+              <Box>
+                <Typography sx={{ fontSize: 17, fontWeight: 800, color: dark }}>
+                  Monthly Expense Report
+                </Typography>
+                <Typography sx={{ fontSize: 11, color: muted }}>
+                  Category-wise spending overview
+                </Typography>
+              </Box>
+            </Stack>
+
+            <Stack direction="row" spacing={1}>
+              <TextField
+                select
+                size="small"
+                label="Month"
+                value={String(selectedMonth)}
+                onChange={(e) => setselectedMonth(Number(e.target.value))}
+                sx={{
+                  minWidth: 130,
+                  "& .MuiOutlinedInput-root": { borderRadius: 2 },
+                }}
+              >
+                {monthNames.map((month, index) => (
+                  <MenuItem key={month} value={String(index + 1)}>
+                    {month}
+                  </MenuItem>
+                ))}
+              </TextField>
+
+              <TextField
+                select
+                size="small"
+                label="Year"
+                value={String(selectedYear)}
+                onChange={(e) => setselectedYear(Number(e.target.value))}
+                sx={{
+                  minWidth: 100,
+                  "& .MuiOutlinedInput-root": { borderRadius: 2 },
+                }}
+              >
+                {yearOptions.map((year) => (
+                  <MenuItem key={year} value={String(year)}>
+                    {year}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Stack>
+          </Stack>
+
+          <Divider sx={{ mb: 2 }} />
+
+          {/* Report Totals */}
+          <Grid container spacing={1.5} sx={{ mb: 2.5 }}>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Box
+                sx={{
+                  p: 1.8,
+                  borderRadius: 2,
+                  bgcolor: "#f8fafc",
+                  border: "1px solid #e2e8f0",
+                }}
+              >
+                <Typography sx={{ fontSize: 11, color: muted }}>
+                  Total Expense
+                </Typography>
+
+                <Typography
+                  sx={{
+                    fontSize: 22,
+                    fontWeight: 800,
+                    color: dark,
+                    mt: 0.3,
+                  }}
+                >
+                  {reportLoading ? (
+                    <CircularProgress size={18} sx={{ color: primary }} />
+                  ) : (
+                    formatCurrency(reportTotal)
+                  )}
+                </Typography>
+
+                <Typography sx={{ fontSize: 11, color: muted, mt: 0.3 }}>
+                  {monthNames[selectedMonth - 1]} {selectedYear}
+                </Typography>
+              </Box>
+            </Grid>
+
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Box
+                sx={{
+                  p: 1.8,
+                  borderRadius: 2,
+                  bgcolor: "#f8fafc",
+                  border: "1px solid #e2e8f0",
+                }}
+              >
+                <Typography sx={{ fontSize: 11, color: muted }}>
+                  Total Categories
+                </Typography>
+
+                <Typography
+                  sx={{
+                    fontSize: 22,
+                    fontWeight: 800,
+                    color: primary,
+                    mt: 0.3,
+                  }}
+                >
+                  {reportLoading ? (
+                    <CircularProgress size={18} sx={{ color: primary }} />
+                  ) : (
+                    reportEntries.length
+                  )}
+                </Typography>
+
+                <Typography sx={{ fontSize: 11, color: muted, mt: 0.3 }}>
+                  Categories with expenses
+                </Typography>
+              </Box>
+            </Grid>
+          </Grid>
+
+          {/* Category Breakdown */}
+          <Stack
+            direction="row"
+            sx={{
+              mb: 1.5,
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <Typography sx={{ fontSize: 14, fontWeight: 800, color: dark }}>
+              Category Breakdown
+            </Typography>
+
+            <Chip
+              size="small"
+              label={`${reportEntries.length} Categories`}
+              sx={{
+                bgcolor: "#eef2ff",
+                color: primary,
+                fontSize: 11,
+                fontWeight: 700,
+              }}
+            />
+          </Stack>
+
+          {reportLoading ? (
+            <Box sx={{ py: 4, textAlign: "center" }}>
+              <CircularProgress size={25} sx={{ color: primary }} />
+              <Typography sx={{ color: muted, fontSize: 12, mt: 1 }}>
+                Loading report...
+              </Typography>
+            </Box>
+          ) : reportEntries.length === 0 ? (
+            <Box
+              sx={{
+                py: 3,
+                textAlign: "center",
+                bgcolor: "#f8fafc",
+                borderRadius: 2,
+                border: "1px dashed #cbd5e1",
+              }}
+            >
+              <BarChartIcon sx={{ color: "#cbd5e1", fontSize: 32 }} />
+              <Typography sx={{ fontSize: 13, fontWeight: 700, color: dark }}>
+                No Expense Found
+              </Typography>
+              <Typography sx={{ fontSize: 11, color: muted, mt: 0.4 }}>
+                No expenses for {monthNames[selectedMonth - 1]} {selectedYear}.
+              </Typography>
+            </Box>
+          ) : (
+            <Grid container spacing={2}>
+              {reportEntries.map(([categoryName, amount]) => {
+                const percentage = (Number(amount) / maxReportAmount) * 100;
+
+                return (
+                  <Grid size={{ xs: 12, md: 6 }} key={categoryName}>
+                    <Box
+                      sx={{
+                        p: 1.3,
+                        border: "1px solid #f1f5f9",
+                        borderRadius: 2,
+                      }}
+                    >
+                      <Stack
+                        direction="row"
+                        spacing={1}
+                        sx={{
+                          mb: 1,
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                        }}
+                      >
+                        <Typography
+                          sx={{
+                            fontSize: 12,
+                            fontWeight: 700,
+                            color: dark,
+                          }}
+                        >
+                          {categoryName}
+                        </Typography>
+
+                        <Typography
+                          sx={{
+                            fontSize: 12,
+                            fontWeight: 800,
+                            color: primary,
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {formatCurrency(amount)}
+                        </Typography>
+                      </Stack>
+
+                      <Box
+                        sx={{
+                          height: 7,
+                          bgcolor: "#eef2f7",
+                          borderRadius: 5,
+                          overflow: "hidden",
+                        }}
+                      >
+                        <Box
+                          sx={{
+                            width: `${percentage}%`,
+                            height: "100%",
+                            bgcolor: primary,
+                            borderRadius: 5,
+                            transition: "width 0.3s ease",
+                          }}
+                        />
+                      </Box>
+                    </Box>
+                  </Grid>
+                );
+              })}
+            </Grid>
+          )}
+        </Paper>
+
+        {/* Expense Records */}
+        <Paper
+          elevation={0}
+          sx={{
+            borderRadius: 2.5,
+            border: "1px solid #e5e7eb",
+            overflow: "hidden",
+          }}
+        >
+          {/* Table Heading */}
+          <Box sx={{ p: { xs: 2, md: 2.5 } }}>
+            <Stack
+              direction={{ xs: "column", sm: "row" }}
+              sx={{
+                justifyContent: "space-between",
+                alignItems: { xs: "flex-start", sm: "center" },
+              }}
+              spacing={1}
+            >
+              <Box>
+                <Typography sx={{ fontSize: 17, fontWeight: 800, color: dark }}>
+                  Expense Records
+                </Typography>
+                <Typography sx={{ fontSize: 11, color: muted, mt: 0.4 }}>
+                  View and manage all recorded expenses.
+                </Typography>
+              </Box>
+
+              <Chip
+                icon={<FilterIcon />}
+                label={`${sorteddata.length} Results`}
+                variant="outlined"
+                sx={{ color: muted, fontWeight: 600 }}
+              />
+            </Stack>
+
+            {/* Search and Filters */}
+            <Grid container spacing={1.5} sx={{ mt: 1 }}>
+              <Grid size={{ xs: 12, md: 12 }}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  placeholder="Search title, amount, category..."
+                  value={serchdeta}
+                  onChange={(e) => {
+                    setserchdeta(e.target.value);
+                    setpage(0);
+                  }}
+                  slotProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchIcon sx={{ color: muted }} />
+                      </InputAdornment>
+                    ),
+                  }}
+                  sx={{
+                    "& .MuiOutlinedInput-root": {
+                      borderRadius: 2,
+                      bgcolor: "#f8fafc",
+                    },
+                  }}
+                />
+              </Grid>
+
+              <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="Category"
+                  value={category}
+                  onChange={(e) => {
+                    setcategory(e.target.value);
+                    setpage(0);
+                  }}
+                  sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2 } }}
+                >
+                  <MenuItem value="All">All Categories</MenuItem>
+                  {expenseCategories.map((item) => (
+                    <MenuItem key={item} value={item}>
+                      {item}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Grid>
+
+              <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="Sort By"
+                  value={sortby}
+                  onChange={(e) => {
+                    setsortby(e.target.value);
+                    setpage(0);
+                  }}
+                  sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2 } }}
+                >
+                  <MenuItem value="newest">Latest Date</MenuItem>
+                  <MenuItem value="oldest">Oldest Date</MenuItem>
+                  <MenuItem value="high">Amount: High to Low</MenuItem>
+                  <MenuItem value="low">Amount: Low to High</MenuItem>
+                </TextField>
+              </Grid>
+              {/* paid */}
+              <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="Payment Method"
+                  value={paidsorted}
+                  onChange={(e) => {
+                    setpaidsorted(e.target.value);
+                    setpage(0);
+                  }}
+                  sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2 } }}
+                >
+                  <MenuItem value="All">All paid methods</MenuItem>
+                  <MenuItem value="Cash">Cash</MenuItem>
+                  <MenuItem value="UPI">UPI</MenuItem>
+                  <MenuItem value="Bank Transfer">Bank Transfer</MenuItem>
+                  <MenuItem value="Card">Card</MenuItem>
+                </TextField>
+              </Grid>
+
+              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  type="date"
+                  label="From Date"
+                  value={startDate}
+                  onChange={(e) => {
+                    setStartDate(e.target.value);
+                    setpage(0);
+                  }}
+                  slotProps={{
+                    inputLabel: { shrink: true },
+                    htmlInput: {
+                      max: new Date().toISOString().split("T")[0],
+                    },
+                  }}
+                />
+              </Grid>
+
+              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  type="date"
+                  label="To Date"
+                  value={endDate}
+                  onChange={(e) => {
+                    setEndDate(e.target.value);
+                    setpage(0);
+                  }}
+                  slotProps={{
+                    inputLabel: { shrink: true },
+                    htmlInput: {
+                      max: new Date().toISOString().split("T")[0],
+                      min: startDate || undefined,
+                    },
+                  }}
+                />
+              </Grid>
+            </Grid>
+          </Box>
+
+          <Divider />
+
+          {/* Table */}
+          <TableContainer sx={{ overflowX: "auto" }}>
+            <Table sx={{ minWidth: 1000 }}>
+              <TableHead>
+                <TableRow sx={{ bgcolor: "#f8fafc" }}>
+                  {[
+                    "No.",
+                    "Expense Details",
+                    "Category",
+                    "Amount",
+                    "Date",
+                    "Payment Method",
+                    "Reference ID",
+                    "Action",
+                  ].map((heading) => (
+                    <TableCell
+                      key={heading}
+                      sx={{
+                        fontWeight: 800,
+                        color: "#475569",
+                        fontSize: 11,
+                        whiteSpace: "nowrap",
+                        py: 1.7,
+                      }}
+                    >
+                      {heading}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              </TableHead>
+
+              <TableBody>
+                {loading ? (
+                  <TableRow>
+                    <TableCell colSpan={8} align="center" sx={{ py: 6 }}>
+                      <CircularProgress size={27} sx={{ color: primary }} />
+                      <Typography sx={{ mt: 1, color: muted, fontSize: 12 }}>
+                        Loading expenses...
+                      </Typography>
+                    </TableCell>
+                  </TableRow>
+                ) : paginatedata.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={8} align="center" sx={{ py: 6 }}>
+                      <ReceiptIcon sx={{ fontSize: 36, color: "#cbd5e1" }} />
+                      <Typography
+                        sx={{ fontWeight: 700, color: dark, mt: 0.5 }}
+                      >
+                        No Expenses Found
+                      </Typography>
+                      <Typography sx={{ color: muted, fontSize: 12, mt: 0.4 }}>
+                        Try changing your search or category filter.
+                      </Typography>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  paginatedata.map((item, index) => (
+                    <TableRow
+                      key={item._id}
+                      hover
+                      sx={{ "&:hover": { bgcolor: "#fafaff" } }}
+                    >
+                      <TableCell sx={{ color: muted, fontSize: 12 }}>
+                        {page * rowperpage + index + 1}
+                      </TableCell>
+
+                      <TableCell>
+                        <Typography
+                          sx={{ fontWeight: 700, fontSize: 12, color: dark }}
+                        >
+                          {item.Expense_Title}
+                        </Typography>
+                        <Typography
+                          sx={{
+                            color: muted,
+                            fontSize: 10,
+                            mt: 0.3,
+                            maxWidth: 180,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {item.Description || "No description"}
+                        </Typography>
+                      </TableCell>
+
+                      <TableCell>
+                        <Chip
+                          label={item.Expense_Category || "-"}
+                          size="small"
+                          sx={{
+                            bgcolor: "#eef2ff",
+                            color: "#4f46e5",
+                            fontWeight: 600,
+                            fontSize: 10,
+                            borderRadius: 1.5,
+                          }}
+                        />
+                      </TableCell>
+
+                      <TableCell>
+                        <Typography
+                          sx={{
+                            fontWeight: 800,
+                            color: dark,
+                            fontSize: 12,
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {formatCurrency(item.Amount)}
+                        </Typography>
+                      </TableCell>
+
+                      <TableCell>
+                        <Stack
+                          direction="row"
+                          sx={{ alignItems: "center" }}
+                          spacing={0.6}
+                        >
+                          <CalendarIcon sx={{ fontSize: 14, color: muted }} />
+                          <Typography
+                            sx={{
+                              fontSize: 11,
+                              color: muted,
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {formatDate(item.Expense_Date)}
+                          </Typography>
+                        </Stack>
+                      </TableCell>
+
+                      <TableCell sx={{ fontSize: 11, color: dark }}>
+                        {item.Payment_Method || "-"}
+                      </TableCell>
+
+                      <TableCell>
+                        <Typography
+                          sx={{
+                            fontSize: 11,
+                            color: muted,
+                            maxWidth: 110,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {item.Reference_ID || "-"}
+                        </Typography>
+                      </TableCell>
+
+                      <TableCell>
+                        <Stack direction="row" spacing={0.6}>
+                          <Tooltip title="View Expense">
+                            <IconButton
+                              size="small"
+                              onClick={() => handleView(item)}
+                              sx={{
+                                color: primary,
+                                bgcolor: "#eef2ff",
+                                "&:hover": { bgcolor: "#e0e7ff" },
+                              }}
+                            >
+                              <VisibilityIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+
+                          <Tooltip title="Edit Expense">
+                            <IconButton
+                              size="small"
+                              onClick={() => handleEdit(item._id)}
+                              sx={{
+                                color: "#0891b2",
+                                bgcolor: "#ecfeff",
+                                "&:hover": { bgcolor: "#cffafe" },
+                              }}
+                            >
+                              <EditIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+
+                          <Tooltip title="Delete Expense">
+                            <IconButton
+                              size="small"
+                              onClick={() => handleDelete(item._id)}
+                              sx={{
+                                color: "#ef4444",
+                                bgcolor: "#fef2f2",
+                                "&:hover": { bgcolor: "#fee2e2" },
+                              }}
+                            >
+                              <DeleteIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        </Stack>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
+
+          <Divider />
+
+          <TablePagination
+            component="div"
+            count={sorteddata.length}
+            page={page}
+            onPageChange={(event, newPage) => setpage(newPage)}
+            rowsPerPage={rowperpage}
+            onRowsPerPageChange={(event) => {
+              setrowperpage(Number(event.target.value));
+              setpage(0);
+            }}
+            rowsPerPageOptions={[5, 10, 25, 50]}
+            sx={{
+              "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows":
+                {
+                  fontSize: 11,
+                  color: muted,
+                },
+            }}
+          />
+        </Paper>
+
+        {/* View Expense Dialog */}
+        <Dialog
+          open={Boolean(selectedExpense)}
+          onClose={() => setselectedExpense(null)}
+          fullWidth
+          maxWidth="sm"
+        >
+          {selectedExpense && (
+            <>
+              <DialogTitle
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  fontWeight: 800,
+                  color: dark,
+                }}
+              >
+                Expense Details
+                <IconButton
+                  onClick={() => setselectedExpense(null)}
+                  size="small"
+                >
+                  <CloseIcon />
+                </IconButton>
+              </DialogTitle>
+
+              <Divider />
+
+              <DialogContent sx={{ pt: 2.5 }}>
+                <Box
+                  sx={{
+                    bgcolor: "#eef2ff",
+                    borderRadius: 2,
+                    p: 2,
+                    mb: 2.5,
+                  }}
+                >
+                  <Typography sx={{ color: muted, fontSize: 11 }}>
+                    Expense Amount
+                  </Typography>
+
+                  <Typography
+                    sx={{
+                      fontSize: 25,
+                      fontWeight: 800,
+                      color: primary,
+                      mt: 0.4,
+                    }}
+                  >
+                    {formatCurrency(selectedExpense.Amount)}
+                  </Typography>
+                </Box>
+
+                <Grid container spacing={2}>
+                  {[
+                    ["Expense Title", selectedExpense.Expense_Title],
+                    ["Category", selectedExpense.Expense_Category],
+                    ["Expense Date", formatDate(selectedExpense.Expense_Date)],
+                    ["Payment Method", selectedExpense.Payment_Method],
+                    ["Reference ID", selectedExpense.Reference_ID || "-"],
+                    ["Description", selectedExpense.Description || "-"],
+                  ].map(([label, value]) => (
+                    <Grid size={{ xs: 12, sm: 6 }} key={label}>
+                      <Typography
+                        sx={{
+                          color: muted,
+                          fontSize: 10,
+                          fontWeight: 700,
+                          mb: 0.5,
+                        }}
+                      >
+                        {label}
+                      </Typography>
+
+                      <Typography
+                        sx={{
+                          color: dark,
+                          fontSize: 13,
+                          fontWeight: 600,
+                          overflowWrap: "anywhere",
+                        }}
+                      >
+                        {value || "-"}
+                      </Typography>
+                    </Grid>
+                  ))}
+                </Grid>
+              </DialogContent>
+
+              <DialogActions sx={{ px: 3, pb: 2.5 }}>
+                <Button
+                  onClick={() => setselectedExpense(null)}
+                  variant="contained"
+                  sx={{
+                    bgcolor: primary,
+                    textTransform: "none",
+                    borderRadius: 2,
+                    px: 3,
+                    "&:hover": { bgcolor: "#4f46e5" },
+                  }}
+                >
+                  Close
+                </Button>
+              </DialogActions>
+            </>
+          )}
+        </Dialog>
+      </Box>
+    </AdminDrawer>
+  );
+}

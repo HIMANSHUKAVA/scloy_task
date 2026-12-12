@@ -1,4 +1,3 @@
-
 import React, { useState, useRef } from "react";
 import Box from "@mui/material/Box";
 import Drawer from "@mui/material/Drawer";
@@ -19,7 +18,7 @@ import Badge from "@mui/material/Badge";
 import InputBase from "@mui/material/InputBase";
 import { useTheme } from "@mui/material/styles";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-
+import PaymentOutlinedIcon from "@mui/icons-material/PaymentOutlined";
 import MenuIcon from "@mui/icons-material/Menu";
 import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
 import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
@@ -97,10 +96,15 @@ export default function AdminDrawer({ children }) {
       to: "/admin/viewpayment",
     },
     {
-      text : "view invoice",
-      icon : <PeopleAltIcon/>,
-      to : "/admin/viewinvoice"
-    }
+      text: "view invoice",
+      icon: <PeopleAltIcon />,
+      to: "/admin/viewinvoice",
+    },
+    {
+      text: "Business Expenses",
+      icon: <PaymentOutlinedIcon />,
+      to: "/admin/expense",
+    },
   ];
 
   // Close mobile drawer and restore focus
@@ -131,7 +135,7 @@ export default function AdminDrawer({ children }) {
           {},
           {
             withCredentials: true,
-          }
+          },
         );
 
         localStorage.removeItem("username");
@@ -271,8 +275,7 @@ export default function AdminDrawer({ children }) {
                         ? "linear-gradient(100deg, #4f46e5, #6366f1)"
                         : "transparent",
 
-                      justifyContent:
-                        expanded || mobile ? "initial" : "center",
+                      justifyContent: expanded || mobile ? "initial" : "center",
 
                       "&:hover": {
                         background: active ? "#4f46e5" : "#1f2937",
@@ -426,9 +429,7 @@ export default function AdminDrawer({ children }) {
               width: 190,
             }}
           >
-            <SearchRoundedIcon
-              sx={{ color: "#9ca3af", fontSize: 20 }}
-            />
+            <SearchRoundedIcon sx={{ color: "#9ca3af", fontSize: 20 }} />
 
             <InputBase
               placeholder="Search..."

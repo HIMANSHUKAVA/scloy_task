@@ -19,6 +19,7 @@ import payment_route from "./Route/paymentroute.js";
 import cookieParser from "cookie-parser";
 import pay_route from "./Route/sellarpaymentroute.js";
 import router from "./Route/notificationroute.js";
+import expense_router from "./Route/expenseroute.js"
 dotenv.config({ quiet: true });
 
 const app = express();
@@ -107,6 +108,7 @@ app.use("/purchase", purachse_router);
 app.use("/payment", payment_route);
 app.use("/sellarpayment", pay_route);
 app.use(router);
+app.use("/expense" , expense_router)
 // Start Server
 app.get("/", (req, res) => {
   res.status(200).send("Smart Order Backend Running");

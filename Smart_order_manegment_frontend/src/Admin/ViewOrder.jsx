@@ -931,70 +931,89 @@ export default function ViewOrder() {
                           {/* ORDER STATUS */}
 
                           <TableCell>
-                            <Stack spacing={1}>
+                            {item.orderStatus === "Delivered" ? (
                               <Chip
                                 size="small"
-                                label={item.orderStatus}
+                                label="Delivered"
                                 sx={{
                                   width: "fit-content",
-                                  bgcolor: orderColor.bg,
-                                  color: orderColor.color,
+                                  bgcolor: "#dcfce7",
+                                  color: "#15803d",
                                   fontWeight: 800,
-                                  fontSize: 10,
+                                  fontSize: 11,
                                   borderRadius: 1.5,
                                 }}
                               />
+                            ) : (
+                              <Stack spacing={1}>
+                                <Chip
+                                  size="small"
+                                  label={item.orderStatus}
+                                  sx={{
+                                    width: "fit-content",
+                                    bgcolor: orderColor.bg,
+                                    color: orderColor.color,
+                                    fontWeight: 800,
+                                    fontSize: 10,
+                                    borderRadius: 1.5,
+                                  }}
+                                />
 
-                              <Select
-                                size="small"
-                                value={status[item._id] ?? item.orderStatus}
-                                onChange={(e) =>
-                                  handlstatusupdate(item._id, e.target.value)
-                                }
-                                sx={{
-                                  minWidth: 145,
-                                  fontSize: 11,
-                                  borderRadius: 1.8,
-                                  bgcolor: "#fff",
-                                }}
-                              >
-                                <MenuItem value="Pending">Pending</MenuItem>
-                                <MenuItem value="Confirmed">Confirmed</MenuItem>
-                                <MenuItem value="Shipped">Shipped</MenuItem>
-                                <MenuItem value="Out for Delivery">
-                                  Out for Delivery
-                                </MenuItem>
-                                <MenuItem value="Delivered">Delivered</MenuItem>
-                                <MenuItem value="Cancelled" disabled>
-                                  Cancelled
-                                </MenuItem>
-                              </Select>
+                                <Select
+                                  size="small"
+                                  value={status[item._id] ?? item.orderStatus}
+                                  onChange={(e) =>
+                                    handlstatusupdate(item._id, e.target.value)
+                                  }
+                                  sx={{
+                                    minWidth: 145,
+                                    fontSize: 11,
+                                    borderRadius: 1.8,
+                                    bgcolor: "#fff",
+                                  }}
+                                >
+                                  <MenuItem value="Pending">Pending</MenuItem>
+                                  <MenuItem value="Confirmed">
+                                    Confirmed
+                                  </MenuItem>
+                                  <MenuItem value="Shipped">Shipped</MenuItem>
+                                  <MenuItem value="Out for Delivery">
+                                    Out for Delivery
+                                  </MenuItem>
+                                  <MenuItem value="Delivered">
+                                    Delivered
+                                  </MenuItem>
+                                  <MenuItem value="Cancelled" disabled>
+                                    Cancelled
+                                  </MenuItem>
+                                </Select>
 
-                              {status[item._id] &&
-                                status[item._id] !== item.orderStatus && (
-                                  <Button
-                                    variant="contained"
-                                    size="small"
-                                    onClick={() =>
-                                      handlupdate(item._id, status[item._id])
-                                    }
-                                    sx={{
-                                      textTransform: "none",
-                                      fontSize: 10,
-                                      fontWeight: 700,
-                                      bgcolor: "#4f46e5",
-                                      borderRadius: 1.5,
-                                      boxShadow: "none",
-                                      "&:hover": {
-                                        bgcolor: "#4338ca",
+                                {status[item._id] &&
+                                  status[item._id] !== item.orderStatus && (
+                                    <Button
+                                      variant="contained"
+                                      size="small"
+                                      onClick={() =>
+                                        handlupdate(item._id, status[item._id])
+                                      }
+                                      sx={{
+                                        textTransform: "none",
+                                        fontSize: 10,
+                                        fontWeight: 700,
+                                        bgcolor: "#4f46e5",
+                                        borderRadius: 1.5,
                                         boxShadow: "none",
-                                      },
-                                    }}
-                                  >
-                                    Save Status
-                                  </Button>
-                                )}
-                            </Stack>
+                                        "&:hover": {
+                                          bgcolor: "#4338ca",
+                                          boxShadow: "none",
+                                        },
+                                      }}
+                                    >
+                                      Save Status
+                                    </Button>
+                                  )}
+                              </Stack>
+                            )}
                           </TableCell>
 
                           {/* CANCELLATION */}

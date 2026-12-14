@@ -12,8 +12,7 @@ const OrderSchema = new mongoose.Schema(
     // Logged-in User ID
     userId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
+      ref: "ragister",
     },
 
     // Multiple Products in One Order

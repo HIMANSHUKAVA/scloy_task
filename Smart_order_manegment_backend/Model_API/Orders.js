@@ -127,7 +127,6 @@ export async function createorder(data, userId) {
   }
 }
 
-
 export async function getmyorders(userid) {
   const orders = await order_model
     .find({ userId: userid })
@@ -222,23 +221,28 @@ export async function updateorderstatus(orderid, status, adminId) {
 }
 
 export async function GetAllOderByadmin() {
-  const paidPayments = await payment_model
-    .find({
-      Payment_Status: "Paid",
-    })
-    .select("Order_ID");
+  try {
+    const paidPayments = await payment_model
+      .find({
+        Payment_Status: "Paid",
+      })
+      .select("Order_ID");
 
-  const orderIds = paidPayments.map((item) => item.Order_ID);
+    const orderIds = paidPayments.map((item) => item.Order_ID);
 
-  const result = await order_model
-    .find({
-      _id: { $in: orderIds },
-    })
-    .sort({ createdAt: -1 });
+    const result = await order_model
+      .find({
+        _id: { $in: orderIds },
+      })
+      .populate("userId", "username")
+      .sort({ createdAt: -1 });
 
-  return result;
+    return result;
+  } catch (error) {
+    console.log("GetAllOderByadmin Error:", error);
+    throw error;
+  }
 }
-
 export async function CancelRequest(userid, orderid, reason) {
   const session = await mongoose.startSession();
 
@@ -480,7 +484,6 @@ export async function HandlCartapi(data, userid) {
     await session.endSession();
   }
 }
-
 
 export async function GetSingleOrderAdmin(orderid) {
   const result = await order_model.findOne({

@@ -50,6 +50,8 @@ export default function Invoice() {
         withCredentials: true,
       })
       .then((res) => {
+        console.log(res);
+        
         setorder(res.data.deta || res.data.data || []);
       })
       .catch((er) => {

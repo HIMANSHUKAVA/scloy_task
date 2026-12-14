@@ -71,6 +71,8 @@ export default function Viewproduct() {
         withCredentials: true,
       });
 
+      console.log(res.data.data);
+
       setproduct(res.data.data || []);
     } catch (er) {
       console.log(er.response?.data || er.message);
@@ -195,8 +197,8 @@ export default function Viewproduct() {
   // ================= VIEW PRODUCT =================
 
   const handleView = (id) => {
-    navigate(`/admin/single/view/${id}`,{
-      state : {from : "product"},
+    navigate(`/admin/single/view/${id}`, {
+      state: { from: "product" },
     });
   };
 
@@ -245,6 +247,8 @@ export default function Viewproduct() {
   };
 
   // ================= STOCK CHIP =================
+
+  // ================= STOCK STATUS =================
 
   const getStockStatus = (stock) => {
     const quantity = Number(stock) || 0;
@@ -829,8 +833,9 @@ export default function Viewproduct() {
                     { label: "CATEGORY", field: "category" },
                     { label: "BRAND", field: "brand" },
                     { label: "PRICE", field: "price" },
+
                     { label: "STOCK", field: "stock" },
-                    { label: "STATUS", field: "" },
+                    { label: "STOCK STATUS", field: "" },
                     { label: "ACTIONS", field: "" },
                   ].map((col) => (
                     <TableCell
@@ -1074,16 +1079,21 @@ export default function Viewproduct() {
                             </Box>
                           </TableCell>
 
-                          {/* STATUS */}
+                          {/* STOCK STATUS */}
 
                           <TableCell>
                             <Chip
                               label={stock.label}
                               size="small"
-                              color={stock.color}
                               sx={{
                                 fontWeight: 700,
                                 bgcolor: stock.bg,
+                                color:
+                                  stock.label === "Out of Stock"
+                                    ? "#e11d48"
+                                    : stock.label === "Low Stock"
+                                      ? "#b45309"
+                                      : "#047857",
                                 borderRadius: 1.5,
                                 "& .MuiChip-label": {
                                   px: 1.3,

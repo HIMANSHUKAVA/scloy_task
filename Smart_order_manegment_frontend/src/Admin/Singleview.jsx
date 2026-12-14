@@ -445,6 +445,7 @@ export default function Singleview() {
                     borderRadius: 3,
                     overflow: "hidden",
                     mb: 3,
+                    mt:4
                   }}
                 >
                   <Box sx={{ p: 3 }}>
@@ -801,7 +802,7 @@ export default function Singleview() {
               </Grid>
 
               {/* Right Column */}
-              <Grid size={{ xs: 12, md: 4 }}>
+              <Grid size={{ xs: 12, md: 4}}>
                 {/* Product Image */}
                 <Paper
                   elevation={0}
@@ -810,6 +811,7 @@ export default function Singleview() {
                     borderRadius: 3,
                     overflow: "hidden",
                     mb: 3,
+                    mt:4
                   }}
                 >
                   <Box sx={{ p: 3 }}>

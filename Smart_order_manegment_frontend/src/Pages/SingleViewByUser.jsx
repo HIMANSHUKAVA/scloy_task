@@ -1,6 +1,8 @@
+
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
+
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
 import Paper from "@mui/material/Paper";
@@ -12,6 +14,7 @@ import Chip from "@mui/material/Chip";
 import Divider from "@mui/material/Divider";
 import IconButton from "@mui/material/IconButton";
 import TextField from "@mui/material/TextField";
+import Rating from "@mui/material/Rating";
 
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
@@ -31,11 +34,21 @@ export default function SingleViewByUser() {
   const [quantity, setQuantity] = useState(1);
   const [inputQuantity, setInputQuantity] = useState("1");
 
+  // Rating states
+  const [ratingData, setRatingData] = useState({
+    averageRating: 0,
+    totalreview: 0,
+    reviews: [],
+  });
+
+  const [ratingLoading, setRatingLoading] = useState(true);
+
   const api_url = import.meta.env.VITE_API_URL;
 
   const navigate = useNavigate();
   const { id } = useParams();
 
+  // Fetch Product
   const fetchProduct = useCallback(
     async (signal) => {
       if (!id || !api_url) {
@@ -52,7 +65,7 @@ export default function SingleViewByUser() {
           {
             withCredentials: true,
             signal,
-          },
+          }
         );
 
         const data = res.data?.data || null;
@@ -71,23 +84,71 @@ export default function SingleViewByUser() {
         }
       }
     },
-    [api_url, id],
+    [api_url, id]
+  );
+
+  // Fetch Product Ratings
+  const fetchProductRating = useCallback(
+    async (signal) => {
+      if (!id || !api_url) {
+        setRatingLoading(false);
+        return;
+      }
+
+      setRatingLoading(true);
+
+      try {
+        const res = await axios.get(
+          `${api_url}/rating/product/${id}?page=1&limit=5`,
+          {
+            withCredentials: true,
+            signal,
+          }
+        );
+
+        const data = res.data?.data || {};
+
+        setRatingData({
+          averageRating: Number(data.averageRating) || 0,
+          totalreview: Number(data.totalreview) || 0,
+          reviews: data.reviews || [],
+        });
+      } catch (error) {
+        if (error.code !== "ERR_CANCELED") {
+          console.error("Product Rating Fetch Error:", error);
+
+          setRatingData({
+            averageRating: 0,
+            totalreview: 0,
+            reviews: [],
+          });
+        }
+      } finally {
+        if (!signal.aborted) {
+          setRatingLoading(false);
+        }
+      }
+    },
+    [api_url, id]
   );
 
   useEffect(() => {
     const controller = new AbortController();
 
     fetchProduct(controller.signal);
+    fetchProductRating(controller.signal);
 
     return () => {
       controller.abort();
     };
-  }, [fetchProduct]);
+  }, [fetchProduct, fetchProductRating]);
 
+  // Stock
   const stock = useMemo(() => {
     return Math.max(0, Number(product?.stock) || 0);
   }, [product?.stock]);
 
+  // Image
   const imagePath = product?.productImage || "";
 
   const imageUrl = useMemo(() => {
@@ -106,6 +167,7 @@ export default function SingleViewByUser() {
     return `${baseUrl}/${path.replace(/^\/+/, "")}`;
   }, [imagePath, api_url]);
 
+  // Quantity handlers
   const handleQuantityChange = (value) => {
     const newQuantity = Number(value);
 
@@ -154,6 +216,7 @@ export default function SingleViewByUser() {
     setInputQuantity(String(newQuantity));
   };
 
+  // Loading
   if (loading) {
     return (
       <Drawers1>
@@ -171,6 +234,7 @@ export default function SingleViewByUser() {
     );
   }
 
+  // Product not found
   if (!product?._id) {
     return (
       <Drawers1>
@@ -202,8 +266,6 @@ export default function SingleViewByUser() {
         }}
       >
         <PageHeader
-          // title="Wholesaler Management"
-          // subtitle="View, search and manage all your wholesalers."
           backPath="/view-product"
           breadcrumbs={[
             { label: "Dashboard", path: "/home" },
@@ -211,6 +273,7 @@ export default function SingleViewByUser() {
             { label: "product details" },
           ]}
         />
+
         <Stack
           direction={{ xs: "column", sm: "row" }}
           sx={{
@@ -220,7 +283,7 @@ export default function SingleViewByUser() {
           spacing={2}
           mb={3}
         >
-          <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
+          <Stack direction="row" spacing={2} sx={{alignItems:"center"}}>
             <Box
               sx={{
                 width: 52,
@@ -251,28 +314,20 @@ export default function SingleViewByUser() {
               </Typography>
             </Box>
           </Stack>
-
-          <Button
-            variant="outlined"
-            startIcon={<ArrowBackIcon />}
-            onClick={() => navigate(-1)}
-            sx={{
-              borderRadius: 2,
-              textTransform: "none",
-              fontWeight: 700,
-              px: 2.5,
-              py: 1,
-              borderColor: "#cbd5e1",
-              color: "#334155",
-            }}
-          >
-            Back to Products
-          </Button>
         </Stack>
 
-        <Grid container spacing={3} sx={{ alignItems: "flex-start" }}>
+        <Grid
+          container
+          spacing={3}
+          sx={{
+            alignItems: "flex-start",
+            mt: 2,
+          }}
+        >
+          {/* LEFT SIDE */}
           <Grid size={{ xs: 12, md: 7.5 }}>
             <Stack spacing={3}>
+              {/* Product Overview */}
               <Paper
                 elevation={0}
                 sx={{
@@ -336,6 +391,64 @@ export default function SingleViewByUser() {
                   </Typography>
                 </Box>
 
+                {/* Product Rating Summary */}
+                <Box
+                  sx={{
+                    mt: 2,
+                    p: 2,
+                    borderRadius: 3,
+                    bgcolor: "#fffbeb",
+                    border: "1px solid #fde68a",
+                  }}
+                >
+                  <Stack
+                    direction={{ xs: "column", sm: "row" }}
+                    spacing={1}
+                    sx={{
+                      alignItems: { xs: "flex-start", sm: "center" },
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <Box>
+                      <Typography fontWeight={800} color="#172554">
+                        Customer Rating
+                      </Typography>
+
+                      {ratingLoading ? (
+                        <CircularProgress size={20} sx={{ mt: 1 }} />
+                      ) : (
+                        <Stack
+                          direction="row"
+                          sx={{alignItems:"center"}}
+                          spacing={1}
+                          mt={0.5}
+                        >
+                          <Rating
+                            value={ratingData.averageRating}
+                            precision={0.1}
+                            readOnly
+                          />
+
+                          <Typography fontWeight={800}>
+                            {ratingData.averageRating.toFixed(1)} / 5
+                          </Typography>
+                        </Stack>
+                      )}
+                    </Box>
+
+                    <Chip
+                      label={`${ratingData.totalreview} Reviews`}
+                      size="small"
+                      sx={{
+                        bgcolor: "#fef3c7",
+                        color: "#92400e",
+                        fontWeight: 700,
+                      }}
+                    />
+                  </Stack>
+                </Box>
+
+                {/* Price and Stock */}
                 <Grid container spacing={2} sx={{ mt: 1 }}>
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <Box
@@ -346,11 +459,7 @@ export default function SingleViewByUser() {
                         border: "1px solid #edf0f5",
                       }}
                     >
-                      <Stack
-                        direction="row"
-                        spacing={1}
-                        sx={{ alignItems: "center" }}
-                      >
+                      <Stack direction="row" spacing={1} sx={{alignItems:"center"}}>
                         <LocalOfferOutlinedIcon color="primary" />
 
                         <Typography color="text.secondary" fontSize={13}>
@@ -378,11 +487,7 @@ export default function SingleViewByUser() {
                         border: "1px solid #edf0f5",
                       }}
                     >
-                      <Stack
-                        direction="row"
-                        spacing={1}
-                        sx={{ alignItems: "center" }}
-                      >
+                      <Stack direction="row" spacing={1} sx={{alignItems:"center"}}>
                         <Inventory2OutlinedIcon color="primary" />
 
                         <Typography color="text.secondary" fontSize={13}>
@@ -469,6 +574,7 @@ export default function SingleViewByUser() {
                 </Typography>
               </Paper>
 
+              {/* Select Quantity */}
               <Paper
                 elevation={0}
                 sx={{
@@ -488,7 +594,6 @@ export default function SingleViewByUser() {
                 <Stack
                   direction={{ xs: "column", sm: "row" }}
                   spacing={2}
-                  // alignItems={{ xs: "flex-start", sm: "center" }}
                   sx={{
                     alignItems: { xs: "flex-start", sm: "center" },
                   }}
@@ -496,8 +601,6 @@ export default function SingleViewByUser() {
                 >
                   <Stack
                     direction="row"
-                    // alignItems="center"
-
                     sx={{
                       border: "1px solid #cbd5e1",
                       borderRadius: 2,
@@ -589,9 +692,109 @@ export default function SingleViewByUser() {
                   />
                 )}
               </Paper>
+
+              {/* Customer Reviews */}
+              <Paper
+                elevation={0}
+                sx={{
+                  p: { xs: 2, md: 3 },
+                  borderRadius: 4,
+                  border: "1px solid #e5eaf2",
+                  bgcolor: "#fff",
+                }}
+              >
+                <Typography variant="h6" fontWeight={800} color="#172554">
+                  Customer Reviews
+                </Typography>
+
+                <Divider sx={{ my: 2 }} />
+
+                {ratingLoading ? (
+                  <Box
+                    sx={{
+                      display: "flex",
+                      justifyContent: "center",
+                      py: 3,
+                    }}
+                  >
+                    <CircularProgress size={25} />
+                  </Box>
+                ) : ratingData.reviews.length === 0 ? (
+                  <Box sx={{ py: 3, textAlign: "center" }}>
+                    <Typography fontWeight={700}>
+                      No Reviews Yet
+                    </Typography>
+
+                    <Typography color="text.secondary" fontSize={13} mt={0.5}>
+                      Be the first to review this product.
+                    </Typography>
+                  </Box>
+                ) : (
+                  <Stack spacing={2}>
+                    {ratingData.reviews.map((review) => (
+                      <Box
+                        key={review._id}
+                        sx={{
+                          p: 2,
+                          border: "1px solid #edf0f5",
+                          borderRadius: 3,
+                          bgcolor: "#fafbff",
+                        }}
+                      >
+                        <Stack
+                          direction={{ xs: "column", sm: "row" }}
+                          sx={{
+                            justifyContent: "space-between",
+                            alignItems: { xs: "flex-start", sm: "center" },
+                          }}
+                          spacing={1}
+                        >
+                          <Typography fontWeight={800} color="#172554">
+                            {review.userId?.username || "Customer"}
+                          </Typography>
+
+                          <Rating
+                            value={Number(review.rating) || 0}
+                            readOnly
+                            size="small"
+                          />
+                        </Stack>
+
+                        <Typography fontWeight={700} mt={1}>
+                          {review.reviewTitle}
+                        </Typography>
+
+                        <Typography
+                          color="text.secondary"
+                          fontSize={14}
+                          mt={0.5}
+                          sx={{ lineHeight: 1.7 }}
+                        >
+                          {review.reviewDescription ||
+                            "No additional description."}
+                        </Typography>
+
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          display="block"
+                          mt={1}
+                        >
+                          {review.createdAt
+                            ? new Date(review.createdAt).toLocaleDateString(
+                                "en-IN"
+                              )
+                            : ""}
+                        </Typography>
+                      </Box>
+                    ))}
+                  </Stack>
+                )}
+              </Paper>
             </Stack>
           </Grid>
 
+          {/* RIGHT SIDE */}
           <Grid size={{ xs: 12, md: 4.5 }}>
             <Stack spacing={3}>
               <Paper

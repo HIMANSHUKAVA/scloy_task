@@ -4,7 +4,7 @@ import axios from "axios";
 import Swal from "sweetalert2";
 import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
 import { useNavigate } from "react-router-dom";
-
+import RateReviewIcon from "@mui/icons-material/RateReview";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Stack from "@mui/material/Stack";
@@ -19,7 +19,6 @@ import CircularProgress from "@mui/material/CircularProgress";
 import Divider from "@mui/material/Divider";
 import IconButton from "@mui/material/IconButton";
 import Grid from "@mui/material/Grid";
-
 import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
 import CachedIcon from "@mui/icons-material/Cached";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
@@ -34,6 +33,9 @@ import PendingActionsIcon from "@mui/icons-material/PendingActions";
 import DoneAllIcon from "@mui/icons-material/DoneAll";
 import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
 import PageHeader from "../ReuseComponent/PageHeader";
+import TextField from "@mui/material/TextField";
+import Rating from "@mui/material/Rating";
+import DialogTitle from "@mui/material/DialogTitle";
 
 const api_url = import.meta.env.VITE_API_URL;
 
@@ -67,7 +69,146 @@ export default function Myorder() {
   const [loading, setLoading] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
 
+  const [review, setReview] = useState({
+    rating: 0,
+    reviewTitle: "",
+    reviewDescription: "",
+    loading: false,
+  });
+
+  const getMyReviews = async () => {
+    try {
+      const res = await axios.get(`${api_url}/rating/myreviews`, {
+        withCredentials: true,
+      });
+
+      const reviews = res.data?.data?.reviews || [];
+
+      const reviewedKeys = reviews.map((review) => {
+        const orderId = review.orderId?._id || review.orderId;
+        const productId = review.productId?._id || review.productId;
+
+        return `${orderId}_${productId}`;
+      });
+
+      setReviewedProducts(reviewedKeys);
+    } catch (error) {
+      console.log("My Reviews Fetch Error:", error);
+    }
+  };
+  const [reviewDialog, setReviewDialog] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [selectedReviewOrder, setSelectedReviewOrder] = useState(null);
+
+  // Store successfully reviewed order-product combinations
+  const [reviewedProducts, setReviewedProducts] = useState([]);
+
   const navigate = useNavigate();
+
+  // REVIEW INPUT HANDLER
+  const handlupdaterating = (e, value) => {
+    const { name } = e.target;
+
+    setReview((prev) => ({
+      ...prev,
+      [name]: name === "rating" ? value : e.target.value,
+    }));
+  };
+
+  // GET PRODUCT ID
+  const getProductId = (product) => {
+    return product?.productId?._id || product?.productId;
+  };
+
+  // CHECK REVIEWED PRODUCT
+  const isProductReviewed = (item, product) => {
+    const productId = getProductId(product);
+
+    return reviewedProducts.includes(`${item._id}_${productId}`);
+  };
+
+  // OPEN REVIEW DIALOG
+  const handleOpenReview = (item, product) => {
+    setSelectedReviewOrder(item);
+    setSelectedProduct(product);
+
+    setReview({
+      rating: 0,
+      reviewTitle: "",
+      reviewDescription: "",
+      loading: false,
+    });
+
+    setReviewDialog(true);
+  };
+
+  // SUBMIT REVIEW
+  const handleSubmitReview = async () => {
+    if (
+      !review.rating ||
+      !review.reviewTitle.trim() ||
+      !review.reviewDescription.trim()
+    ) {
+      Swal.fire({
+        icon: "warning",
+        title: "All Fields Required",
+        text: "Please provide rating, title and description.",
+      });
+      return;
+    }
+
+    const productId = getProductId(selectedProduct);
+
+    if (!productId || !selectedReviewOrder?._id) {
+      Swal.fire({
+        icon: "error",
+        title: "Invalid Product",
+        text: "Product or order information is missing.",
+      });
+      return;
+    }
+
+    setReview((prev) => ({ ...prev, loading: true }));
+
+    try {
+      const res = await axios.post(
+        `${api_url}/rating/add/rating`,
+        {
+          orderId: selectedReviewOrder._id,
+          productId,
+          rating: review.rating,
+          reviewTitle: review.reviewTitle.trim(),
+          reviewDescription: review.reviewDescription.trim(),
+        },
+        {
+          withCredentials: true,
+        },
+      );
+
+      // Mark product as reviewed
+      setReviewedProducts((prev) => [
+        ...prev,
+        `${selectedReviewOrder._id}_${productId}`,
+      ]);
+
+      setReviewDialog(false);
+
+      await Swal.fire({
+        icon: "success",
+        title: "Review Submitted!",
+        text:
+          res.data.message || "Your review has been submitted successfully.",
+      });
+    } catch (error) {
+      Swal.fire({
+        icon: "error",
+        title: "Review Failed",
+        text: error.response?.data?.message || "Unable to submit review.",
+      });
+    } finally {
+      setReview((prev) => ({ ...prev, loading: false }));
+    }
+  };
 
   // FETCH ALL ORDERS
   const getOrders = async () => {
@@ -100,6 +241,7 @@ export default function Myorder() {
 
   useEffect(() => {
     getOrders();
+    getMyReviews();
   }, []);
 
   // PAYMENT STATUS
@@ -149,7 +291,9 @@ export default function Myorder() {
       return;
     }
 
-    navigate(`/user/payment/${item._id}` , {state : {from : "myorder"}});
+    navigate(`/user/payment/${item._id}`, {
+      state: { from: "myorder" },
+    });
   };
 
   // ORDER COUNTS
@@ -340,7 +484,6 @@ export default function Myorder() {
       <Box sx={{ mt: 1 }}>
         {trackingSteps.map((step, index) => {
           const completed = activeStep !== -1 && index <= activeStep;
-
           const current = index === activeStep;
           const history = getStepHistory(item, step);
 
@@ -518,11 +661,11 @@ export default function Myorder() {
         <PageHeader
           backPath={"/home"}
           breadcrumbs={[
-            
             { label: "Dashboard", path: "/admin/home" },
-            { label : "My Orders"}
+            { label: "My Orders" },
           ]}
         />
+
         {/* HEADER */}
         <Stack
           direction={{ xs: "column", sm: "row" }}
@@ -565,7 +708,10 @@ export default function Myorder() {
                 <CachedIcon />
               )
             }
-            onClick={getOrders}
+            onClick={() => {
+              getOrders();
+              getMyReviews();
+            }}
             disabled={loading}
             sx={{
               borderRadius: 2.5,
@@ -1041,6 +1187,7 @@ export default function Myorder() {
                       item.products.map((p, index) => {
                         const quantity = Number(p.quantity || 1);
                         const imageUrl = getImageUrl(p.image);
+                        const alreadyReviewed = isProductReviewed(item, p);
 
                         return (
                           <Box key={p._id || index}>
@@ -1126,6 +1273,42 @@ export default function Myorder() {
                                     p.total ?? p.price * quantity ?? 0,
                                   ).toLocaleString("en-IN")}
                                 </Typography>
+
+                                {isDelivered &&
+                                  isPaid &&
+                                  (alreadyReviewed ? (
+                                    <Chip
+                                      icon={<CheckCircleIcon />}
+                                      label="Reviewed"
+                                      size="small"
+                                      color="success"
+                                      sx={{
+                                        mt: 1.5,
+                                        fontWeight: 700,
+                                      }}
+                                    />
+                                  ) : (
+                                    <Button
+                                      variant="outlined"
+                                      size="small"
+                                      startIcon={<RateReviewIcon />}
+                                      onClick={() => handleOpenReview(item, p)}
+                                      sx={{
+                                        mt: 1.5,
+                                        borderRadius: 2,
+                                        textTransform: "none",
+                                        fontWeight: 700,
+                                        borderColor: "#4f46e5",
+                                        color: "#4f46e5",
+                                        "&:hover": {
+                                          bgcolor: "#eef2ff",
+                                          borderColor: "#4338ca",
+                                        },
+                                      }}
+                                    >
+                                      Write a Review
+                                    </Button>
+                                  ))}
                               </Box>
                             </Box>
 
@@ -1402,6 +1585,129 @@ export default function Myorder() {
             );
           })}
         </Stack>
+
+        {/* REVIEW DIALOG */}
+        <Dialog
+          open={reviewDialog}
+          onClose={() => {
+            if (!review.loading) setReviewDialog(false);
+          }}
+          fullWidth
+          maxWidth="sm"
+          PaperProps={{
+            sx: {
+              borderRadius: 3,
+              p: 1,
+            },
+          }}
+        >
+          <DialogTitle sx={{ pb: 1 }}>
+            <Typography fontSize={21} fontWeight={800} color="#172554">
+              Write a Review
+            </Typography>
+
+            <Typography fontSize={13} color="text.secondary" mt={0.5}>
+              Share your experience with this product.
+            </Typography>
+          </DialogTitle>
+
+          <DialogContent>
+            <Stack spacing={2.5} mt={1}>
+              <Box
+                sx={{
+                  p: 2,
+                  bgcolor: "#f8fafc",
+                  borderRadius: 2,
+                  border: "1px solid #e2e8f0",
+                }}
+              >
+                <Typography fontWeight={700} color="#334155">
+                  {selectedProduct?.name || "Product"}
+                </Typography>
+
+                <Typography fontSize={12} color="text.secondary">
+                  Order: {selectedReviewOrder?.orderNumber}
+                </Typography>
+              </Box>
+
+              {/* RATING */}
+              <Box>
+                <Typography fontWeight={700} mb={1}>
+                  Your Rating
+                </Typography>
+
+                <Rating
+                  name="rating"
+                  value={review.rating}
+                  onChange={handlupdaterating}
+                  size="large"
+                />
+
+                <Typography fontSize={12} color="text.secondary" mt={0.5}>
+                  Rate your product experience.
+                </Typography>
+              </Box>
+
+              {/* REVIEW TITLE */}
+              <TextField
+                fullWidth
+                name="reviewTitle"
+                label="Review Title"
+                placeholder="e.g. Excellent Product"
+                value={review.reviewTitle}
+                onChange={handlupdaterating}
+              />
+
+              {/* REVIEW DESCRIPTION */}
+              <TextField
+                fullWidth
+                name="reviewDescription"
+                label="Review Description"
+                placeholder="Tell us about your experience..."
+                multiline
+                rows={4}
+                value={review.reviewDescription}
+                onChange={handlupdaterating}
+              />
+            </Stack>
+          </DialogContent>
+
+          <DialogActions sx={{ px: 3, pb: 2.5 }}>
+            <Button
+              onClick={() => setReviewDialog(false)}
+              disabled={review.loading}
+              sx={{
+                textTransform: "none",
+                color: "#64748b",
+                fontWeight: 700,
+              }}
+            >
+              Cancel
+            </Button>
+
+            <Button
+              variant="contained"
+              onClick={handleSubmitReview}
+              disabled={review.loading}
+              sx={{
+                bgcolor: "#4f46e5",
+                borderRadius: 2,
+                px: 3,
+                textTransform: "none",
+                fontWeight: 700,
+                "&:hover": {
+                  bgcolor: "#4338ca",
+                },
+              }}
+            >
+              {review.loading ? (
+                <CircularProgress size={20} color="inherit" />
+              ) : (
+                "Submit Review"
+              )}
+            </Button>
+          </DialogActions>
+        </Dialog>
 
         {/* TRACKING DIALOG */}
         <Dialog

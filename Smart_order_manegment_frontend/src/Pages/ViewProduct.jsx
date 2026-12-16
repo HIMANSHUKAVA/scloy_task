@@ -1,7 +1,9 @@
+
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 
 import Drawers1 from "../Component/Drawers1";
+import PageHeader from "../ReuseComponent/PageHeader";
 
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
@@ -16,6 +18,7 @@ import Stack from "@mui/material/Stack";
 import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
 import Divider from "@mui/material/Divider";
+import Rating from "@mui/material/Rating";
 
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import AddShoppingCartIcon from "@mui/icons-material/AddShoppingCart";
@@ -25,18 +28,18 @@ import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 
 import { useLocation, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
-import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function ViewProduct() {
   const [deta, setdeta] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // Product-wise rating data
+  const [ratings, setRatings] = useState({});
+
   const navigate = useNavigate();
-
-  const api_url = import.meta.env.VITE_API_URL;
-
   const location = useLocation();
 
+  const api_url = import.meta.env.VITE_API_URL;
   const from = location.state?.from;
 
   // Fetch Products
@@ -56,6 +59,49 @@ export default function ViewProduct() {
       });
   }, []);
 
+  // Fetch Product Reviews / Ratings
+  useEffect(() => {
+    if (deta.length === 0) return;
+
+    const FetchAllProductRatings = async () => {
+      const ratingData = {};
+
+      await Promise.all(
+        deta.map(async (item) => {
+          try {
+            const res = await axios.get(
+              `${api_url}/rating/product/${item._id}?page=1&limit=5`,
+              {
+                withCredentials: true,
+              }
+            );
+
+            const data = res.data.data;
+
+            ratingData[item._id] = {
+              averageRating: Number(data?.averageRating) || 0,
+              totalreview: Number(data?.totalreview ?? data?.totalReviews) || 0,
+            };
+          } catch (error) {
+            console.log(
+              `Rating fetch failed for product ${item._id}:`,
+              error
+            );
+
+            ratingData[item._id] = {
+              averageRating: 0,
+              totalreview: 0,
+            };
+          }
+        })
+      );
+
+      setRatings(ratingData);
+    };
+
+    FetchAllProductRatings();
+  }, [deta, api_url]);
+
   // Add To Wishlist
   const HandleAddWishlist = (id) => {
     axios
@@ -64,7 +110,7 @@ export default function ViewProduct() {
         {},
         {
           withCredentials: true,
-        },
+        }
       )
       .then((res) => {
         Swal.fire({
@@ -79,7 +125,8 @@ export default function ViewProduct() {
         Swal.fire({
           title: "Oops!",
           text:
-            er.response?.data?.message || "Unable to add product to wishlist.",
+            er.response?.data?.message ||
+            "Unable to add product to wishlist.",
           icon: "error",
           confirmButtonColor: "#4f46e5",
         });
@@ -94,7 +141,7 @@ export default function ViewProduct() {
         {},
         {
           withCredentials: true,
-        },
+        }
       )
       .then((res) => {
         Swal.fire({
@@ -108,7 +155,9 @@ export default function ViewProduct() {
       .catch((er) => {
         Swal.fire({
           title: "Error!",
-          text: er.response?.data?.message || "Unable to add product to cart.",
+          text:
+            er.response?.data?.message ||
+            "Unable to add product to cart.",
           icon: "error",
           confirmButtonColor: "#4f46e5",
         });
@@ -155,6 +204,7 @@ export default function ViewProduct() {
                   ]
           }
         />
+
         {/* Page Header */}
         <Box
           sx={{
@@ -353,264 +403,320 @@ export default function ViewProduct() {
         ) : (
           /* Product Cards */
           <Grid container spacing={{ xs: 2, sm: 2.5, md: 3 }}>
-            {deta.map((item) => (
-              <Grid key={item._id} size={{ xs: 12, sm: 6, md: 4, lg: 3 }}>
-                <Card
-                  elevation={0}
-                  sx={{
-                    height: "100%",
-                    display: "flex",
-                    flexDirection: "column",
-                    borderRadius: { xs: 2.5, sm: 3.5 },
-                    overflow: "hidden",
-                    bgcolor: "#fff",
-                    border: "1px solid #e9edf5",
-                    transition: "all 0.3s ease",
-                    "&:hover": {
-                      transform: {
-                        xs: "none",
-                        md: "translateY(-6px)",
-                      },
-                      borderColor: "#c7d2fe",
-                      boxShadow: {
-                        xs: "none",
-                        md: "0 15px 35px rgba(30,41,59,0.10)",
-                      },
-                    },
-                  }}
-                >
-                  {/* Product Image */}
-                  <Box
+            {deta.map((item) => {
+              const productRating = ratings[item._id];
+              const averageRating = productRating?.averageRating || 0;
+              const totalreview = productRating?.totalreview || 0;
+
+              return (
+                <Grid key={item._id} size={{ xs: 12, sm: 6, md: 4, lg: 3 }}>
+                  <Card
+                    elevation={0}
                     sx={{
-                      position: "relative",
-                      p: { xs: 1.5, sm: 2 },
-                      bgcolor: "#f8faff",
-                    }}
-                  >
-                    <CardMedia
-                      component="img"
-                      image={`http://localhost:5600${item.productImage}`}
-                      alt={item.productName}
-                      sx={{
-                        height: { xs: 190, sm: 205, md: 215 },
-                        width: "100%",
-                        objectFit: "contain",
-                        transition: "transform 0.35s ease",
-                        "&:hover": {
-                          transform: {
-                            xs: "none",
-                            md: "scale(1.06)",
-                          },
-                        },
-                      }}
-                    />
-
-                    {/* Stock Status */}
-                    <Chip
-                      label={item.stock > 0 ? "In Stock" : "Out of Stock"}
-                      size="small"
-                      sx={{
-                        position: "absolute",
-                        top: 14,
-                        left: 14,
-                        fontWeight: 700,
-                        fontSize: 11,
-                        bgcolor: item.stock > 0 ? "#dcfce7" : "#fee2e2",
-                        color: item.stock > 0 ? "#15803d" : "#dc2626",
-                        border: "1px solid",
-                        borderColor: item.stock > 0 ? "#bbf7d0" : "#fecaca",
-                      }}
-                    />
-
-                    {/* Wishlist */}
-                    <Tooltip title="Add to Wishlist">
-                      <IconButton
-                        onClick={() => HandleAddWishlist(item._id)}
-                        aria-label="Add to wishlist"
-                        sx={{
-                          position: "absolute",
-                          top: 10,
-                          right: 10,
-                          width: 38,
-                          height: 38,
-                          bgcolor: "#fff",
-                          color: "#e11d48",
-                          boxShadow: "0 3px 10px rgba(0,0,0,0.08)",
-                          "&:hover": {
-                            bgcolor: "#fff1f2",
-                            transform: "scale(1.08)",
-                          },
-                        }}
-                      >
-                        <FavoriteBorderIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                  </Box>
-
-                  {/* Product Details */}
-                  <CardContent
-                    sx={{
-                      p: { xs: 2, sm: 2.5 },
-                      flexGrow: 1,
+                      height: "100%",
                       display: "flex",
                       flexDirection: "column",
+                      borderRadius: { xs: 2.5, sm: 3.5 },
+                      overflow: "hidden",
+                      bgcolor: "#fff",
+                      border: "1px solid #e9edf5",
+                      transition: "all 0.3s ease",
+                      "&:hover": {
+                        transform: {
+                          xs: "none",
+                          md: "translateY(-6px)",
+                        },
+                        borderColor: "#c7d2fe",
+                        boxShadow: {
+                          xs: "none",
+                          md: "0 15px 35px rgba(30,41,59,0.10)",
+                        },
+                      },
                     }}
                   >
-                    <Typography
+                    {/* Product Image */}
+                    <Box
                       sx={{
-                        fontSize: { xs: 15, sm: 16 },
-                        fontWeight: 800,
-                        color: "#172033",
-                      }}
-                      noWrap
-                    >
-                      {item.productName}
-                    </Typography>
-
-                    <Typography
-                      sx={{
-                        fontSize: 12,
-                        color: "#8490a5",
-                        mt: 1,
-                        minHeight: 38,
-                        lineHeight: 1.6,
-                        display: "-webkit-box",
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: "vertical",
-                        overflow: "hidden",
+                        position: "relative",
+                        p: { xs: 1.5, sm: 2 },
+                        bgcolor: "#f8faff",
                       }}
                     >
-                      {item.description || "No description available"}
-                    </Typography>
+                      <CardMedia
+                        component="img"
+                        image={`${api_url}${item.productImage}`}
+                        alt={item.productName}
+                        sx={{
+                          height: { xs: 190, sm: 205, md: 215 },
+                          width: "100%",
+                          objectFit: "contain",
+                          transition: "transform 0.35s ease",
+                          "&:hover": {
+                            transform: {
+                              xs: "none",
+                              md: "scale(1.06)",
+                            },
+                          },
+                        }}
+                      />
 
-                    {/* Price */}
-                    <Box sx={{ mt: 2 }}>
+                      {/* Stock Status */}
+                      <Chip
+                        label={item.stock > 0 ? "In Stock" : "Out of Stock"}
+                        size="small"
+                        sx={{
+                          position: "absolute",
+                          top: 14,
+                          left: 14,
+                          fontWeight: 700,
+                          fontSize: 11,
+                          bgcolor: item.stock > 0 ? "#dcfce7" : "#fee2e2",
+                          color: item.stock > 0 ? "#15803d" : "#dc2626",
+                          border: "1px solid",
+                          borderColor:
+                            item.stock > 0 ? "#bbf7d0" : "#fecaca",
+                        }}
+                      />
+
+                      {/* Wishlist */}
+                      <Tooltip title="Add to Wishlist">
+                        <IconButton
+                          onClick={() => HandleAddWishlist(item._id)}
+                          aria-label="Add to wishlist"
+                          sx={{
+                            position: "absolute",
+                            top: 10,
+                            right: 10,
+                            width: 38,
+                            height: 38,
+                            bgcolor: "#fff",
+                            color: "#e11d48",
+                            boxShadow: "0 3px 10px rgba(0,0,0,0.08)",
+                            "&:hover": {
+                              bgcolor: "#fff1f2",
+                              transform: "scale(1.08)",
+                            },
+                          }}
+                        >
+                          <FavoriteBorderIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    </Box>
+
+                    {/* Product Details */}
+                    <CardContent
+                      sx={{
+                        p: { xs: 2, sm: 2.5 },
+                        flexGrow: 1,
+                        display: "flex",
+                        flexDirection: "column",
+                      }}
+                    >
+                      <Typography
+                        sx={{
+                          fontSize: { xs: 15, sm: 16 },
+                          fontWeight: 800,
+                          color: "#172033",
+                        }}
+                        noWrap
+                      >
+                        {item.productName}
+                      </Typography>
+
+                      {/* Product Rating */}
+                      <Stack
+                        direction="row"
+                        spacing={0.8}
+                        
+                        sx={{ mt: 1 , alignItems:"center" }}
+                      >
+                        {totalreview > 0 ? (
+                          <>
+                            <Rating
+                              value={averageRating}
+                              precision={0.1}
+                              readOnly
+                              size="small"
+                            />
+
+                            <Typography
+                              sx={{
+                                fontSize: 12,
+                                fontWeight: 800,
+                                color: "#334155",
+                              }}
+                            >
+                              {averageRating.toFixed(1)}
+                            </Typography>
+
+                            <Typography
+                              sx={{
+                                fontSize: 11,
+                                color: "#94a3b8",
+                              }}
+                            >
+                              ({totalreview}{" "}
+                              {totalreview === 1 ? "Review" : "Reviews"})
+                            </Typography>
+                          </>
+                        ) : (
+                          <Typography
+                            sx={{
+                              fontSize: 11,
+                              color: "#94a3b8",
+                              fontWeight: 600,
+                            }}
+                          >
+                            No Reviews Yet
+                          </Typography>
+                        )}
+                      </Stack>
+
                       <Typography
                         sx={{
                           fontSize: 12,
-                          color: "#94a3b8",
-                          fontWeight: 600,
+                          color: "#8490a5",
+                          mt: 1,
+                          minHeight: 38,
+                          lineHeight: 1.6,
+                          display: "-webkit-box",
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: "vertical",
+                          overflow: "hidden",
                         }}
                       >
-                        PRICE
+                        {item.description || "No description available"}
                       </Typography>
 
-                      <Typography
-                        sx={{
-                          fontSize: { xs: 22, sm: 25 },
-                          fontWeight: 800,
-                          color: "#4338ca",
-                        }}
-                      >
-                        ₹{item.price}
-                      </Typography>
-                    </Box>
-
-                    <Divider sx={{ my: 2, borderColor: "#edf0f5" }} />
-
-                    {/* SKU and Stock */}
-                    <Stack
-                      direction="row"
-                      gap={1}
-                      sx={{
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                      }}
-                    >
-                      <Box sx={{ minWidth: 0, flex: 1 }}>
-                        <Typography sx={{ fontSize: 10, color: "#94a3b8" }}>
-                          PRODUCT SKU
-                        </Typography>
-
-                        <Typography
-                          sx={{
-                            fontSize: 11,
-                            fontWeight: 700,
-                            color: "#475569",
-                          }}
-                          noWrap
-                        >
-                          {item.sku}
-                        </Typography>
-                      </Box>
-
-                      <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-                        <Typography sx={{ fontSize: 10, color: "#94a3b8" }}>
-                          AVAILABLE
-                        </Typography>
-
+                      {/* Price */}
+                      <Box sx={{ mt: 2 }}>
                         <Typography
                           sx={{
                             fontSize: 12,
-                            fontWeight: 800,
-                            color: item.stock > 0 ? "#16a34a" : "#dc2626",
+                            color: "#94a3b8",
+                            fontWeight: 600,
                           }}
                         >
-                          {item.stock} Units
+                          PRICE
+                        </Typography>
+
+                        <Typography
+                          sx={{
+                            fontSize: { xs: 22, sm: 25 },
+                            fontWeight: 800,
+                            color: "#4338ca",
+                          }}
+                        >
+                          ₹{item.price}
                         </Typography>
                       </Box>
-                    </Stack>
 
-                    {/* View Details */}
-                    <Button
-                      fullWidth
-                      variant="contained"
-                      endIcon={<ArrowForwardIcon />}
-                      disabled={item.stock <= 0}
-                      onClick={() => {
-                        navigate(`/view-single/${item._id}`);
-                      }}
-                      sx={{
-                        mt: 2.5,
-                        py: 1.2,
-                        borderRadius: 2,
-                        textTransform: "none",
-                        fontWeight: 700,
-                        fontSize: { xs: 13, sm: 14 },
-                        bgcolor: "#4f46e5",
-                        boxShadow: "none",
-                        "&:hover": {
-                          bgcolor: "#4338ca",
-                          boxShadow: "0 5px 14px rgba(79,70,229,0.2)",
-                        },
-                        "&.Mui-disabled": {
-                          bgcolor: "#e2e8f0",
-                          color: "#94a3b8",
-                        },
-                      }}
-                    >
-                      View Details
-                    </Button>
+                      <Divider sx={{ my: 2, borderColor: "#edf0f5" }} />
 
-                    {/* Add To Cart */}
-                    <Button
-                      fullWidth
-                      variant="outlined"
-                      startIcon={<AddShoppingCartIcon />}
-                      disabled={item.stock <= 0}
-                      onClick={() => HandleAddCart(item._id)}
-                      sx={{
-                        mt: 1.2,
-                        py: 1.1,
-                        borderRadius: 2,
-                        textTransform: "none",
-                        fontWeight: 700,
-                        fontSize: { xs: 13, sm: 14 },
-                        color: "#475569",
-                        borderColor: "#dbe1eb",
-                        "&:hover": {
-                          bgcolor: "#eef2ff",
-                          color: "#4338ca",
-                          borderColor: "#818cf8",
-                        },
-                      }}
-                    >
-                      Add To Cart
-                    </Button>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
+                      {/* SKU and Stock */}
+                      <Stack
+                        direction="row"
+                        gap={1}
+                        sx={{
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                        }}
+                      >
+                        <Box sx={{ minWidth: 0, flex: 1 }}>
+                          <Typography sx={{ fontSize: 10, color: "#94a3b8" }}>
+                            PRODUCT SKU
+                          </Typography>
+
+                          <Typography
+                            sx={{
+                              fontSize: 11,
+                              fontWeight: 700,
+                              color: "#475569",
+                            }}
+                            noWrap
+                          >
+                            {item.sku}
+                          </Typography>
+                        </Box>
+
+                        <Box sx={{ textAlign: "right", flexShrink: 0 }}>
+                          <Typography sx={{ fontSize: 10, color: "#94a3b8" }}>
+                            AVAILABLE
+                          </Typography>
+
+                          <Typography
+                            sx={{
+                              fontSize: 12,
+                              fontWeight: 800,
+                              color: item.stock > 0 ? "#16a34a" : "#dc2626",
+                            }}
+                          >
+                            {item.stock} Units
+                          </Typography>
+                        </Box>
+                      </Stack>
+
+                      {/* View Details */}
+                      <Button
+                        fullWidth
+                        variant="contained"
+                        endIcon={<ArrowForwardIcon />}
+                        disabled={item.stock <= 0}
+                        onClick={() => {
+                          navigate(`/view-single/${item._id}`);
+                        }}
+                        sx={{
+                          mt: 2.5,
+                          py: 1.2,
+                          borderRadius: 2,
+                          textTransform: "none",
+                          fontWeight: 700,
+                          fontSize: { xs: 13, sm: 14 },
+                          bgcolor: "#4f46e5",
+                          boxShadow: "none",
+                          "&:hover": {
+                            bgcolor: "#4338ca",
+                            boxShadow: "0 5px 14px rgba(79,70,229,0.2)",
+                          },
+                          "&.Mui-disabled": {
+                            bgcolor: "#e2e8f0",
+                            color: "#94a3b8",
+                          },
+                        }}
+                      >
+                        View Details
+                      </Button>
+
+                      {/* Add To Cart */}
+                      <Button
+                        fullWidth
+                        variant="outlined"
+                        startIcon={<AddShoppingCartIcon />}
+                        disabled={item.stock <= 0}
+                        onClick={() => HandleAddCart(item._id)}
+                        sx={{
+                          mt: 1.2,
+                          py: 1.1,
+                          borderRadius: 2,
+                          textTransform: "none",
+                          fontWeight: 700,
+                          fontSize: { xs: 13, sm: 14 },
+                          color: "#475569",
+                          borderColor: "#dbe1eb",
+                          "&:hover": {
+                            bgcolor: "#eef2ff",
+                            color: "#4338ca",
+                            borderColor: "#818cf8",
+                          },
+                        }}
+                      >
+                        Add To Cart
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </Grid>
+              );
+            })}
           </Grid>
         )}
       </Box>

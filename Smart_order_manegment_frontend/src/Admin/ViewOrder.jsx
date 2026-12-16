@@ -79,6 +79,8 @@ export default function ViewOrder() {
         withCredentials: true,
       });
 
+      console.log(res.data.d);
+      
       setdeta(res.data.deta || []);
     } catch (er) {
       console.log(er.response?.data || er.message);
@@ -833,7 +835,9 @@ export default function ViewOrder() {
                               fontWeight={600}
                               color="#475569"
                             >
-                              {String(item.userId)}
+                              {item.userId.username}
+                              <br/>
+                              {String(item.userId._id)}
                             </Typography>
                           </TableCell>
 

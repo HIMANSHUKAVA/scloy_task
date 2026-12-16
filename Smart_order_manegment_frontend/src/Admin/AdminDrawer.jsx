@@ -105,6 +105,12 @@ export default function AdminDrawer({ children }) {
       icon: <PaymentOutlinedIcon />,
       to: "/admin/expense",
     },
+
+    {
+      text : "Order Review",
+      to:"/admin/viewreview",
+      icon : <PeopleAltIcon/>
+    }
   ];
 
   // Close mobile drawer and restore focus

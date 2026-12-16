@@ -5,6 +5,8 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./Component/ProtectedRoute";
 import AuthRedirect from "./Component/AuthRedirect";
 import ScrollToTop from "./Component/ScrollToTop";
+import Myreview from "./Pages/Myreview";
+import Allreview from "./Admin/Allreview";
 
 // Public Pages
 const Ragister = lazy(() => import("./Component/Ragister"));
@@ -95,6 +97,7 @@ export default function App() {
             <Route path="/cart" element={<Cart />} />
             <Route path="/user/payment/:id" element={<Payment />} />
             <Route path="/checkout" element={<Checkout />} />
+            <Route path="/user/review" element={<Myreview/>}/>
           </Route>
 
           {/* Admin Protected Routes */}
@@ -108,6 +111,7 @@ export default function App() {
             <Route path="/admin/contectsreq" element={<ContectView />} />
             <Route path="/admin/viewuser" element={<Users />} />
             <Route path="/admin/notification" element={<Notification />} />
+            <Route path="/admin/viewreview" element={<Allreview/>}/>
 
             <Route path="/admin/addwholesaller" element={<Add />} />
             <Route path="/admin/viewsellar" element={<Viewsellar />} />

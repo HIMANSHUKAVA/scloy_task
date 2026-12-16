@@ -14,7 +14,7 @@ import ListItemText from "@mui/material/ListItemText";
 import Avatar from "@mui/material/Avatar";
 import Divider from "@mui/material/Divider";
 import Tooltip from "@mui/material/Tooltip";
-
+import RateReviewIcon from '@mui/icons-material/RateReview';
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme } from "@mui/material/styles";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -90,6 +90,12 @@ export default function Drawers1({ children }) {
       icon: <WorkIcon />,
       to: "/user/myorder",
     },
+    {
+      text : "My Reviews",
+      to:"/user/review",
+      icon : <RateReviewIcon/>
+    }
+
   ];
 
   const api_url = import.meta.env.VITE_API_URL;

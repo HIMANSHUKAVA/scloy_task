@@ -79,11 +79,11 @@ export default function ViewOrder() {
         withCredentials: true,
       });
 
-      console.log(res.data.d);
+      // console.log(res.data.d);
       
       setdeta(res.data.deta || []);
     } catch (er) {
-      console.log(er.response?.data || er.message);
+      // console.log(er.response?.data || er.message);
 
       Swal.fire({
         icon: "error",

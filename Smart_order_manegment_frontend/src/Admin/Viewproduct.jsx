@@ -71,11 +71,11 @@ export default function Viewproduct() {
         withCredentials: true,
       });
 
-      console.log(res.data.data);
+      // console.log(res.data.data);
 
       setproduct(res.data.data || []);
     } catch (er) {
-      console.log(er.response?.data || er.message);
+      // console.log(er.response?.data || er.message);
 
       Swal.fire({
         icon: "error",

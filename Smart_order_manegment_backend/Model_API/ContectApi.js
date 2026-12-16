@@ -5,7 +5,7 @@ async function SendNotification(type, message, title) {
   try {
     await generetnotification(type, message, title);
   } catch (error) {
-    console.log("Notification failed:", error.message);
+    // console.log("Notification failed:", error.message);
   }
 }
 

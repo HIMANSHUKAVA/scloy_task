@@ -17,7 +17,7 @@ export default function Productchart() {
         setproductchart(res.data.data);
       })
       .catch((error) => {
-        console.log(error.message);
+        // console.log(error.message);
       });
   }, []);
 

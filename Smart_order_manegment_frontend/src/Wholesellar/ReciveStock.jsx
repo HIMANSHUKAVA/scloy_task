@@ -53,7 +53,7 @@ export default function ReciveStock() {
         setsellar(res.data.data || []);
       })
       .catch((er) => {
-        console.log(er);
+        // console.log(er);
 
         Swal.fire(
           "Error",
@@ -251,7 +251,7 @@ export default function ReciveStock() {
         icon: "success",
       });
     } catch (er) {
-      console.log(er);
+      // console.log(er);
 
       Swal.fire({
         title: "Error!",
@@ -369,7 +369,7 @@ export default function ReciveStock() {
 
       navigate("/admin/home");
     } catch (er) {
-      console.log(er);
+      // console.log(er);
 
       Swal.fire({
         title: "Error!",

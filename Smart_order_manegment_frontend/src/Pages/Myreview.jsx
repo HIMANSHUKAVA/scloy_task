@@ -83,7 +83,7 @@ export default function Myreview() {
           responseData.totalReviews ?? responseData.totalreview ?? 0
         );
       } catch (error) {
-        console.log("My Reviews Error:", error.response?.data || error);
+        // console.log("My Reviews Error:", error.response?.data || error);
 
         Swal.fire({
           icon: "error",
@@ -163,7 +163,7 @@ export default function Myreview() {
 
       getMyReviews(true);
     } catch (error) {
-      console.log("Update Review Error:", error.response?.data || error);
+      // console.log("Update Review Error:", error.response?.data || error);
 
       Swal.fire({
         icon: "error",
@@ -209,7 +209,7 @@ export default function Myreview() {
         getMyReviews(true);
       }
     } catch (error) {
-      console.log("Delete Review Error:", error.response?.data || error);
+      // console.log("Delete Review Error:", error.response?.data || error);
 
       Swal.fire({
         icon: "error",

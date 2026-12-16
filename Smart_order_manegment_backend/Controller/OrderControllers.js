@@ -23,7 +23,7 @@ export async function create_order_user(req, resp) {
   try {
     const result = await createorder({ id, quantity, taxAmount }, userid);
 
-    console.log("ORDER RESULT:", result);
+    // console.log("ORDER RESULT:", result);
 
     resp.status(201).json({
       message: "Order Created Successfully",
@@ -31,7 +31,7 @@ export async function create_order_user(req, resp) {
       payment: result.payment,
     });
   } catch (error) {
-    console.log("ORDER ERROR:", error);
+    // console.log("ORDER ERROR:", error);
 
     return resp.status(500).json({
       message: error.message,
@@ -227,8 +227,8 @@ export async function orderchart(req, resp) {
 
 export async function createcartcontroller(req, resp) {
   try {
-    console.log("REQUEST BODY:", req.body);
-    console.log("PRODUCTS:", req.body.products);
+    // console.log("REQUEST BODY:", req.body);
+    // console.log("PRODUCTS:", req.body.products);
 
     const result = await HandlCartapi(req.body, req.user.user_id);
 
@@ -237,7 +237,7 @@ export async function createcartcontroller(req, resp) {
       data: result,
     });
   } catch (error) {
-    console.log("CART ORDER ERROR:", error);
+    // console.log("CART ORDER ERROR:", error);
 
     return resp.status(400).json({
       message: error.message,

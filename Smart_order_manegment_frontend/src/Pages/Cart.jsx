@@ -52,7 +52,7 @@ export default function Cart() {
 
       setdeta(uniqueProducts);
     } catch (error) {
-      console.log("Cart Fetch Error:", error);
+      // console.log("Cart Fetch Error:", error);
       setdeta([]);
     } finally {
       setloading(false);

@@ -52,7 +52,7 @@ export default function ViewProduct() {
         setdeta(re.data.data || []);
       })
       .catch((er) => {
-        console.log(er);
+        // console.log(er);
       })
       .finally(() => {
         setLoading(false);
@@ -83,10 +83,10 @@ export default function ViewProduct() {
               totalreview: Number(data?.totalreview ?? data?.totalReviews) || 0,
             };
           } catch (error) {
-            console.log(
-              `Rating fetch failed for product ${item._id}:`,
-              error
-            );
+            // console.log(
+//               `Rating fetch failed for product ${item._id}:`,
+//               error
+//             );
 
             ratingData[item._id] = {
               averageRating: 0,

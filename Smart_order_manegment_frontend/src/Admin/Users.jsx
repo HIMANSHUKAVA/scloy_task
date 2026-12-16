@@ -78,7 +78,7 @@ export default function Users() {
 
       setdeta(res.data.data || []);
     } catch (error) {
-      console.log(error);
+      // console.log(error);
 
       Swal.fire(
         "Error",

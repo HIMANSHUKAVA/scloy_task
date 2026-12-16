@@ -19,7 +19,7 @@ async function SendNotification(type, message, title) {
   try {
     await generetnotification(type, message, title);
   } catch (error) {
-    console.log("Notification failed:", error.message);
+    // console.log("Notification failed:", error.message);
   }
 }
 
@@ -212,9 +212,9 @@ export async function updateorderstatus(orderid, status, adminId) {
   try {
     await SendOrderStatusEmail(user.email, result, user, oldStatus);
 
-    console.log("email sended");
+    // console.log("email sended");
   } catch (error) {
-    console.log("Order Email Error:", error.message);
+    // console.log("Order Email Error:", error.message);
   }
 
   return result;
@@ -239,7 +239,7 @@ export async function GetAllOderByadmin() {
 
     return result;
   } catch (error) {
-    console.log("GetAllOderByadmin Error:", error);
+    // console.log("GetAllOderByadmin Error:", error);
     throw error;
   }
 }
@@ -335,9 +335,9 @@ export async function CancelRequest(userid, orderid, reason) {
     try {
       await SendCancellationEmail(user.email, result, user, reason);
 
-      console.log("Cancellation Email Sent");
+      // console.log("Cancellation Email Sent");
     } catch (error) {
-      console.log("Order Email Error:", error.message);
+      // console.log("Order Email Error:", error.message);
     }
 
     return result;

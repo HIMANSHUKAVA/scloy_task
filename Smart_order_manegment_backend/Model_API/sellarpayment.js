@@ -325,16 +325,16 @@ export async function createpayment(payment) {
       Notes: Notes || "",
     });
 
-    console.log("========== PAYMENT SAVE DEBUG ==========");
-    console.log("Database:", sellar_paymentmodel.db.name);
-    console.log("Collection:", sellar_paymentmodel.collection.name);
-    console.log("Saved Payment ID:", savedPayment._id);
-    console.log("Saved Transaction ID:", savedPayment.Transaction_ID);
+    // console.log("========== PAYMENT SAVE DEBUG ==========");
+    // console.log("Database:", sellar_paymentmodel.db.name);
+    // console.log("Collection:", sellar_paymentmodel.collection.name);
+    // console.log("Saved Payment ID:", savedPayment._id);
+    // console.log("Saved Transaction ID:", savedPayment.Transaction_ID);
 
     const verifySavedPayment =
       await sellar_paymentmodel.findById(savedPayment._id);
 
-    console.log("MongoDB Verification:", verifySavedPayment);
+    // console.log("MongoDB Verification:", verifySavedPayment);
 
     // Cashfree configuration
     const { baseUrl, headers } = getCashfreeConfig();
@@ -393,8 +393,8 @@ export async function createpayment(payment) {
 
     const cashfreeData = await response.json().catch(() => ({}));
 
-    console.log("Cashgram HTTP Status:", response.status);
-    console.log("Cashgram Response:", cashfreeData);
+    // console.log("Cashgram HTTP Status:", response.status);
+    // console.log("Cashgram Response:", cashfreeData);
 
     const cashfreeStatus = String(
       cashfreeData.status || ""
@@ -469,17 +469,17 @@ export async function createpayment(payment) {
         }
       );
 
-    console.log("========== CASHGRAM SAVED ==========");
-    console.log("Cashgram ID:", updatedPayment.Cashgram_ID);
-    console.log("Cashgram Link:", updatedPayment.Cashgram_Link);
-    console.log(
-      "Reference ID:",
-      updatedPayment.Cashfree_Reference_ID
-    );
-    console.log(
-      "Cashgram Status:",
-      updatedPayment.Cashgram_Status
-    );
+    // console.log("========== CASHGRAM SAVED ==========");
+    // console.log("Cashgram ID:", updatedPayment.Cashgram_ID);
+    // console.log("Cashgram Link:", updatedPayment.Cashgram_Link);
+    // console.log(
+//       "Reference ID:",
+//       updatedPayment.Cashfree_Reference_ID
+//     );
+    // console.log(
+//       "Cashgram Status:",
+//       updatedPayment.Cashgram_Status
+//     );
 
     return {
       payment: updatedPayment,
@@ -547,15 +547,15 @@ export async function verifyCashfreePayout(paymentId) {
 
     const cashfreeData = await response.json().catch(() => ({}));
 
-    console.log(
-      "Cashgram Verify HTTP Status:",
-      response.status
-    );
+    // console.log(
+//       "Cashgram Verify HTTP Status:",
+//       response.status
+//     );
 
-    console.log(
-      "Cashgram Verify Response:",
-      cashfreeData
-    );
+    // console.log(
+//       "Cashgram Verify Response:",
+//       cashfreeData
+//     );
 
     if (!response.ok) {
       throw new Error(
@@ -593,12 +593,12 @@ export async function verifyCashfreePayout(paymentId) {
         }
       );
 
-    console.log("========== CASHGRAM VERIFY UPDATE ==========");
-    console.log("Cashgram Status:", cashgramStatus);
-    console.log(
-      "Payment Status:",
-      updatedPayment.Payment_Status
-    );
+    // console.log("========== CASHGRAM VERIFY UPDATE ==========");
+    // console.log("Cashgram Status:", cashgramStatus);
+    // console.log(
+//       "Payment Status:",
+//       updatedPayment.Payment_Status
+//     );
 
     return {
       payment: updatedPayment,

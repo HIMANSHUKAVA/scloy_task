@@ -114,7 +114,7 @@ export default function Addpurchaseorder() {
 
       setproductdetail(res.data.data || []);
     } catch (er) {
-      console.log("Product Error:", er);
+      // console.log("Product Error:", er);
     }
   }, [api_url]);
 
@@ -127,7 +127,7 @@ export default function Addpurchaseorder() {
 
       setsellar(res.data.data || []);
     } catch (er) {
-      console.log("Supplier Error:", er);
+      // console.log("Supplier Error:", er);
     }
   }, [api_url]);
 

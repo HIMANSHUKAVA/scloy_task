@@ -50,12 +50,12 @@ export default function Invoice() {
         withCredentials: true,
       })
       .then((res) => {
-        console.log(res);
+        // console.log(res);
         
         setorder(res.data.deta || res.data.data || []);
       })
       .catch((er) => {
-        console.log(er);
+        // console.log(er);
       });
   }
 
@@ -69,7 +69,7 @@ export default function Invoice() {
         setpurchase(res.data.data || []);
       })
       .catch((er) => {
-        console.log(er);
+        // console.log(er);
       });
   }
 
@@ -181,7 +181,7 @@ export default function Invoice() {
         setactiveStatus("purchase");
       })
       .catch((er) => {
-        console.log(er);
+        // console.log(er);
       });
   }
 
@@ -204,7 +204,7 @@ export default function Invoice() {
         setactiveStatus("sales");
       })
       .catch((er) => {
-        console.log(er);
+        // console.log(er);
       });
   }
 

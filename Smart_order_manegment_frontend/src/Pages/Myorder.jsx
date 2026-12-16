@@ -93,7 +93,7 @@ export default function Myorder() {
 
       setReviewedProducts(reviewedKeys);
     } catch (error) {
-      console.log("My Reviews Fetch Error:", error);
+      // console.log("My Reviews Fetch Error:", error);
     }
   };
   const [reviewDialog, setReviewDialog] = useState(false);
@@ -227,7 +227,7 @@ export default function Myorder() {
             : [],
       );
     } catch (error) {
-      console.log("Order Fetch Error:", error);
+      // console.log("Order Fetch Error:", error);
 
       Swal.fire({
         icon: "error",

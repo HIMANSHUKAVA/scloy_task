@@ -303,7 +303,7 @@ export default function CreatePayment() {
       });
     } catch (error) {
       console.error("Cashgram Creation Error:", error);
-      console.log("Backend Response:", error.response?.data);
+      // console.log("Backend Response:", error.response?.data);
 
       Swal.fire({
         title: "Cashgram Creation Failed",
@@ -377,7 +377,7 @@ export default function CreatePayment() {
       }
     } catch (error) {
       console.error("Cashgram Verification Error:", error);
-      console.log("Backend Response:", error.response?.data);
+      // console.log("Backend Response:", error.response?.data);
 
       Swal.fire({
         title: "Verification Failed",

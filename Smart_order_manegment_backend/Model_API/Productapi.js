@@ -8,7 +8,7 @@ async function SendNotification(type, message, title) {
   try {
     await generetnotification(type, message, title);
   } catch (error) {
-    console.log("Notification failed:", error.message);
+    // console.log("Notification failed:", error.message);
   }
 }
 
@@ -19,9 +19,9 @@ const LOW_STOCK_LIMIT = 1;
 async function SendAdminStockAlert(product, type) {
   try {
     await SendLowStockEmail(product);
-    console.log(`${type} mail sent to admin`);
+    // console.log(`${type} mail sent to admin`);
   } catch (error) {
-    console.log("MAIL error by admin:", error.message);
+    // console.log("MAIL error by admin:", error.message);
   }
 }
 
@@ -97,8 +97,8 @@ export async function updatebyid(id, product) {
 
   const newStock = result.stock;
 
-  console.log("OLD STOCK:", oldStock);
-  console.log("NEW STOCK:", newStock);
+  // console.log("OLD STOCK:", oldStock);
+  // console.log("NEW STOCK:", newStock);
 
   // Out of Stock
   if (oldStock > 0 && newStock === 0) {

@@ -41,7 +41,7 @@ export default function AdminHome() {
 
       setdeta(res.data.data || []);
     } catch (er) {
-      console.log(er);
+      // console.log(er);
 
       Swal.fire(
         "Error",

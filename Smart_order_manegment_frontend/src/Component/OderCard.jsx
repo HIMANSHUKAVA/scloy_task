@@ -35,7 +35,7 @@ export default function OderCard() {
 
       setdeta(res.data.deta || []);
     } catch (er) {
-      console.log(er.response?.data || er.message);
+      // console.log(er.response?.data || er.message);
     } finally {
       setloading(false);
     }

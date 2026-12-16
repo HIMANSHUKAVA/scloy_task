@@ -67,7 +67,7 @@ export default function ContectView() {
 
       setReply(replyData);
     } catch (error) {
-      console.log(error.response?.data || error.message);
+      // console.log(error.response?.data || error.message);
 
       Swal.fire({
         title: "Error!",
@@ -134,7 +134,7 @@ export default function ContectView() {
         confirmButtonColor: "#253b80",
       });
     } catch (error) {
-      console.log(error.response?.data || error.message);
+      // console.log(error.response?.data || error.message);
 
       Swal.fire({
         title: "Update Failed!",

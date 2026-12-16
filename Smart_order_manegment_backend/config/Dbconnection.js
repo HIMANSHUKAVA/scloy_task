@@ -10,7 +10,7 @@ export async function GetMongoConnection() {
         // console.log("mongodb connected");
         
     } catch (error) {
-        console.log("connecting error" , error.message);
+        // console.log("connecting error" , error.message);
         
     }
 }

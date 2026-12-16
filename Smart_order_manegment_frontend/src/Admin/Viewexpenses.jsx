@@ -164,7 +164,7 @@ export default function Viewexpenses() {
       const result = getResponseData(res);
       setdeta(Array.isArray(result) ? result : []);
     } catch (error) {
-      console.log("Expense Fetch Error:", error.message);
+      // console.log("Expense Fetch Error:", error.message);
 
       Swal.fire({
         icon: "error",
@@ -197,7 +197,7 @@ export default function Viewexpenses() {
         overallExpense: Number(result.overallExpense || 0),
       });
     } catch (error) {
-      console.log("Summary Error:", error.message);
+      // console.log("Summary Error:", error.message);
     } finally {
       setsummaryLoading(false);
     }
@@ -219,7 +219,7 @@ export default function Viewexpenses() {
       const result = getResponseData(res);
       setmonthlyReport(result || {});
     } catch (error) {
-      console.log("Monthly Report Error:", error.message);
+      // console.log("Monthly Report Error:", error.message);
       setmonthlyReport({});
     } finally {
       setreportLoading(false);

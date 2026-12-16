@@ -15,7 +15,7 @@ export default function Orderchart() {
         setorderchart(res.data.data);
       })
       .catch((er) => {
-        console.log(er);
+        // console.log(er);
       });
   }, []);
 

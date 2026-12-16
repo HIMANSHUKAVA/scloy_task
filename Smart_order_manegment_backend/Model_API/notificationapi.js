@@ -17,7 +17,7 @@ export async function generetnotification(type, message, title) {
 
     return notification;
   } catch (error) {
-    console.log("Notification Error:", error.message);
+    // console.log("Notification Error:", error.message);
     throw error;
   }
 }

@@ -684,8 +684,8 @@ export async function SendCancellationEmail(to, order, user, decision) {
 }
 
 export async function SendLowStockEmail(product) {
-  console.log("SENDER:", process.env.APP_EMAIL);
-  console.log("ADMIN:", process.env.ADMIN_EMAIL);
+  // console.log("SENDER:", process.env.APP_EMAIL);
+  // console.log("ADMIN:", process.env.ADMIN_EMAIL);
   const info = await transport.sendMail({
     from: process.env.APP_EMAIL,
     to: process.env.ADMIN_EMAIL,
@@ -743,7 +743,7 @@ export async function SendLowStockEmail(product) {
       </div>
     `,
   });
-  console.log("MESSAGE ID:", info.messageId);
-  console.log("ACCEPTED:", info.accepted);
-  console.log("REJECTED:", info.rejected);
+  // console.log("MESSAGE ID:", info.messageId);
+  // console.log("ACCEPTED:", info.accepted);
+  // console.log("REJECTED:", info.rejected);
 }

@@ -9,18 +9,18 @@ export default function AuthRedirect() {
   useEffect(() => {
     const checkLogin = async () => {
       try {
-        console.log("AuthRedirect component started");
-        console.log("API URL:", api_url);
+        // console.log("AuthRedirect component started");
+        // console.log("API URL:", api_url);
 
         const res = await axios.get(`${api_url}/auth/verify`, {
           withCredentials: true,
         });
 
-        console.log("Login Check Response:", res.data);
+        // console.log("Login Check Response:", res.data);
 
         const role = res.data.role || res.data.data?.role;
 
-        console.log("Detected Role:", role);
+        // console.log("Detected Role:", role);
 
         if (role === "Admin") {
           navigate("/admin/home", { replace: true });
@@ -30,10 +30,10 @@ export default function AuthRedirect() {
           navigate("/login", { replace: true });
         }
       } catch (error) {
-        console.log(
-          "Login Check Error:",
-          error.response?.data || error.message,
-        );
+        // console.log(
+//           "Login Check Error:",
+//           error.response?.data || error.message,
+//         );
         navigate("/login", { replace: true });
       }
     };

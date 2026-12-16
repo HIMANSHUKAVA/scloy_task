@@ -262,9 +262,9 @@ export async function Updatequantity(id, data) {
     }
 
     for (const item of purchase.Products) {
-      console.log(item.Product_ID);
-      console.log(item.Product_Name);
-      console.log(item.Quantity);
+      // console.log(item.Product_ID);
+      // console.log(item.Product_Name);
+      // console.log(item.Quantity);
 
       const updatedProduct = data.Products.find(
         (p) => p.Product_ID.toString() === item.Product_ID.toString(),

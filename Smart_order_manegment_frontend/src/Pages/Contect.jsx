@@ -97,7 +97,7 @@ export default function Contect() {
       message: formData.message.trim(),
     };
 
-    console.log("Sending Payload:", payload);
+    // console.log("Sending Payload:", payload);
 
     try {
       const token = localStorage.getItem("token");
@@ -130,8 +130,8 @@ export default function Contect() {
 
       setErrors({});
     } catch (error) {
-      console.log("STATUS:", error.response?.status);
-      console.log("BACKEND ERROR:", error.response?.data);
+      // console.log("STATUS:", error.response?.status);
+      // console.log("BACKEND ERROR:", error.response?.data);
 
       Swal.fire({
         title: "Something went wrong!",

@@ -80,7 +80,7 @@ export default function Allreview() {
 
         setreview(res.data.data || []);
       } catch (error) {
-        console.log(error.response?.data?.message || error.message);
+        // console.log(error.response?.data?.message || error.message);
       }
     };
 

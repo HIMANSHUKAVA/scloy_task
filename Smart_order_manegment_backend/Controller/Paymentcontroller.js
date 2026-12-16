@@ -346,7 +346,7 @@ export async function create_cashfree_payment(req, resp) {
     const cashfree = getCashfreeClient();
     const response = await cashfree.PGCreateOrder(request);
 
-    console.log("Cashfree Order Response:", response.data);
+    // console.log("Cashfree Order Response:", response.data);
 
     const cashfreeData = response.data;
 
@@ -396,9 +396,9 @@ export async function create_cashfree_payment(req, resp) {
 
 export async function CashfreeWebhook(req, resp) {
   try {
-    console.log("🔥 CASHFREE WEBHOOK RECEIVED");
-    console.log("Headers:", req.headers);
-    console.log("Raw Body:", req.rawBody);
+    // console.log("🔥 CASHFREE WEBHOOK RECEIVED");
+    // console.log("Headers:", req.headers);
+    // console.log("Raw Body:", req.rawBody);
     // 1. Get Cashfree webhook headers
     const signature = req.headers["x-webhook-signature"];
     const timestamp = req.headers["x-webhook-timestamp"];
@@ -528,7 +528,7 @@ export async function CashfreeWebhook(req, resp) {
         await order.save();
       }
 
-      console.log("Cashfree Payment Successful:", transactionId);
+      // console.log("Cashfree Payment Successful:", transactionId);
 
       return resp.status(200).json({
         message: "Payment successfully verified and updated",
@@ -559,7 +559,7 @@ export async function CashfreeWebhook(req, resp) {
           "Payment Failed",
       });
 
-      console.log("Cashfree Payment Failed:", cashfreeOrderId);
+      // console.log("Cashfree Payment Failed:", cashfreeOrderId);
 
       return resp.status(200).json({
         message: "Payment failure updated",

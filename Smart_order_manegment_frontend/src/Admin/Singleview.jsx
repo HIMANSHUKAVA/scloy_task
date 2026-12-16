@@ -72,7 +72,7 @@ export default function Singleview() {
         setPayment({});
       }
     } catch (er) {
-      console.log("FETCH ERROR:", er.response?.data || er.message);
+      // console.log("FETCH ERROR:", er.response?.data || er.message);
       setError(true);
     } finally {
       setLoading(false);

@@ -173,7 +173,7 @@ export default function Checkout() {
       });
 
     } catch (error) {
-      console.log("Checkout Error:", error);
+      // console.log("Checkout Error:", error);
 
       Swal.fire({
         title: "Order Failed!",

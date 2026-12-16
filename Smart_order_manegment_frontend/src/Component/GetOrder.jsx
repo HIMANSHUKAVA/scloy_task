@@ -25,7 +25,7 @@ export default function GetOrder() {
         setorder(res.data);
       })
       .catch((error) => {
-        console.log(error);
+        // console.log(error);
       });
 
   }, [order]);

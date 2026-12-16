@@ -21,7 +21,7 @@ async function deleteImage(imagePath) {
 
   const fullPath = path.join(process.cwd(), "uploads", "products", filename);
 
-  console.log("working directory", process.cwd());
+  // console.log("working directory", process.cwd());
 
   // console.log("full path", fullPath);
 

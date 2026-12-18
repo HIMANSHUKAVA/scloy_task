@@ -21,6 +21,7 @@ import pay_route from "./Route/sellarpaymentroute.js";
 import router from "./Route/notificationroute.js";
 import rating_route from "./Route/ratroute.js";
 import expense_router from "./Route/expenseroute.js"
+import f_router from "./Route/forgetroute.js";
 dotenv.config({ quiet: true });
 
 const app = express();
@@ -111,6 +112,7 @@ app.use("/sellarpayment", pay_route);
 app.use(router);
 app.use("/expense" , expense_router)
 app.use("/rating" , rating_route)
+app.use("/editauth" , f_router)
 // Start Server
 app.get("/", (req, res) => {
   res.status(200).send("Smart Order Backend Running");

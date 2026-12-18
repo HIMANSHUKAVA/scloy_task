@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import loginmodel from "../Model/LoginModel.js";
 
+
 export function Generettoke(user) {
   return jwt.sign(
     {

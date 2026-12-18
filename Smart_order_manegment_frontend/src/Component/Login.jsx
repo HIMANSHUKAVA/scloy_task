@@ -253,6 +253,29 @@ export default function Login() {
               Register Now
             </Box>
           </Typography>
+
+          <Typography
+            color="text.secondary"
+            sx={{ mt: 3, textAlign: "center" }}
+          >
+            Forget Password?{" "}
+            <Box
+              component={Link}
+              to="/forget"
+              sx={{
+                color: "#2563eb",
+                fontWeight: 600,
+                textDecoration: "none",
+                "&:hover": {
+                  textDecoration: "underline",
+                },
+              }}
+            >
+              update now
+            </Box>
+          </Typography>
+
+        
         </Paper>
       </Container>
     </Box>

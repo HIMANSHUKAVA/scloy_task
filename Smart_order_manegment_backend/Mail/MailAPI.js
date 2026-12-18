@@ -747,3 +747,135 @@ export async function SendLowStockEmail(product) {
   // console.log("ACCEPTED:", info.accepted);
   // console.log("REJECTED:", info.rejected);
 }
+
+export async function SendOtpEmail(to, otp) {
+  try {
+    const result = await transport.sendMail({
+      from: `"Smart Order Management System" <${process.env.APP_EMAIL}>`,
+      to: to,
+      subject: "Password Reset OTP Verification",
+
+      html: `
+        <div style="font-family: Arial, sans-serif; background-color: #f4f4f4; padding: 30px;">
+          <div style="max-width: 500px; margin: auto; background: #ffffff; padding: 30px; border-radius: 10px;">
+
+            <h2 style="color: #6366f1; text-align: center;">
+              Smart Order Management
+            </h2>
+
+            <h3 style="color: #333333;">
+              Password Reset Request
+            </h3>
+
+            <p style="color: #555555; font-size: 15px;">
+              Hello,
+            </p>
+
+            <p style="color: #555555; font-size: 15px;">
+              We received a request to reset your account password.
+              Use the OTP below to verify your email address.
+            </p>
+
+            <div style="background: #f0f0ff; padding: 20px; text-align: center; border-radius: 8px; margin: 25px 0;">
+              <h1 style="color: #6366f1; letter-spacing: 10px; margin: 0;">
+                ${otp}
+              </h1>
+            </div>
+
+            <p style="color: #e53935; text-align: center; font-weight: bold;">
+              This OTP is valid for 5 minutes only.
+            </p>
+
+            <p style="color: #555555; font-size: 14px;">
+              If you did not request a password reset, please ignore this email.
+              Never share this OTP with anyone.
+            </p>
+
+            <hr style="border: none; border-top: 1px solid #eeeeee; margin: 25px 0;" />
+
+            <p style="color: #999999; font-size: 12px; text-align: center;">
+              © ${new Date().getFullYear()} Smart Order Management System.
+              All rights reserved.
+            </p>
+
+          </div>
+        </div>
+      `,
+    });
+
+    return result;
+  } catch (error) {
+    throw new Error(error.message);
+  }
+}
+
+export async function Sendresetsuccessemail(to, user) {
+  try {
+    const result = await transport.sendMail({
+      from: `"Smart Order Management System" <${process.env.APP_EMAIL}>`,
+      to: to,
+      subject: "Password Reset Successful",
+      html: `
+        <div style="margin:0; padding:30px 10px; background:#f4f6f9; font-family:Arial,sans-serif;">
+          <div style="max-width:550px; margin:auto; background:#ffffff; border-radius:12px; overflow:hidden; box-shadow:0 3px 12px rgba(0,0,0,0.08);">
+
+            <div style="background:#6366f1; padding:25px; text-align:center;">
+              <h1 style="color:#ffffff; margin:0; font-size:24px;">
+                Smart Order Management
+              </h1>
+            </div>
+
+            <div style="padding:30px;">
+              <h2 style="color:#16a34a; text-align:center; margin-top:0;">
+                Password Reset Successful!
+              </h2>
+
+              <p style="font-size:15px; color:#333;">
+                Hello <strong>${user}</strong>,
+              </p>
+
+              <p style="font-size:15px; color:#555; line-height:1.7;">
+                Your Smart Order Management account password has been
+                successfully changed.
+              </p>
+
+              <div style="background:#f0fdf4; border:1px solid #bbf7d0; padding:15px; border-radius:8px; margin:20px 0;">
+                <p style="color:#166534; margin:0; font-size:14px;">
+                  Your account password has been updated successfully.
+                </p>
+              </div>
+
+              <p style="font-size:14px; color:#555; line-height:1.7;">
+                If you made this change, no further action is required.
+              </p>
+
+              <p style="font-size:14px; color:#dc2626; line-height:1.7;">
+                If you did not reset your password, please contact our
+                support team immediately and secure your account.
+              </p>
+
+              <p style="font-size:14px; color:#555; margin-top:25px;">
+                Regards,<br />
+                <strong>Smart Order Management Team</strong>
+              </p>
+            </div>
+
+            <div style="background:#f8fafc; padding:15px; text-align:center;">
+              <p style="font-size:12px; color:#888; margin:0;">
+                This is an automated email. Please do not reply.
+              </p>
+              <p style="font-size:12px; color:#888; margin:8px 0 0;">
+                &copy; ${new Date().getFullYear()} Smart Order Management System
+              </p>
+            </div>
+
+          </div>
+        </div>
+      `,
+    });
+
+    return result;
+  } catch (error) {
+    throw new Error(error.message);
+  }
+}

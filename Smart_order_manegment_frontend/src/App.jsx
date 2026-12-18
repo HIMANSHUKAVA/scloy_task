@@ -7,6 +7,9 @@ import AuthRedirect from "./Component/AuthRedirect";
 import ScrollToTop from "./Component/ScrollToTop";
 import Myreview from "./Pages/Myreview";
 import Allreview from "./Admin/Allreview";
+import Forgetemail from "./Component/Forgetemail";
+import Otp from "./Component/Otp";
+import Resetpass from "./Component/Resetpass";
 
 // Public Pages
 const Ragister = lazy(() => import("./Component/Ragister"));
@@ -84,6 +87,9 @@ export default function App() {
           <Route path="/ragister" element={<Ragister />} />
           <Route path="/drawer" element={<Drawers1 />} />
           <Route path="/admindrawer" element={<AdminDrawer />} />
+          <Route path="/forget" element={<Forgetemail/>}/>
+          <Route path="/otp/:email" element={<Otp/>}/>
+          <Route path="/reset/pass" element={<Resetpass />} />
 
           {/* User Protected Routes */}
           <Route element={<ProtectedRoute allowedRole="User" />}>

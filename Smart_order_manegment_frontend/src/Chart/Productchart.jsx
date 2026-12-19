@@ -1,23 +1,23 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../axiosInstance";
 
 import { BarChart } from "@mui/x-charts/BarChart";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 export default function Productchart() {
   const [productchart, setproductchart] = useState([]);
-  const api_url = import.meta.env.VITE_API_URL;
 
   useEffect(() => {
-    axios
-      .get(`${api_url}/view/admin/productchart`, {
-        withCredentials: true,
-      })
+    api
+      .get(`/view/admin/productchart`)
       .then((res) => {
         setproductchart(res.data.data);
       })
       .catch((error) => {
         // console.log(error.message);
+        if (error.response?.data?.code === "SESSION_REPLACED") {
+          return;
+        }
       });
   }, []);
 

@@ -27,12 +27,10 @@ import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined
 import SecurityOutlinedIcon from "@mui/icons-material/SecurityOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import PageHeader from "../ReuseComponent/PageHeader";
-
+import api from "../axiosInstance";
 export default function Cart() {
   const [deta, setdeta] = useState([]);
   const [loading, setloading] = useState(true);
-
-  const api_url = import.meta.env.VITE_API_URL;
   const navigate = useNavigate();
 
   // Fetch Cart
@@ -40,9 +38,7 @@ export default function Cart() {
     try {
       setloading(true);
 
-      const res = await axios.get(`${api_url}/cart/user/cartlist`, {
-        withCredentials: true,
-      });
+      const res = await api.get("/cart/user/cartlist");
 
       const products = res.data.data?.flat() || [];
 
@@ -52,6 +48,9 @@ export default function Cart() {
 
       setdeta(uniqueProducts);
     } catch (error) {
+      if (error.response?.data?.code === "SESSION_REPLACED") {
+        return;
+      }
       // console.log("Cart Fetch Error:", error);
       setdeta([]);
     } finally {
@@ -115,9 +114,7 @@ export default function Cart() {
     if (!result.isConfirmed) return;
 
     try {
-      const res = await axios.delete(`${api_url}/cart/user/removecart/${id}`, {
-        withCredentials: true,
-      });
+      const res = await api.delete(`/cart/user/removecart/${id}`);
 
       await Swal.fire({
         title: "Removed!",
@@ -711,7 +708,6 @@ export default function Cart() {
                       navigate("/checkout", {
                         state: {
                           products: deta,
-                          
                         },
                       });
                     }}

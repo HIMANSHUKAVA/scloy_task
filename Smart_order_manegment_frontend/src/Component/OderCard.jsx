@@ -1,6 +1,5 @@
-
 import React, { useCallback, useEffect, useState } from "react";
-import axios from "axios";
+import api from "../axiosInstance";
 import { io } from "socket.io-client";
 
 import Grid from "@mui/material/Grid";
@@ -21,17 +20,11 @@ export default function OderCard() {
   const [deta, setdeta] = useState([]);
   const [loading, setloading] = useState(true);
 
-  const api_url = import.meta.env.VITE_API_URL;
-
+const api_url = import.meta.env.VITE_API_URL;
   // FETCH ORDERS
   const FetchOrders = useCallback(async () => {
     try {
-      const res = await axios.get(
-        `${api_url}/order/admin/fetchorderbyadmin`,
-        {
-          withCredentials: true,
-        }
-      );
+      const res = await api.get(`/order/admin/fetchorderbyadmin`);
 
       setdeta(res.data.deta || []);
     } catch (er) {
@@ -39,7 +32,7 @@ export default function OderCard() {
     } finally {
       setloading(false);
     }
-  }, [api_url]);
+  }, []);
 
   // FETCH + SOCKET
   useEffect(() => {
@@ -66,31 +59,29 @@ export default function OderCard() {
   const totalOrders = deta.length;
 
   const pendingOrders = deta.filter(
-    (item) => item.orderStatus === "Pending"
+    (item) => item.orderStatus === "Pending",
   ).length;
 
   const deliveredOrders = deta.filter(
-    (item) => item.orderStatus === "Delivered"
+    (item) => item.orderStatus === "Delivered",
   ).length;
 
   const cancellationRequests = deta.filter(
     (item) =>
       item.cancellation?.status === "Requested" ||
-      item.cancellation?.status === "Pending"
+      item.cancellation?.status === "Pending",
   ).length;
 
   const approvedRequests = deta.filter(
-    (item) => item.cancellation?.status === "Approved"
+    (item) => item.cancellation?.status === "Approved",
   ).length;
 
   const rejectedRequests = deta.filter(
-    (item) => item.cancellation?.status === "Rejected"
+    (item) => item.cancellation?.status === "Rejected",
   ).length;
 
   const deliveredPercentage =
-    totalOrders > 0
-      ? Math.round((deliveredOrders / totalOrders) * 100)
-      : 0;
+    totalOrders > 0 ? Math.round((deliveredOrders / totalOrders) * 100) : 0;
 
   if (loading) {
     return (
@@ -344,11 +335,7 @@ export default function OderCard() {
                   Approved Requests
                 </Typography>
 
-                <Chip
-                  size="small"
-                  label={approvedRequests}
-                  color="success"
-                />
+                <Chip size="small" label={approvedRequests} color="success" />
               </Stack>
 
               <Divider />
@@ -364,11 +351,7 @@ export default function OderCard() {
                   Rejected Requests
                 </Typography>
 
-                <Chip
-                  size="small"
-                  label={rejectedRequests}
-                  color="error"
-                />
+                <Chip size="small" label={rejectedRequests} color="error" />
               </Stack>
 
               <Typography
@@ -376,8 +359,8 @@ export default function OderCard() {
                 color="#94a3b8"
                 sx={{ lineHeight: 1.7 }}
               >
-                Review pending cancellation requests directly from the
-                orders table.
+                Review pending cancellation requests directly from the orders
+                table.
               </Typography>
             </Stack>
           </CardContent>

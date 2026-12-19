@@ -22,7 +22,7 @@ import DashboardIcon from "@mui/icons-material/Dashboard";
 import Button from "@mui/material/Button";
 import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
 import RefreshOutlinedIcon from "@mui/icons-material/RefreshOutlined";
-import axios from "axios";
+import api from "../axiosInstance"
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 export default function Addexpens() {
@@ -200,9 +200,7 @@ export default function Addexpens() {
     setdiabled(true);
 
     try {
-      const res = await axios.post(`${api_url}/expense/admin/add`, expense, {
-        withCredentials: true,
-      });
+      const res = await api.post(`/expense/admin/add`, expense);
 
       Swal.fire({
         icon: "success",

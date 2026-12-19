@@ -1,6 +1,6 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import axios from "axios";
+import api from "../axiosInstance"
 import { useNavigate, useParams } from "react-router-dom";
 
 import Box from "@mui/material/Box";
@@ -60,10 +60,10 @@ export default function SingleViewByUser() {
       setLoading(true);
 
       try {
-        const res = await axios.get(
-          `${api_url}/view/product/user/single-view/${id}`,
+        const res = await api.get(
+          `/view/product/user/single-view/${id}`,
           {
-            withCredentials: true,
+            
             signal,
           }
         );
@@ -84,7 +84,7 @@ export default function SingleViewByUser() {
         }
       }
     },
-    [api_url, id]
+    [id]
   );
 
   // Fetch Product Ratings
@@ -98,10 +98,10 @@ export default function SingleViewByUser() {
       setRatingLoading(true);
 
       try {
-        const res = await axios.get(
-          `${api_url}/rating/product/${id}?page=1&limit=5`,
+        const res = await api.get(
+          `/rating/product/${id}?page=1&limit=5`,
           {
-            withCredentials: true,
+            
             signal,
           }
         );

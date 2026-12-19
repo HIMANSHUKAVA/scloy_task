@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import api from "../axiosInstance"
 import AdminDrawer from "./AdminDrawer";
 
 import Box from "@mui/material/Box";
@@ -57,9 +58,7 @@ export default function Editexpense() {
   useEffect(() => {
     const fetchExpense = async () => {
       try {
-        const res = await axios.get(`${api_url}/expense/admin/single/${id}`, {
-          withCredentials: true,
-        });
+        const res = await api.get(`/expense/admin/single/${id}`);
 
         const result = res.data.data;
 
@@ -89,7 +88,7 @@ export default function Editexpense() {
     };
 
     fetchExpense();
-  }, [api_url, id]);
+  }, [id]);
 
   // Input change
   const handleChange = (e) => {
@@ -161,14 +160,11 @@ export default function Editexpense() {
     setdisabled(true);
 
     try {
-      const res = await axios.put(
-        `${api_url}/expense/admin/update/${id}`,
+      const res = await api.put(
+        `/expense/admin/update/${id}`,
         {
           ...deta,
           Amount: Number(deta.Amount),
-        },
-        {
-          withCredentials: true,
         },
       );
 
@@ -209,9 +205,7 @@ export default function Editexpense() {
 
     if (confirm.isConfirmed) {
       try {
-        const res = await axios.get(`${api_url}/expense/admin/single/${id}`, {
-          withCredentials: true,
-        });
+        const res = await api.get(`/expense/admin/single/${id}`);
 
         const result = res.data.data;
 

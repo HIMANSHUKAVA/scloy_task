@@ -1,7 +1,5 @@
-
 import React, { useEffect, useState } from "react";
-import axios from "axios";
-
+import api from "../axiosInstance";
 import AdminDrawer from "./AdminDrawer";
 import PageHeader from "../ReuseComponent/PageHeader";
 import InvoiceTemplate from "../Component/InvoiceTemplate";
@@ -27,8 +25,6 @@ function getWholesalerId(item) {
 }
 
 export default function Invoice() {
-  const api_url = import.meta.env.VITE_API_URL;
-
   const [order, setorder] = useState([]);
   const [purchase, setpurchase] = useState([]);
 
@@ -45,13 +41,11 @@ export default function Invoice() {
 
   // Fetch sales orders
   function handlorderdetail() {
-    axios
-      .get(`${api_url}/order/admin/fetchorderbyadmin`, {
-        withCredentials: true,
-      })
+    api
+      .get(`/order/admin/fetchorderbyadmin`)
       .then((res) => {
         // console.log(res);
-        
+
         setorder(res.data.deta || res.data.data || []);
       })
       .catch((er) => {
@@ -61,10 +55,8 @@ export default function Invoice() {
 
   // Fetch purchase orders
   function handlpurchaseorder() {
-    axios
-      .get(`${api_url}/purchase/viewpurchaseorder`, {
-        withCredentials: true,
-      })
+    api
+      .get(`/purchase/viewpurchaseorder`)
       .then((res) => {
         setpurchase(res.data.data || []);
       })
@@ -91,7 +83,7 @@ export default function Invoice() {
               item.Wholesaler_ID?.Wholesaler_Name ||
               `Wholesaler ${getWholesalerId(item).slice(-6)}`,
           },
-        ])
+        ]),
     ).values(),
   ];
 
@@ -116,18 +108,18 @@ export default function Invoice() {
                 `Customer ${getCustomerId(item).slice(-6)}`,
             },
           ];
-        })
+        }),
     ).values(),
   ];
 
   // Third dropdown: selected wholesaler na orders
   const filteredPurchase = purchase.filter(
-    (item) => getWholesalerId(item) === selectedParty
+    (item) => getWholesalerId(item) === selectedParty,
   );
 
   // Third dropdown: selected customer na orders
   const filteredOrders = order.filter(
-    (item) => getCustomerId(item) === selectedParty
+    (item) => getCustomerId(item) === selectedParty,
   );
 
   // Dropdown type change
@@ -167,13 +159,8 @@ export default function Invoice() {
   function handlgeneratepurchase() {
     if (!selectedInvoice) return;
 
-    axios
-      .get(
-        `${api_url}/purchase/viewpurchaseorder/${selectedInvoice}`,
-        {
-          withCredentials: true,
-        }
-      )
+    api
+      .get(`/purchase/viewpurchaseorder/${selectedInvoice}`)
       .then((res) => {
         setpurchaseInvoice(res.data.data);
         setorderdeta(null);
@@ -189,13 +176,8 @@ export default function Invoice() {
   function handlgenerateorder() {
     if (!selectedInvoice) return;
 
-    axios
-      .get(
-        `${api_url}/order/admin/single-order/${selectedInvoice}`,
-        {
-          withCredentials: true,
-        }
-      )
+    api
+      .get(`/order/admin/single-order/${selectedInvoice}`)
       .then((res) => {
         setorderdeta(res.data.deta);
         setorderPayment(res.data.payment || null);
@@ -243,8 +225,7 @@ export default function Invoice() {
           },
           {
             label: "Supplier",
-            value:
-              purchaseInvoice.Wholesaler_ID?.Wholesaler_Name || "-",
+            value: purchaseInvoice.Wholesaler_ID?.Wholesaler_Name || "-",
           },
           {
             label: "Order Date",
@@ -252,9 +233,7 @@ export default function Invoice() {
           },
           {
             label: "Expected Delivery",
-            value: formatDate(
-              purchaseInvoice.Expected_Delivery_Date
-            ),
+            value: formatDate(purchaseInvoice.Expected_Delivery_Date),
           },
           {
             label: "Status",
@@ -392,13 +371,9 @@ export default function Invoice() {
                   label="Select Invoice Type"
                   onChange={(e) => handleTypeChange(e.target.value)}
                 >
-                  <MenuItem value="purchase">
-                    Purchase Order
-                  </MenuItem>
+                  <MenuItem value="purchase">Purchase Order</MenuItem>
 
-                  <MenuItem value="sales">
-                    Sales Order
-                  </MenuItem>
+                  <MenuItem value="sales">Sales Order</MenuItem>
                 </Select>
               </FormControl>
             </Grid>
@@ -441,16 +416,12 @@ export default function Invoice() {
             {/* Third Dropdown: Orders */}
             <Grid size={{ xs: 12, md: 4 }}>
               <FormControl fullWidth disabled={!selectedParty}>
-                <InputLabel>
-                  Select Order
-                </InputLabel>
+                <InputLabel>Select Order</InputLabel>
 
                 <Select
                   value={selectedInvoice}
                   label="Select Order"
-                  onChange={(e) =>
-                    handleInvoiceChange(e.target.value)
-                  }
+                  onChange={(e) => handleInvoiceChange(e.target.value)}
                 >
                   {invoiceType === "purchase" &&
                     filteredPurchase.map((item) => (

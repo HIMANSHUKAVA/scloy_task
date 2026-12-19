@@ -27,7 +27,7 @@ import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 
 import AdminDrawer from "../Admin/AdminDrawer";
-import axios from "axios";
+import api from "../axiosInstance"
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 
@@ -45,10 +45,8 @@ export default function ReciveStock() {
   // ================= LOAD PURCHASE ORDERS =================
 
   useEffect(() => {
-    axios
-      .get(`${api_url}/purchase/viewpurchaseorder`, {
-        withCredentials: true,
-      })
+    api
+      .get(`/purchase/viewpurchaseorder`)
       .then((res) => {
         setsellar(res.data.data || []);
       })
@@ -61,7 +59,7 @@ export default function ReciveStock() {
           "error",
         );
       });
-  }, [api_url]);
+  }, []);
 
   // ================= QUANTITY CALCULATIONS =================
 
@@ -189,12 +187,10 @@ export default function ReciveStock() {
 
         if (!confirm.isConfirmed) return;
 
-        const res = await axios.put(
-          `${api_url}/purchase/cancelpurchaseorder/${id}`,
+        const res = await api.put(
+          `/purchase/cancelpurchaseorder/${id}`,
           { Status: "Cancelled" },
-          {
-            withCredentials: true,
-          },
+          
         );
 
         setsellar((prev) =>
@@ -222,12 +218,9 @@ export default function ReciveStock() {
 
       // NORMAL STATUS UPDATE
 
-      const res = await axios.put(
-        `${api_url}/purchase/updatepurchaseorder/${id}`,
-        { Status: status },
-        {
-          withCredentials: true,
-        },
+      const res = await api.put(
+        `/purchase/updatepurchaseorder/${id}`,
+        { Status: status }
       );
 
       const updatedStatus = res.data.data?.Status || status;
@@ -336,13 +329,10 @@ export default function ReciveStock() {
 
       if (!confirm.isConfirmed) return;
 
-      const res = await axios.put(
-        `${api_url}/purchase/receivepurchaseorder/${selectedOrder._id}`,
+      const res = await api.put(
+        `/purchase/receivepurchaseorder/${selectedOrder._id}`,
         {
           Products: productsToReceive,
-        },
-        {
-          withCredentials: true,
         },
       );
 

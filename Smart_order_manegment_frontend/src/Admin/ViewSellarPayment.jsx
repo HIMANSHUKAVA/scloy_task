@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import axios from "axios";
+import api from "../axiosInstance";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 
@@ -51,25 +51,19 @@ export default function ViewSellarPayment() {
     try {
       setloading(true);
 
-      const res = await axios.get(`${api_url}/sellar/viewsellar`, {
-        withCredentials: true,
-      });
+      const res = await api.get(`/sellar/viewsellar`);
 
       setwholsellardetail(Array.isArray(res.data.data) ? res.data.data : []);
     } catch (error) {
       setwholsellardetail([]);
 
-      Swal.fire({
-        icon: "error",
-        title: "Failed to Load",
-        text:
-          error.response?.data?.message || "Unable to fetch wholesaler data.",
-        confirmButtonColor: "#3730A3",
-      });
+      if (error.response?.data?.code === "SESSION_REPLACED") {
+        return;
+      }
     } finally {
       setloading(false);
     }
-  }, [api_url]);
+  }, []);
 
   useEffect(() => {
     fetchdata();
@@ -89,11 +83,8 @@ export default function ViewSellarPayment() {
     try {
       setFetchingOrders(true);
 
-      const res = await axios.get(
-        `${api_url}/sellarpayment/admin/fetchdeta/${selectedWholesaler}`,
-        {
-          withCredentials: true,
-        },
+      const res = await api.get(
+        `/sellarpayment/admin/fetchdeta/${selectedWholesaler}`,
       );
 
       setOrders(

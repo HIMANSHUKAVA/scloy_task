@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import axios from "axios";
+import api from "../axiosInstance";
 import { useNavigate } from "react-router-dom";
 
 import Box from "@mui/material/Box";
@@ -97,28 +97,20 @@ export default function ViewPurchasePayment() {
     setloading(true);
 
     try {
-      const res = await axios.get(
-        `${api_url}/sellarpayment/admin/viewpaymenthistory`,
-        {
-          withCredentials: true,
-        },
-      );
+      const res = await api.get(`/sellarpayment/admin/viewpaymenthistory`);
 
       setdeta(Array.isArray(res.data.data) ? res.data.data : []);
     } catch (error) {
       setdeta([]);
 
-      Swal.fire({
-        icon: "error",
-        title: "Failed to Load",
-        text:
-          error.response?.data?.message || "Unable to fetch payment history.",
-        confirmButtonColor: "#4F46E5",
-      });
+
+      if (error.response?.data?.code === "SESSION_REPLACED") {
+        return;
+      }
     } finally {
       setloading(false);
     }
-  }, [api_url]);
+  }, []);
 
   useEffect(() => {
     FetchPaymentHistory();
@@ -304,11 +296,11 @@ export default function ViewPurchasePayment() {
           backPath="/admin/viewpurchaseorder"
           breadcrumbs={[
             { label: "Dashboard", path: "/admin/home" },
-            { label: "purchase order" , path : "/admin/viewpurchaseorder" },
+            { label: "purchase order", path: "/admin/viewpurchaseorder" },
             { label: "payment history" },
           ]}
         />
-        
+
         {/* Header */}
         {/* <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
           <Box
@@ -730,12 +722,12 @@ export default function ViewPurchasePayment() {
                                   endIcon={<ArrowForwardIcon />}
                                   onClick={() =>
                                     navigate(
-                                      `/admin/createpaymentorder/${po._id}`,{
-                                        state : {from : "view payment"}
-                                      }
+                                      `/admin/createpaymentorder/${po._id}`,
+                                      {
+                                        state: { from: "view payment" },
+                                      },
                                     )
                                   }
-                                  
                                   sx={{
                                     textTransform: "none",
                                     fontWeight: 600,

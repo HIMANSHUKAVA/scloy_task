@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import Drawers1 from "../Component/Drawers1";
-import axios from "axios";
+import api from "../axiosInstance";
 import Swal from "sweetalert2";
 import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
 import { useNavigate } from "react-router-dom";
@@ -78,9 +78,7 @@ export default function Myorder() {
 
   const getMyReviews = async () => {
     try {
-      const res = await axios.get(`${api_url}/rating/myreviews`, {
-        withCredentials: true,
-      });
+      const res = await api.get(`/rating/myreviews`);
 
       const reviews = res.data?.data?.reviews || [];
 
@@ -171,19 +169,13 @@ export default function Myorder() {
     setReview((prev) => ({ ...prev, loading: true }));
 
     try {
-      const res = await axios.post(
-        `${api_url}/rating/add/rating`,
-        {
-          orderId: selectedReviewOrder._id,
-          productId,
-          rating: review.rating,
-          reviewTitle: review.reviewTitle.trim(),
-          reviewDescription: review.reviewDescription.trim(),
-        },
-        {
-          withCredentials: true,
-        },
-      );
+      const res = await api.post(`/rating/add/rating`, {
+        orderId: selectedReviewOrder._id,
+        productId,
+        rating: review.rating,
+        reviewTitle: review.reviewTitle.trim(),
+        reviewDescription: review.reviewDescription.trim(),
+      });
 
       // Mark product as reviewed
       setReviewedProducts((prev) => [
@@ -215,9 +207,7 @@ export default function Myorder() {
     setLoading(true);
 
     try {
-      const res = await axios.get(`${api_url}/order/user/orderview`, {
-        withCredentials: true,
-      });
+      const res = await api.get(`/order/user/orderview`);
 
       setorder(
         Array.isArray(res.data.deta)
@@ -229,11 +219,9 @@ export default function Myorder() {
     } catch (error) {
       // console.log("Order Fetch Error:", error);
 
-      Swal.fire({
-        icon: "error",
-        title: "Unable to Load Orders",
-        text: error.response?.data?.message || "Please try again later.",
-      });
+      if (error.response?.data?.code === "SESSION_REPLACED") {
+        return;
+      }
     } finally {
       setLoading(false);
     }
@@ -325,8 +313,7 @@ export default function Myorder() {
   // DOWNLOAD INVOICE
   const DownloadInvoice = async (orderId) => {
     try {
-      const response = await axios.get(`${api_url}/pdf/user/${orderId}`, {
-        withCredentials: true,
+      const response = await api.get(`/pdf/user/${orderId}`, {
         responseType: "blob",
       });
 
@@ -346,7 +333,6 @@ export default function Myorder() {
       });
     }
   };
-
   // STATUS INDEX
   const getStatusIndex = (status) => {
     const value = status?.toLowerCase();
@@ -418,16 +404,9 @@ export default function Myorder() {
     if (!result.isConfirmed) return;
 
     try {
-      const res = await axios.post(
-        `${api_url}/order/user/cancelrequest/${id}`,
-        {
-          reason: result.value.trim(),
-        },
-        {
-          withCredentials: true,
-        },
-      );
-
+      const res = await api.post(`/order/user/cancelrequest/${id}`, {
+        reason: result.value.trim(),
+      });
       await Swal.fire({
         title: "Request Submitted!",
         text:

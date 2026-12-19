@@ -1,8 +1,6 @@
-
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import AdminDrawer from "../Admin/AdminDrawer";
-import axios from "axios";
-
+import api from "../axiosInstance";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
@@ -137,14 +135,7 @@ const getStatusChip = (status) => {
 };
 
 // Summary Card
-function SummaryCard({
-  title,
-  value,
-  icon,
-  iconColor,
-  iconBg,
-  subtitle,
-}) {
+function SummaryCard({ title, value, icon, iconColor, iconBg, subtitle }) {
   return (
     <Card
       elevation={0}
@@ -159,7 +150,6 @@ function SummaryCard({
         },
       }}
     >
-      
       <CardContent sx={{ p: 2.5 }}>
         <Stack
           direction="row"
@@ -229,28 +219,24 @@ export default function Paymentview() {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(5);
 
-  const api_url = import.meta.env.VITE_API_URL;
-
   // Fetch Payments
   const getPayments = useCallback(async () => {
     setLoading(true);
 
     try {
-      const res = await axios.get(
-        `${api_url}/payment/admin/viewpayment`,
-        {
-          withCredentials: true,
-        },
-      );
+      const res = await api.get(`/payment/admin/viewpayment`);
 
       setpayment(res.data.data || []);
     } catch (error) {
-      console.error("Error fetching payments:", error);
+      
+      if (error.response?.data?.code === "SESSION_REPLACED") {
+        return;
+      }
       setpayment([]);
     } finally {
       setLoading(false);
     }
-  }, [api_url]);
+  }, []);
 
   useEffect(() => {
     getPayments();
@@ -260,8 +246,7 @@ export default function Paymentview() {
   const totalReceived = payment
     .filter((item) => item.Payment_Status?.toLowerCase() === "paid")
     .reduce(
-      (total, item) =>
-        total + Number(item.Grand_Total ?? item.Amount ?? 0),
+      (total, item) => total + Number(item.Grand_Total ?? item.Amount ?? 0),
       0,
     );
 
@@ -334,17 +319,16 @@ export default function Paymentview() {
           p: { xs: 2, md: 3 },
         }}
       >
-
         <PageHeader
-                  // title="Wholesaler Management"
-                  // subtitle="View, search and manage all your wholesalers."
-                  backPath="/admin/home"
-                  breadcrumbs={[
-                    { label: "Dashboard", path: "/admin/home" },
-        
-                    { label: "view users payment history" },
-                  ]}
-                />
+          // title="Wholesaler Management"
+          // subtitle="View, search and manage all your wholesalers."
+          backPath="/admin/home"
+          breadcrumbs={[
+            { label: "Dashboard", path: "/admin/home" },
+
+            { label: "view users payment history" },
+          ]}
+        />
         {/* Header */}
         <Stack
           direction={{ xs: "column", sm: "row" }}
@@ -367,10 +351,7 @@ export default function Paymentview() {
               Payment Management
             </Typography>
 
-            <Typography
-              variant="body2"
-              sx={{ color: "#64748B", mt: 0.7 }}
-            >
+            <Typography variant="body2" sx={{ color: "#64748B", mt: 0.7 }}>
               Manage and monitor all customer payment transactions.
             </Typography>
           </Box>
@@ -461,11 +442,7 @@ export default function Paymentview() {
             }}
           >
             <Box>
-              <Typography
-                variant="subtitle1"
-                fontWeight={800}
-                color="#172033"
-              >
+              <Typography variant="subtitle1" fontWeight={800} color="#172033">
                 Payment Overview
               </Typography>
 
@@ -507,11 +484,7 @@ export default function Paymentview() {
               }}
             >
               <Box>
-                <Typography
-                  variant="h6"
-                  fontWeight={800}
-                  color="#172033"
-                >
+                <Typography variant="h6" fontWeight={800} color="#172033">
                   Payment History
                 </Typography>
 
@@ -520,10 +493,7 @@ export default function Paymentview() {
                 </Typography>
               </Box>
 
-              <Stack
-                direction={{ xs: "column", sm: "row" }}
-                spacing={1.5}
-              >
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
                 <TextField
                   size="small"
                   placeholder="Search user, order, transaction..."

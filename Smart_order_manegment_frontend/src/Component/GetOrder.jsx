@@ -9,7 +9,7 @@ import TableBody from "@mui/material/TableBody";
 import Typography from "@mui/material/Typography";
 import Paper from "@mui/material/Paper";
 
-import axios from "axios";
+import api from '../axiosInstance'
 import React, { useEffect, useState } from "react";
 import AdminDashboard from "../Admin/AdminDashboard ";
 import Box from "@mui/material/Box";
@@ -20,7 +20,7 @@ export default function GetOrder() {
   const api_url = import.meta.env.VITE_API_URL;
   useEffect(() => {
 
-    axios.get(`${api_url}/api/check-order`)
+    api.get(`/api/check-order`)
       .then((res) => {
         setorder(res.data);
       })

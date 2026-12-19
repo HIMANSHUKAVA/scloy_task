@@ -1,6 +1,5 @@
-
 import React, { useEffect, useState, useCallback } from "react";
-import axios from "axios";
+import api from "../axiosInstance";
 import AdminDrawer from "./AdminDrawer";
 
 import Box from "@mui/material/Box";
@@ -32,8 +31,6 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function Notification() {
-  const api_url = import.meta.env.VITE_API_URL;
-
   const [notifications, setNotifications] = useState([]);
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
@@ -57,9 +54,7 @@ export default function Notification() {
     try {
       setLoading(true);
 
-      const response = await axios.get(`${api_url}/all`, {
-        withCredentials: true,
-      });
+      const response = await api.get(`/all`);
 
       const data = response.data.deta;
 
@@ -69,14 +64,14 @@ export default function Notification() {
 
       setNotifications(Array.isArray(list) ? list : []);
     } catch (error) {
-      showMessage(
-        error.response?.data?.message || "Unable to fetch notifications",
-        "error"
-      );
+      
+      if (error.response?.data?.code === "SESSION_REPLACED") {
+        return;
+      }
     } finally {
       setLoading(false);
     }
-  }, [api_url, showMessage]);
+  }, [showMessage]);
 
   useEffect(() => {
     FetchNotifications();
@@ -85,24 +80,19 @@ export default function Notification() {
   // Mark single notification as read
   const MarkAsRead = async (id) => {
     try {
-      await axios.put(
-        `${api_url}/read/${id}`,
-        {},
-        { withCredentials: true }
-      );
+      await api.put(`/read/${id}`, {});
 
       setNotifications((prev) =>
         prev.map((item) =>
-          item._id === id ? { ...item, isRead: true } : item
-        )
+          item._id === id ? { ...item, isRead: true } : item,
+        ),
       );
 
       showMessage("Notification marked as read");
     } catch (error) {
       showMessage(
-        error.response?.data?.message ||
-          "Unable to mark notification as read",
-        "error"
+        error.response?.data?.message || "Unable to mark notification as read",
+        "error",
       );
     }
   };
@@ -110,21 +100,17 @@ export default function Notification() {
   // Mark all notifications as read
   const MarkAllRead = async () => {
     try {
-      await axios.put(
-        `${api_url}/read-all`,
-        {},
-        { withCredentials: true }
-      );
+      await api.put(`/read-all`, {});
 
       setNotifications((prev) =>
-        prev.map((item) => ({ ...item, isRead: true }))
+        prev.map((item) => ({ ...item, isRead: true })),
       );
 
       showMessage("All notifications marked as read");
     } catch (error) {
       showMessage(
         error.response?.data?.message || "Unable to mark all as read",
-        "error"
+        "error",
       );
     }
   };
@@ -132,26 +118,20 @@ export default function Notification() {
   // Delete notification
   const DeleteNotification = async (id) => {
     try {
-      await axios.delete(`${api_url}/delete/${id}`, {
-        withCredentials: true,
-      });
+      await api.delete(`/delete/${id}`);
 
-      setNotifications((prev) =>
-        prev.filter((item) => item._id !== id)
-      );
+      setNotifications((prev) => prev.filter((item) => item._id !== id));
 
       showMessage("Notification deleted successfully");
     } catch (error) {
       showMessage(
         error.response?.data?.message || "Unable to delete notification",
-        "error"
+        "error",
       );
     }
   };
 
-  const unreadCount = notifications.filter(
-    (item) => !item.isRead
-  ).length;
+  const unreadCount = notifications.filter((item) => !item.isRead).length;
 
   const readCount = notifications.length - unreadCount;
 
@@ -232,16 +212,16 @@ export default function Notification() {
           p: { xs: 2, md: 3 },
         }}
       >
-         <PageHeader
-                  // title="Wholesaler Management"
-                  // subtitle="View, search and manage all your wholesalers."
-                  backPath="/admin/home"
-                  breadcrumbs={[
-                    { label: "Dashboard", path: "/admin/home" },
-        
-                    { label: "notification" },
-                  ]}
-                />
+        <PageHeader
+          // title="Wholesaler Management"
+          // subtitle="View, search and manage all your wholesalers."
+          backPath="/admin/home"
+          breadcrumbs={[
+            { label: "Dashboard", path: "/admin/home" },
+
+            { label: "notification" },
+          ]}
+        />
         {/* Header */}
         <Stack
           direction={{ xs: "column", sm: "row" }}
@@ -257,10 +237,7 @@ export default function Notification() {
               Notifications
             </Typography>
 
-            <Typography
-              color="text.secondary"
-              sx={{ mt: 0.5 }}
-            >
+            <Typography color="text.secondary" sx={{ mt: 0.5 }}>
               Manage all your store activities and updates
             </Typography>
           </Box>
@@ -343,15 +320,9 @@ export default function Notification() {
                 borderRadius: 3,
               }}
             >
-              <Stack
-                direction="row"
-                sx={{ justifyContent: "space-between" }}
-              >
+              <Stack direction="row" sx={{ justifyContent: "space-between" }}>
                 <Box>
-                  <Typography
-                    color="text.secondary"
-                    sx={{ fontSize: 14 }}
-                  >
+                  <Typography color="text.secondary" sx={{ fontSize: 14 }}>
                     {item.title}
                   </Typography>
 
@@ -433,10 +404,7 @@ export default function Notification() {
             <Box sx={{ py: 8, textAlign: "center" }}>
               <CircularProgress />
 
-              <Typography
-                color="text.secondary"
-                sx={{ mt: 2 }}
-              >
+              <Typography color="text.secondary" sx={{ mt: 2 }}>
                 Loading notifications...
               </Typography>
             </Box>
@@ -459,10 +427,7 @@ export default function Notification() {
                 No notifications found
               </Typography>
 
-              <Typography
-                color="text.secondary"
-                sx={{ mt: 0.5 }}
-              >
+              <Typography color="text.secondary" sx={{ mt: 0.5 }}>
                 You're all caught up!
               </Typography>
             </Box>
@@ -614,9 +579,7 @@ export default function Notification() {
       <Snackbar
         open={snackbar.open}
         autoHideDuration={3000}
-        onClose={() =>
-          setSnackbar((prev) => ({ ...prev, open: false }))
-        }
+        onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
         anchorOrigin={{
           vertical: "bottom",
           horizontal: "right",
@@ -625,9 +588,7 @@ export default function Notification() {
         <Alert
           severity={snackbar.severity}
           variant="filled"
-          onClose={() =>
-            setSnackbar((prev) => ({ ...prev, open: false }))
-          }
+          onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
         >
           {snackbar.message}
         </Alert>

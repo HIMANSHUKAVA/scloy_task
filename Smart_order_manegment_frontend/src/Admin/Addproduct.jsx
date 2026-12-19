@@ -20,7 +20,7 @@ import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 
-import axios from "axios";
+import api from "../axiosInstance"
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 import AdminDrawer from "./AdminDrawer";
@@ -30,7 +30,7 @@ const primary = "#6366f1";
 const dark = "#111827";
 const muted = "#64748b";
 
-const API_URL = import.meta.env.VITE_API_URL;
+
 
 export default function Addproduct() {
   const [product, setProduct] = useState({
@@ -181,10 +181,8 @@ export default function Addproduct() {
       },
     });
 
-    axios
-      .post(`${API_URL}/view/addproduct`, formData, {
-        withCredentials: true,
-      })
+    api
+      .post(`/view/addproduct`, formData)
       .then((res) => {
         Swal.fire({
           title: "Success!",

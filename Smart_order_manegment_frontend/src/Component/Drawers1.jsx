@@ -14,11 +14,11 @@ import ListItemText from "@mui/material/ListItemText";
 import Avatar from "@mui/material/Avatar";
 import Divider from "@mui/material/Divider";
 import Tooltip from "@mui/material/Tooltip";
-import RateReviewIcon from '@mui/icons-material/RateReview';
+import RateReviewIcon from "@mui/icons-material/RateReview";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme } from "@mui/material/styles";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-
+import api from "../axiosInstance"
 import MenuIcon from "@mui/icons-material/Menu";
 import GridViewIcon from "@mui/icons-material/GridView";
 import InfoIcon from "@mui/icons-material/Info";
@@ -91,11 +91,10 @@ export default function Drawers1({ children }) {
       to: "/user/myorder",
     },
     {
-      text : "My Reviews",
-      to:"/user/review",
-      icon : <RateReviewIcon/>
-    }
-
+      text: "My Reviews",
+      to: "/user/review",
+      icon: <RateReviewIcon />,
+    },
   ];
 
   const api_url = import.meta.env.VITE_API_URL;
@@ -114,13 +113,7 @@ export default function Drawers1({ children }) {
       color: "#172033",
     }).then((result) => {
       if (result.isConfirmed) {
-        axios.post(
-          `${api_url}/auth/logout`,
-          {},
-          {
-            withCredentials: true,
-          },
-        );
+        api.post(`/auth/logout`, {});
         localStorage.removeItem("username");
         localStorage.removeItem("email");
 

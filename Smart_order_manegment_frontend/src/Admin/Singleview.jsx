@@ -1,5 +1,4 @@
-
-import axios from "axios";
+import api from "../axiosInstance";
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 
@@ -31,8 +30,6 @@ import AdminDrawer from "./AdminDrawer";
 import Swal from "sweetalert2";
 import PageHeader from "../ReuseComponent/PageHeader";
 
-const API_URL = import.meta.env.VITE_API_URL;
-
 const formatCurrency = (value) =>
   `₹${Number(value || 0).toLocaleString("en-IN")}`;
 
@@ -46,6 +43,8 @@ export default function Singleview() {
   const { id } = useParams();
   const location = useLocation();
 
+  const api_url = import.meta.env.VITE_API_URL;
+
   const isFromOrder = location.state?.from === "order";
 
   // Fetch Product / Order Details
@@ -55,18 +54,12 @@ export default function Singleview() {
       setError(false);
 
       if (isFromOrder) {
-        const res = await axios.get(
-          `${API_URL}/order/admin/single-order/${id}`,
-          { withCredentials: true }
-        );
+        const res = await api.get(`/order/admin/single-order/${id}`);
 
         setProduct(res.data.deta || {});
         setPayment(res.data.payment || {});
       } else {
-        const res = await axios.get(
-          `${API_URL}/view/product/admin/single-product/${id}`,
-          { withCredentials: true }
-        );
+        const res = await api.get(`/view/product/admin/single-product/${id}`);
 
         setProduct(res.data.data || {});
         setPayment({});
@@ -74,6 +67,10 @@ export default function Singleview() {
     } catch (er) {
       // console.log("FETCH ERROR:", er.response?.data || er.message);
       setError(true);
+
+      if (error.response?.data?.code === "SESSION_REPLACED") {
+        return;
+      }
     } finally {
       setLoading(false);
     }
@@ -92,9 +89,7 @@ export default function Singleview() {
     ? firstOrderProduct.name
     : product.productName;
 
-  const displayPrice = isFromOrder
-    ? firstOrderProduct.price
-    : product.price;
+  const displayPrice = isFromOrder ? firstOrderProduct.price : product.price;
 
   const imagePath = isFromOrder
     ? firstOrderProduct.image
@@ -103,7 +98,7 @@ export default function Singleview() {
   const imageUrl = imagePath
     ? imagePath.startsWith("http")
       ? imagePath
-      : `${API_URL.replace(/\/$/, "")}/${imagePath.replace(/^\/+/, "")}`
+      : `${api_url.replace(/\/$/, "")}/${imagePath.replace(/^\/+/, "")}`
     : "";
 
   // Stock Status (Product Mode Only)
@@ -112,8 +107,7 @@ export default function Singleview() {
   const stockStatus =
     stock <= 0 ? "Out of Stock" : stock <= 5 ? "Low Stock" : "In Stock";
 
-  const stockColor =
-    stock <= 0 ? "error" : stock <= 5 ? "warning" : "success";
+  const stockColor = stock <= 0 ? "error" : stock <= 5 ? "warning" : "success";
 
   // Copy SKU
   const handleCopy = async () => {
@@ -168,9 +162,7 @@ export default function Singleview() {
           whiteSpace: "pre-wrap",
         }}
       >
-        {value !== undefined && value !== null && value !== ""
-          ? value
-          : "—"}
+        {value !== undefined && value !== null && value !== "" ? value : "—"}
       </Typography>
     </Box>
   );
@@ -445,7 +437,7 @@ export default function Singleview() {
                     borderRadius: 3,
                     overflow: "hidden",
                     mb: 3,
-                    mt:4
+                    mt: 4,
                   }}
                 >
                   <Box sx={{ p: 3 }}>
@@ -471,7 +463,9 @@ export default function Singleview() {
                           fontWeight={800}
                           color="#172554"
                         >
-                          {isFromOrder ? "Order Information" : "General Information"}
+                          {isFromOrder
+                            ? "Order Information"
+                            : "General Information"}
                         </Typography>
 
                         <Typography variant="caption" color="text.secondary">
@@ -486,7 +480,11 @@ export default function Singleview() {
 
                     {isFromOrder ? (
                       <>
-                        <Typography fontWeight={700} color="#334155" sx={{ mb: 1 }}>
+                        <Typography
+                          fontWeight={700}
+                          color="#334155"
+                          sx={{ mb: 1 }}
+                        >
                           Order Details
                         </Typography>
 
@@ -495,10 +493,7 @@ export default function Singleview() {
                           value={product.orderNumber}
                         />
 
-                        <DetailItem
-                          label="Order ID"
-                          value={product._id}
-                        />
+                        <DetailItem label="Order ID" value={product._id} />
 
                         <DetailItem
                           label="Order Status"
@@ -509,14 +504,20 @@ export default function Singleview() {
                           label="Order Date"
                           value={
                             product.createdAt
-                              ? new Date(product.createdAt).toLocaleString("en-IN")
+                              ? new Date(product.createdAt).toLocaleString(
+                                  "en-IN",
+                                )
                               : "—"
                           }
                         />
 
                         <Divider sx={{ my: 3 }} />
 
-                        <Typography fontWeight={700} color="#334155" sx={{ mb: 1 }}>
+                        <Typography
+                          fontWeight={700}
+                          color="#334155"
+                          sx={{ mb: 1 }}
+                        >
                           Ordered Products
                         </Typography>
 
@@ -636,15 +637,9 @@ export default function Singleview() {
                               value={product.subCategory}
                             />
 
-                            <DetailItem
-                              label="Brand"
-                              value={product.brand}
-                            />
+                            <DetailItem label="Brand" value={product.brand} />
 
-                            <DetailItem
-                              label="Unit"
-                              value={product.unit}
-                            />
+                            <DetailItem label="Unit" value={product.unit} />
                           </Grid>
 
                           <Grid size={{ xs: 12, sm: 6 }}>
@@ -678,9 +673,7 @@ export default function Singleview() {
                             <DetailItem
                               label="Tax"
                               value={
-                                product.tax != null
-                                  ? `${product.tax}%`
-                                  : "—"
+                                product.tax != null ? `${product.tax}%` : "—"
                               }
                             />
 
@@ -720,7 +713,9 @@ export default function Singleview() {
 
                     <Box>
                       <Typography variant="h6" fontWeight={800} color="#172554">
-                        {isFromOrder ? "Payment Information" : "Product Description"}
+                        {isFromOrder
+                          ? "Payment Information"
+                          : "Product Description"}
                       </Typography>
 
                       <Typography variant="caption" color="text.secondary">
@@ -769,7 +764,9 @@ export default function Singleview() {
                         label="Payment Date"
                         value={
                           payment.Payment_Date
-                            ? new Date(payment.Payment_Date).toLocaleString("en-IN")
+                            ? new Date(payment.Payment_Date).toLocaleString(
+                                "en-IN",
+                              )
                             : "—"
                         }
                       />
@@ -802,7 +799,7 @@ export default function Singleview() {
               </Grid>
 
               {/* Right Column */}
-              <Grid size={{ xs: 12, md: 4}}>
+              <Grid size={{ xs: 12, md: 4 }}>
                 {/* Product Image */}
                 <Paper
                   elevation={0}
@@ -811,7 +808,7 @@ export default function Singleview() {
                     borderRadius: 3,
                     overflow: "hidden",
                     mb: 3,
-                    mt:4
+                    mt: 4,
                   }}
                 >
                   <Box sx={{ p: 3 }}>
@@ -925,7 +922,7 @@ export default function Singleview() {
                       label="Total Quantity"
                       value={orderProducts.reduce(
                         (sum, item) => sum + Number(item.quantity || 0),
-                        0
+                        0,
                       )}
                     />
 
@@ -1038,10 +1035,7 @@ export default function Singleview() {
                       value={product.minQty ?? "—"}
                     />
 
-                    <DetailItem
-                      label="Current Stock"
-                      value={stock}
-                    />
+                    <DetailItem label="Current Stock" value={stock} />
 
                     <DetailItem
                       label="Product Status"

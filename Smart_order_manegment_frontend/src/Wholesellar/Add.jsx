@@ -26,7 +26,7 @@ import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 import StorefrontIcon from "@mui/icons-material/Storefront";
 import ApartmentIcon from "@mui/icons-material/Apartment";
 
-import axios from "axios";
+import api from "../axiosInstance";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 import PageHeader from "../ReuseComponent/PageHeader";
@@ -137,9 +137,7 @@ export default function Add() {
     }
 
     try {
-      const res = await axios.post(`${api_url}/sellar/addsellar`, wholesellar, {
-        withCredentials: true,
-      });
+      const res = await api.post(`/sellar/addsellar`, wholesellar);
 
       Swal.fire({
         icon: "success",
@@ -209,19 +207,19 @@ export default function Add() {
           py: 4,
         }}
       >
-         <PageHeader
-                  // title="Add Wholesaler"
-                  // subtitle="Create and manage your business supplier information."
-                  backPath="/admin/viewsellar"
-                  breadcrumbs={[
-                    { label: "Dashboard", path: "/admin/home" },
-                    
-                    { label: "view wholsellar" , path : "/admin/viewsellar" },
-                    {
-                      label : "Add wholsellar"
-                    }
-                  ]}
-                />
+        <PageHeader
+          // title="Add Wholesaler"
+          // subtitle="Create and manage your business supplier information."
+          backPath="/admin/viewsellar"
+          breadcrumbs={[
+            { label: "Dashboard", path: "/admin/home" },
+
+            { label: "view wholsellar", path: "/admin/viewsellar" },
+            {
+              label: "Add wholsellar",
+            },
+          ]}
+        />
         <Box sx={{ maxWidth: 1200, mx: "auto" }}>
           {/* PAGE HEADER */}
           <Stack

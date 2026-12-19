@@ -15,8 +15,8 @@ import EmailIcon from "@mui/icons-material/Email";
 import LockIcon from "@mui/icons-material/Lock";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
-
-import axios from "axios";
+import api from "../axiosInstance"
+// import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 
@@ -143,9 +143,7 @@ export default function Ragister() {
         password: deta.password,
       };
 
-      const res = await axios.post(`${api_url}/auth/ragister`, payload, {
-        withCredentials: true,
-      });
+      const res = await api.post(`/auth/ragister`, payload);
 
       localStorage.setItem("role", res.data.data.role);
       localStorage.setItem("username", res.data.data.username);

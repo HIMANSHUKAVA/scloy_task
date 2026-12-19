@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import axios from "axios";
+import api from "../axiosInstance";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 
@@ -72,23 +72,20 @@ export default function Users() {
     setLoading(true);
 
     try {
-      const res = await axios.get(`${api_url}/auth/admin/getdeta`, {
-        withCredentials: true,
-      });
+      const res = await api.get(`/auth/admin/getdeta`);
 
       setdeta(res.data.data || []);
     } catch (error) {
       // console.log(error);
 
-      Swal.fire(
-        "Error",
-        error.response?.data?.message || "Unable to fetch users",
-        "error",
-      );
+      
+      if (error.response?.data?.code === "SESSION_REPLACED") {
+        return;
+      }
     } finally {
       setLoading(false);
     }
-  }, [api_url]);
+  }, []);
 
   useEffect(() => {
     fetchUsers();
@@ -178,9 +175,7 @@ export default function Users() {
     if (!result.isConfirmed) return;
 
     try {
-      const res = await axios.delete(`${api_url}/auth/admin/deletebyid/${id}`, {
-        withCredentials: true,
-      });
+      const res = await api.delete(`/auth/admin/deletebyid/${id}`);
 
       const updated = deta.filter((user) => user._id !== id);
 
@@ -228,13 +223,7 @@ export default function Users() {
   // TOGGLE USER STATUS
   const handleToggle = async (id, isActive) => {
     try {
-      const res = await axios.put(
-        `${api_url}/auth/admin/toggleroute/${id}`,
-        { isActive },
-        {
-          withCredentials: true,
-        },
-      );
+      const res = await api.put(`/auth/admin/toggleroute/${id}`, { isActive });
 
       setdeta((prev) =>
         prev.map((user) =>
@@ -308,14 +297,11 @@ export default function Users() {
     try {
       setEditLoading(true);
 
-      const res = await axios.put(
-        `${api_url}/auth/admin/updatebyuser/${selectedUser._id}`,
+      const res = await api.put(
+        `/auth/admin/updatebyuser/${selectedUser._id}`,
         {
           username,
           email,
-        },
-        {
-          withCredentials: true,
         },
       );
 
@@ -342,11 +328,10 @@ export default function Users() {
         showConfirmButton: false,
       });
     } catch (error) {
-      Swal.fire(
-        "Update Failed",
-        error.response?.data?.message || "Unable to update user.",
-        "error",
-      );
+
+      if (error.response?.data?.code === "SESSION_REPLACED") {
+        return;
+      }
     } finally {
       setEditLoading(false);
     }
@@ -397,7 +382,6 @@ export default function Users() {
             >
               User Management
             </Typography>
-
           </Box>
 
           <Button

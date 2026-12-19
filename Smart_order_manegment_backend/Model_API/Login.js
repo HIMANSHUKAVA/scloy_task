@@ -1,20 +1,19 @@
 import jwt from "jsonwebtoken";
 import loginmodel from "../Model/LoginModel.js";
+import crypto from "crypto";
 
-
-export function Generettoke(user) {
+export function Generettoke(user, sessionId) {
   return jwt.sign(
     {
       user_id: user._id,
       username: user.username,
       role: user.role,
+      sessionId: sessionId,
     },
     process.env.JWT_SECRET,
     {
       expiresIn: "30d",
     },
-
-   
   );
 }
 
@@ -25,15 +24,30 @@ export async function RagisterAPI(user) {
 
 export async function LoginApi(email) {
   const result = await loginmodel.findOne({ email });
+
   return result;
 }
 
 export async function GetRagisterdUser() {
-  const result = await loginmodel.find({ role: "User" }).select("-password").sort({ createdAt: -1 });
+  const result = await loginmodel
+    .find({ role: "User" })
+    .select("-password")
+    .sort({ createdAt: -1 });
 
   return result;
 }
 
+export async function UpdateActivesesison(userId, sessionId) {
+  return await loginmodel.findByIdAndUpdate(
+    userId,
+    {
+      $set: { activeSessionId: sessionId },
+    },
+    {
+      new: true,
+    },
+  );
+}
 export async function GetUserById(id) {
   const result = await loginmodel.findById(id);
 

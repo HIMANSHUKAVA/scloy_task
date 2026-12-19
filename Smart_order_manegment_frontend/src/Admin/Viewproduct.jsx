@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import axios from "axios";
+import api from "../axiosInstance"
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 import AdminDrawer from "./AdminDrawer";
@@ -67,25 +67,22 @@ export default function Viewproduct() {
     setloading(true);
 
     try {
-      const res = await axios.get(`${api_url}/view/product/admin/viewdeta`, {
-        withCredentials: true,
-      });
+      const res = await api.get(`/view/product/admin/viewdeta`);
 
       // console.log(res.data.data);
 
       setproduct(res.data.data || []);
-    } catch (er) {
+    } catch (error) {
       // console.log(er.response?.data || er.message);
 
-      Swal.fire({
-        icon: "error",
-        title: "Failed to load products",
-        text: er.response?.data?.message || "Unable to fetch products",
-      });
+
+      if (error.response?.data?.code === "SESSION_REPLACED") {
+        return;
+      }
     } finally {
       setloading(false);
     }
-  }, [api_url]);
+  }, []);
 
   useEffect(() => {
     FetchProducts();
@@ -219,9 +216,7 @@ export default function Viewproduct() {
     if (!result.isConfirmed) return;
 
     try {
-      const res = await axios.delete(`${api_url}/view/delete-product/${id}`, {
-        withCredentials: true,
-      });
+      const res = await api.delete(`/view/delete-product/${id}`);
 
       const updated = product.filter((item) => item._id !== id);
 

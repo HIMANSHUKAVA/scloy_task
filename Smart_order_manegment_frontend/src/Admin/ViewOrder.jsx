@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 
-import axios from "axios";
+import api from "../axiosInstance";
 import AdminDrawer from "./AdminDrawer";
 import FileCopyOutlinedIcon from "@mui/icons-material/FileCopyOutlined";
 import Swal from "sweetalert2";
@@ -75,25 +75,22 @@ export default function ViewOrder() {
     setloading(true);
 
     try {
-      const res = await axios.get(`${api_url}/order/admin/fetchorderbyadmin`, {
-        withCredentials: true,
-      });
+      const res = await api.get(`/order/admin/fetchorderbyadmin`);
 
       // console.log(res.data.d);
-      
+
       setdeta(res.data.deta || []);
-    } catch (er) {
+    } catch (error) {
       // console.log(er.response?.data || er.message);
 
-      Swal.fire({
-        icon: "error",
-        title: "Failed to Fetch Orders",
-        text: er.response?.data?.message || er.message,
-      });
+
+      if (error.response?.data?.code === "SESSION_REPLACED") {
+        return;
+      }
     } finally {
       setloading(false);
     }
-  }, [api_url]);
+  }, []);
 
   // --------------------------------
   // SOCKET CONNECTION
@@ -102,7 +99,9 @@ export default function ViewOrder() {
   useEffect(() => {
     FetchOrders();
 
-    const socket = io("http://localhost:5600");
+    const socket = io(api_url, {
+      withCredentials: true,
+    });
 
     const handleStockUpdate = () => {
       FetchOrders();
@@ -220,13 +219,9 @@ export default function ViewOrder() {
     if (!confirmation.isConfirmed) return;
 
     try {
-      const res = await axios.put(
-        `${api_url}/order/admin/orderstatus/${id}`,
-        { status: selectedStatus },
-        {
-          withCredentials: true,
-        },
-      );
+      const res = await api.put(`/order/admin/orderstatus/${id}`, {
+        status: selectedStatus,
+      });
 
       setdeta((prev) =>
         prev.map((item) =>
@@ -290,13 +285,9 @@ export default function ViewOrder() {
     try {
       const endpoint = isApproved ? "approvedrequest" : "rejectrequest";
 
-      const res = await axios.put(
-        `${api_url}/order/admin/${endpoint}/${id}`,
-        { status: selectedStatus },
-        {
-          withCredentials: true,
-        },
-      );
+      const res = await api.put(`/order/admin/${endpoint}/${id}`, {
+        status: selectedStatus,
+      });
 
       setdeta((prev) =>
         prev.map((item) =>
@@ -433,8 +424,7 @@ export default function ViewOrder() {
     setdownloadingId(id);
 
     try {
-      const response = await axios.get(`${api_url}/pdf/admin/${id}`, {
-        withCredentials: true,
+      const response = await api.get(`/pdf/admin/${id}`, {
         responseType: "blob",
       });
 
@@ -836,7 +826,7 @@ export default function ViewOrder() {
                               color="#475569"
                             >
                               {item.userId.username}
-                              <br/>
+                              <br />
                               {String(item.userId._id)}
                             </Typography>
                           </TableCell>

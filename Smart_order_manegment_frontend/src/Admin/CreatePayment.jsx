@@ -1,5 +1,4 @@
-
-import axios from "axios";
+import api from "../axiosInstance";
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
@@ -69,25 +68,24 @@ export default function CreatePayment() {
       setLoading(true);
 
       try {
-        const res = await axios.get(
-          `${api_url}/purchase/viewpurchaseorder/${id}`,
-          {
-            withCredentials: true,
-          }
-        );
+        const res = await api.get(`/purchase/viewpurchaseorder/${id}`);
 
         setdeta(res.data.data);
       } catch (error) {
-        console.error("Purchase Order Error:", error);
+        // console.error("Purchase Order Error:", error);
 
-        Swal.fire({
-          title: "Error",
-          text:
-            error.response?.data?.message ||
-            "Unable to load purchase order.",
-          icon: "error",
-          confirmButtonColor: "#4F46E5",
-        });
+        // Swal.fire({
+        //   title: "Error",
+        //   text:
+        //     error.response?.data?.message || "Unable to load purchase order.",
+        //   icon: "error",
+        //   confirmButtonColor: "#4F46E5",
+        // });
+
+
+      if (error.response?.data?.code === "SESSION_REPLACED") {
+        return;
+      }
       } finally {
         setLoading(false);
       }
@@ -98,7 +96,7 @@ export default function CreatePayment() {
     } else {
       setLoading(false);
     }
-  }, [id, api_url]);
+  }, [id]);
 
   // --------------------------------
   // CURRENCY FORMAT
@@ -173,10 +171,7 @@ export default function CreatePayment() {
       ? remainingAmount
       : Number(paymentAmount || 0);
 
-  const afterPayment = Math.max(
-    0,
-    remainingAmount - currentAmount
-  );
+  const afterPayment = Math.max(0, remainingAmount - currentAmount);
 
   const wholesaler = deta.Wholesaler_ID || {};
 
@@ -234,14 +229,10 @@ export default function CreatePayment() {
       title: "Create Cashgram?",
       html: `
         <div style="text-align:left">
-          <p><b>Supplier:</b> ${String(
-            wholesaler.Wholesaler_Name || "-"
-          )}</p>
+          <p><b>Supplier:</b> ${String(wholesaler.Wholesaler_Name || "-")}</p>
           <p><b>Amount:</b> ₹${formatAmount(currentAmount)}</p>
           <p><b>Payment Method:</b> ${paymentMethod}</p>
-          <p><b>Mobile:</b> ${String(
-            wholesaler.Mobile_number || "-"
-          )}</p>
+          <p><b>Mobile:</b> ${String(wholesaler.Mobile_number || "-")}</p>
         </div>
       `,
       icon: "question",
@@ -265,39 +256,28 @@ export default function CreatePayment() {
     };
 
     try {
-      const res = await axios.post(
-        `${api_url}/sellarpayment/admin/createsellarpayment`,
+      const res = await api.post(
+        `/sellarpayment/admin/createsellarpayment`,
         payment,
-        {
-          withCredentials: true,
-        }
       );
-
       const responseData = res.data.data || {};
 
       const createdPayment = responseData.payment;
 
       if (!createdPayment?._id) {
-        throw new Error(
-          "Payment record was not returned by the server."
-        );
+        throw new Error("Payment record was not returned by the server.");
       }
 
       setPaymentId(createdPayment._id);
       setCashgramId(
-        responseData.cashgramId ||
-        createdPayment.Transaction_ID ||
-        ""
+        responseData.cashgramId || createdPayment.Transaction_ID || "",
       );
       setCashgramLink(responseData.cashgramLink || "");
-      setPaymentStatus(
-        createdPayment.Payment_Status || "Pending"
-      );
+      setPaymentStatus(createdPayment.Payment_Status || "Pending");
 
       await Swal.fire({
         title: "Cashgram Created",
-        text: responseData.message ||
-          "Cashgram request has been submitted.",
+        text: responseData.message || "Cashgram request has been submitted.",
         icon: "success",
         confirmButtonColor: "#4F46E5",
       });
@@ -336,11 +316,8 @@ export default function CreatePayment() {
     setVerifying(true);
 
     try {
-      const res = await axios.get(
-        `${api_url}/sellarpayment/admin/verifycashfree/${paymentId}`,
-        {
-          withCredentials: true,
-        }
+      const res = await api.get(
+        `/sellarpayment/admin/verifycashfree/${paymentId}`
       );
 
       const responseData = res.data.data || {};
@@ -369,8 +346,7 @@ export default function CreatePayment() {
       } else {
         Swal.fire({
           title: "Payment Pending",
-          text:
-            "Cashgram has not been redeemed yet. Verify again after the wholesaler completes payment.",
+          text: "Cashgram has not been redeemed yet. Verify again after the wholesaler completes payment.",
           icon: "info",
           confirmButtonColor: "#4F46E5",
         });
@@ -381,9 +357,7 @@ export default function CreatePayment() {
 
       Swal.fire({
         title: "Verification Failed",
-        text:
-          error.response?.data?.message ||
-          "Unable to verify Cashgram.",
+        text: error.response?.data?.message || "Unable to verify Cashgram.",
         icon: "error",
         confirmButtonColor: "#DC2626",
       });
@@ -522,9 +496,7 @@ export default function CreatePayment() {
                 <Typography color="text.secondary" variant="body2">
                   PO Number
                 </Typography>
-                <Typography fontWeight={600}>
-                  {deta.PO_Number}
-                </Typography>
+                <Typography fontWeight={600}>{deta.PO_Number}</Typography>
               </Grid>
 
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -544,9 +516,9 @@ export default function CreatePayment() {
                 </Typography>
                 <Typography fontWeight={600}>
                   {deta.Expected_Delivery_Date
-                    ? new Date(
-                        deta.Expected_Delivery_Date
-                      ).toLocaleDateString("en-IN")
+                    ? new Date(deta.Expected_Delivery_Date).toLocaleDateString(
+                        "en-IN",
+                      )
                     : "-"}
                 </Typography>
               </Grid>
@@ -627,9 +599,7 @@ export default function CreatePayment() {
               <Table sx={{ minWidth: 600 }}>
                 <TableHead sx={{ bgcolor: "#f5f7fb" }}>
                   <TableRow>
-                    <TableCell sx={{ fontWeight: 700 }}>
-                      Product Name
-                    </TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>Product Name</TableCell>
                     <TableCell align="center" sx={{ fontWeight: 700 }}>
                       Quantity
                     </TableCell>
@@ -651,9 +621,7 @@ export default function CreatePayment() {
                         </Typography>
                       </TableCell>
 
-                      <TableCell align="center">
-                        {item.Quantity}
-                      </TableCell>
+                      <TableCell align="center">{item.Quantity}</TableCell>
 
                       <TableCell align="right">
                         ₹{formatAmount(item.Purchase_Price)}
@@ -669,16 +637,12 @@ export default function CreatePayment() {
             </Box>
 
             <Stack alignItems="flex-end" spacing={1} mt={3}>
-              <Typography>
-                Subtotal: ₹{formatAmount(deta.Subtotal)}
-              </Typography>
+              <Typography>Subtotal: ₹{formatAmount(deta.Subtotal)}</Typography>
 
               <Typography>
                 Tax ({deta.Tax || 0}%): ₹
                 {formatAmount(
-                  (Number(deta.Subtotal || 0) *
-                    Number(deta.Tax || 0)) /
-                    100
+                  (Number(deta.Subtotal || 0) * Number(deta.Tax || 0)) / 100,
                 )}
               </Typography>
 
@@ -746,8 +710,8 @@ export default function CreatePayment() {
             </Stack>
 
             <Typography variant="body2" color="text.secondary" mb={2}>
-              A Cashgram link will be generated for the wholesaler.
-              The wholesaler can redeem the link to receive the payment.
+              A Cashgram link will be generated for the wholesaler. The
+              wholesaler can redeem the link to receive the payment.
             </Typography>
 
             <Divider sx={{ mb: 3 }} />
@@ -767,12 +731,8 @@ export default function CreatePayment() {
                   }}
                   disabled={Boolean(paymentId)}
                 >
-                  <MenuItem value="Full Payment">
-                    Full Payment
-                  </MenuItem>
-                  <MenuItem value="Partial Payment">
-                    Partial Payment
-                  </MenuItem>
+                  <MenuItem value="Full Payment">Full Payment</MenuItem>
+                  <MenuItem value="Partial Payment">Partial Payment</MenuItem>
                 </TextField>
               </Grid>
 
@@ -789,16 +749,13 @@ export default function CreatePayment() {
                       : paymentAmount
                   }
                   disabled={
-                    paymentType === "Full Payment" ||
-                    Boolean(paymentId)
+                    paymentType === "Full Payment" || Boolean(paymentId)
                   }
                   onChange={(e) => setPaymentAmount(e.target.value)}
                   slotProps={{
                     input: {
                       startAdornment: (
-                        <InputAdornment position="start">
-                          ₹
-                        </InputAdornment>
+                        <InputAdornment position="start">₹</InputAdornment>
                       ),
                     },
                     htmlInput: {
@@ -822,9 +779,7 @@ export default function CreatePayment() {
                 >
                   <MenuItem value="Cash">Cash</MenuItem>
                   <MenuItem value="UPI">UPI</MenuItem>
-                  <MenuItem value="Bank Transfer">
-                    Bank Transfer
-                  </MenuItem>
+                  <MenuItem value="Bank Transfer">Bank Transfer</MenuItem>
                   <MenuItem value="Cheque">Cheque</MenuItem>
                 </TextField>
               </Grid>
@@ -911,9 +866,7 @@ export default function CreatePayment() {
                       onClick={handleCreateCashgram}
                       variant="contained"
                       disabled={
-                        remainingAmount <= 0 ||
-                        paying ||
-                        Boolean(paymentId)
+                        remainingAmount <= 0 || paying || Boolean(paymentId)
                       }
                       sx={{
                         px: 4,
@@ -1031,22 +984,16 @@ export default function CreatePayment() {
                         )}
 
                         {!cashgramLink && paymentStatus === "Pending" && (
-                          <Typography
-                            variant="body2"
-                            color="warning.main"
-                          >
-                            Cashgram link was not returned. Check the
-                            Cashfree response before sharing a link.
+                          <Typography variant="body2" color="warning.main">
+                            Cashgram link was not returned. Check the Cashfree
+                            response before sharing a link.
                           </Typography>
                         )}
 
                         <Button
                           variant="contained"
                           onClick={handleVerifyCashgram}
-                          disabled={
-                            verifying ||
-                            paymentStatus === "Success"
-                          }
+                          disabled={verifying || paymentStatus === "Success"}
                           sx={{
                             alignSelf: "flex-start",
                             textTransform: "none",

@@ -1,7 +1,4 @@
-
 import React, { useEffect, useState } from "react";
-import axios from "axios";
-
 import Drawers1 from "../Component/Drawers1";
 import PageHeader from "../ReuseComponent/PageHeader";
 
@@ -19,7 +16,7 @@ import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
 import Divider from "@mui/material/Divider";
 import Rating from "@mui/material/Rating";
-
+import api from "../axiosInstance";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import AddShoppingCartIcon from "@mui/icons-material/AddShoppingCart";
 import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
@@ -44,15 +41,16 @@ export default function ViewProduct() {
 
   // Fetch Products
   useEffect(() => {
-    axios
-      .get(`${api_url}/view/product/user/getdeta`, {
-        withCredentials: true,
-      })
+    api
+      .get(`/view/product/user/getdeta`)
       .then((re) => {
         setdeta(re.data.data || []);
       })
-      .catch((er) => {
+      .catch((error) => {
         // console.log(er);
+        if (error.response?.data?.code === "SESSION_REPLACED") {
+          return;
+        }
       })
       .finally(() => {
         setLoading(false);
@@ -69,11 +67,8 @@ export default function ViewProduct() {
       await Promise.all(
         deta.map(async (item) => {
           try {
-            const res = await axios.get(
-              `${api_url}/rating/product/${item._id}?page=1&limit=5`,
-              {
-                withCredentials: true,
-              }
+            const res = await api.get(
+              `/rating/product/${item._id}?page=1&limit=5`,
             );
 
             const data = res.data.data;
@@ -84,16 +79,16 @@ export default function ViewProduct() {
             };
           } catch (error) {
             // console.log(
-//               `Rating fetch failed for product ${item._id}:`,
-//               error
-//             );
+            //               `Rating fetch failed for product ${item._id}:`,
+            //               error
+            //             );
 
             ratingData[item._id] = {
               averageRating: 0,
               totalreview: 0,
             };
           }
-        })
+        }),
       );
 
       setRatings(ratingData);
@@ -104,14 +99,8 @@ export default function ViewProduct() {
 
   // Add To Wishlist
   const HandleAddWishlist = (id) => {
-    axios
-      .post(
-        `${api_url}/wish/user/add-wish/${id}`,
-        {},
-        {
-          withCredentials: true,
-        }
-      )
+    api
+      .post(`/wish/user/add-wish/${id}`, {})
       .then((res) => {
         Swal.fire({
           title: "Added to Wishlist!",
@@ -125,8 +114,7 @@ export default function ViewProduct() {
         Swal.fire({
           title: "Oops!",
           text:
-            er.response?.data?.message ||
-            "Unable to add product to wishlist.",
+            er.response?.data?.message || "Unable to add product to wishlist.",
           icon: "error",
           confirmButtonColor: "#4f46e5",
         });
@@ -135,14 +123,8 @@ export default function ViewProduct() {
 
   // Add To Cart
   const HandleAddCart = (id) => {
-    axios
-      .post(
-        `${api_url}/cart/user/${id}`,
-        {},
-        {
-          withCredentials: true,
-        }
-      )
+    api
+      .post(`/cart/user/${id}`, {})
       .then((res) => {
         Swal.fire({
           title: "Added to Cart!",
@@ -155,9 +137,7 @@ export default function ViewProduct() {
       .catch((er) => {
         Swal.fire({
           title: "Error!",
-          text:
-            er.response?.data?.message ||
-            "Unable to add product to cart.",
+          text: er.response?.data?.message || "Unable to add product to cart.",
           icon: "error",
           confirmButtonColor: "#4f46e5",
         });
@@ -473,8 +453,7 @@ export default function ViewProduct() {
                           bgcolor: item.stock > 0 ? "#dcfce7" : "#fee2e2",
                           color: item.stock > 0 ? "#15803d" : "#dc2626",
                           border: "1px solid",
-                          borderColor:
-                            item.stock > 0 ? "#bbf7d0" : "#fecaca",
+                          borderColor: item.stock > 0 ? "#bbf7d0" : "#fecaca",
                         }}
                       />
 
@@ -527,8 +506,7 @@ export default function ViewProduct() {
                       <Stack
                         direction="row"
                         spacing={0.8}
-                        
-                        sx={{ mt: 1 , alignItems:"center" }}
+                        sx={{ mt: 1, alignItems: "center" }}
                       >
                         {totalreview > 0 ? (
                           <>

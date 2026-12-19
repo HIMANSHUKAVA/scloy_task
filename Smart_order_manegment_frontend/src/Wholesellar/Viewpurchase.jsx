@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import AdminDrawer from "../Admin/AdminDrawer";
-import axios from "axios";
+import api from "../axiosInstance"
 import CreateOutlinedIcon from "@mui/icons-material/CreateOutlined";
 
 import Box from "@mui/material/Box";
@@ -77,13 +77,14 @@ export default function Viewpurchase() {
     setLoading(true);
 
     try {
-      const res = await axios.get(`${api_url}/purchase/viewpurchaseorder`, {
-        withCredentials: true,
-      });
+      const res = await api.get(`/purchase/viewpurchaseorder`);
 
       setdeta(res.data.data || []);
-    } catch (er) {
-      console.error("Error fetching purchase orders:", er);
+    } catch (error) {
+      
+      if (error.response?.data?.code === "SESSION_REPLACED") {
+        return;
+      }
     } finally {
       setLoading(false);
     }
@@ -239,10 +240,9 @@ export default function Viewpurchase() {
     if (!result.isConfirmed) return;
 
     try {
-      const res = await axios.put(
-        `${api_url}/purchase/cancelpurchaseorder/${id}`,
-        { Status: "Cancelled" },
-        { withCredentials: true },
+      const res = await api.put(
+        `/purchase/cancelpurchaseorder/${id}`,
+        { Status: "Cancelled" }
       );
 
       await Swal.fire({

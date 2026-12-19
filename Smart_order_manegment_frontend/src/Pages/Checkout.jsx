@@ -22,6 +22,7 @@ import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import PaymentOutlinedIcon from "@mui/icons-material/PaymentOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import PageHeader from "../ReuseComponent/PageHeader";
+import api from "../axiosInstance";
 
 export default function Checkout() {
   const location = useLocation();
@@ -143,12 +144,10 @@ export default function Checkout() {
       };
 
       // Create Cart Order API
-      const res = await axios.post(
-        `${api_url}/cart/user/cartordercreate`,
+      const res = await api.post(
+        `/cart/user/cartordercreate`,
         orderData,
-        {
-          withCredentials: true,
-        },
+      
       );
 
       const createdOrder = res.data?.data?.order;

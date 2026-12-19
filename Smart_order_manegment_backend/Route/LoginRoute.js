@@ -14,5 +14,9 @@ login_router.delete("/admin/deletebyid/:id" , VarifyTokenMiddlware ,  HasRoleMid
 login_router.put("/admin/toggleroute/:id" , VarifyTokenMiddlware ,  HasRoleMiddlware("Admin") , togglebutton)
 
 login_router.get("/verify", VerifyUser);
-login_router.post("/logout", logoutuser);
+login_router.post(
+  "/logout",
+  VarifyTokenMiddlware,
+  logoutuser
+);
 export default login_router;

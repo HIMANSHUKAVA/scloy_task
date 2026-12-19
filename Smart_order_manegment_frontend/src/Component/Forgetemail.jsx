@@ -9,7 +9,7 @@ import InputAdornment from "@mui/material/InputAdornment";
 import EmailIcon from "@mui/icons-material/Email";
 import Button from "@mui/material/Button";
 import Swal from "sweetalert2";
-import axios from "axios";
+import api from "../axiosInstance"
 import { useNavigate } from "react-router-dom";
 export default function Forgetemail() {
   const api_url = import.meta.env.VITE_API_URL;
@@ -47,8 +47,8 @@ export default function Forgetemail() {
 
     setloading(true);
 
-    axios
-      .post(`${api_url}/editauth/forgot-password`, { email })
+    api
+      .post(`/editauth/forgot-password`, { email })
       .then((res) => {
         Swal.fire({
           icon: "success",

@@ -8,7 +8,7 @@ import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import TextField from "@mui/material/TextField";
 import Stack from "@mui/material/Stack";
 import Button from "@mui/material/Button";
-import axios from "axios";
+import api from "../axiosInstance"
 import { useNavigate, useParams } from "react-router-dom";
 import Swal from "sweetalert2";
 
@@ -21,7 +21,7 @@ export default function Otp() {
 
   const { email } = useParams();
 
-  const api_url = import.meta.env.VITE_API_URL;
+  
   const navigate = useNavigate();
 
   // OTP Input Change
@@ -87,8 +87,8 @@ export default function Otp() {
     try {
       setloading(true);
 
-      const res = await axios.post(
-        `${api_url}/editauth/verify-otp`,
+      const res = await api.post(
+        `/editauth/verify-otp`,
         {
           email: email,
           otp: finalotp,
@@ -127,8 +127,8 @@ export default function Otp() {
     try {
       setresendloading(true);
 
-      const res = await axios.post(
-        `${api_url}/editauth/forgot-password`,
+      const res = await api.post(
+        `/editauth/forgot-password`,
         {
           email: email,
         }

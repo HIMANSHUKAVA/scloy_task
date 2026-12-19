@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { load } from "@cashfreepayments/cashfree-js";
-import axios from "axios";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Swal from "sweetalert2";
 
@@ -17,7 +16,7 @@ import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
 import Stack from "@mui/material/Stack";
 import Alert from "@mui/material/Alert";
-
+import api from "../axiosInstance";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
 import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
@@ -90,13 +89,9 @@ export default function Payment() {
       try {
         setLoading(true);
 
-        const res = await axios.get(
-          `${api_url}/order/user/single-order/${id.trim()}`,
-          {
-            withCredentials: true,
-            signal: controller.signal,
-          },
-        );
+        const res = await api.get(`/order/user/single-order/${id.trim()}`, {
+          signal: controller.signal,
+        });
 
         if (!controller.signal.aborted) {
           setOrder(res.data?.deta || null);
@@ -185,13 +180,10 @@ export default function Payment() {
 
     try {
       // 1. Create Cashfree order from your backend.
-      const createOrderResponse = await axios.post(
-        `${api_url}/payment/user/create-cashfree-order/${payment._id}`,
+      const createOrderResponse = await api.post(
+        `/payment/user/create-cashfree-order/${payment._id}`,
         {
           customer_phone: phoneResult.value.trim(),
-        },
-        {
-          withCredentials: true,
         },
       );
 
@@ -225,9 +217,8 @@ export default function Payment() {
       let latestPayment = null;
 
       for (let attempt = 0; attempt < 8; attempt += 1) {
-        const statusResponse = await axios.get(
-          `${api_url}/order/user/single-order/${id.trim()}`,
-          { withCredentials: true },
+        const statusResponse = await api.get(
+          `/order/user/single-order/${id.trim()}`,
         );
 
         latestPayment = statusResponse.data?.payment || null;
@@ -257,13 +248,9 @@ export default function Payment() {
 
         if (successResult.isConfirmed) {
           try {
-            const invoiceRes = await axios.get(
-              `${api_url}/pdf/user/${order._id}`,
-              {
-                withCredentials: true,
-                responseType: "blob",
-              },
-            );
+            const invoiceRes = await api.get(`/pdf/user/${order._id}`, {
+              responseType: "blob",
+            });
 
             const pdfBlob = new Blob([invoiceRes.data], {
               type: "application/pdf",

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+
 import Drawers1 from "../Component/Drawers1";
 
 import Box from "@mui/material/Box";
@@ -15,7 +15,7 @@ import IconButton from "@mui/material/IconButton";
 import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
 import CircularProgress from "@mui/material/CircularProgress";
-
+import api from "../axiosInstance";
 import FavoriteIcon from "@mui/icons-material/Favorite";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
@@ -35,15 +35,16 @@ export default function Wishlist() {
 
     const fetchWishlist = async () => {
       try {
-        const res = await axios.get(`${api_url}/wish/user/viewlist`, {
-          withCredentials: true,
-        });
+        const res = await api.get(`/wish/user/viewlist`);
 
         if (isMounted) {
           setwishlist(res.data.deta || []);
         }
       } catch (error) {
         console.error("Wishlist Fetch Error:", error);
+        if (error.response?.data?.code === "SESSION_REPLACED") {
+          return;
+        }
       } finally {
         if (isMounted) {
           setLoading(false);
@@ -72,12 +73,7 @@ export default function Wishlist() {
     }).then(async (result) => {
       if (result.isConfirmed) {
         try {
-          const res = await axios.delete(
-            `${api_url}/wish/user/delete-wish/${id}`,
-            {
-              withCredentials: true,
-            },
-          );
+          const res = await api.delete(`/wish/user/delete-wish/${id}`);
 
           setwishlist((prev) => prev.filter((item) => item._id !== id));
 
@@ -140,7 +136,7 @@ export default function Wishlist() {
       return image;
     }
 
-    return `http://localhost:5600/${image.replace(/^\/+/, "")}`;
+    return `${api_url?.replace(/\/+$/, "")}/${image.replace(/^\/+/, "")}`;
   };
 
   // Loading

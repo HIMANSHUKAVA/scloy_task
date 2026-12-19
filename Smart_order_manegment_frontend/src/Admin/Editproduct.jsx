@@ -20,7 +20,7 @@ import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 
 import { useNavigate, useParams } from "react-router-dom";
-import axios from "axios";
+import api from "../axiosInstance";
 import Swal from "sweetalert2";
 import AdminDrawer from "./AdminDrawer";
 import PageHeader from "../ReuseComponent/PageHeader";
@@ -81,12 +81,7 @@ export default function Editproduct() {
     setLoading(true);
 
     try {
-      const res = await axios.get(
-        `${API_URL}/view/product/admin/single-product/${id}`,
-        {
-          withCredentials: true,
-        },
-      );
+      const res = await api.get(`/view/product/admin/single-product/${id}`);
 
       setProduct(res.data.data || {});
     } catch (er) {
@@ -266,13 +261,7 @@ export default function Editproduct() {
         formData.append("productImage", product.productImage);
       }
 
-      const res = await axios.put(
-        `${API_URL}/view/updateproductbyid/${id}`,
-        formData,
-        {
-          withCredentials: true,
-        },
-      );
+      const res = await api.put(`/view/updateproductbyid/${id}`, formData);
 
       await Swal.fire({
         title: "Updated!",

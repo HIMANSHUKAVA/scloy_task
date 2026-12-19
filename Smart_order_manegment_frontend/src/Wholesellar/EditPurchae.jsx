@@ -1,4 +1,4 @@
-import axios from "axios";
+import api from "../axiosInstance";
 import React, { useCallback, useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import AdminDrawer from "../Admin/AdminDrawer";
@@ -42,12 +42,7 @@ export default function EditPurchae() {
     setloading(true);
 
     try {
-      const res = await axios.get(
-        `${api_url}/purchase/viewpurchaseorder/${id}`,
-        {
-          withCredentials: true,
-        },
-      );
+      const res = await api.get(`/purchase/viewpurchaseorder/${id}`);
 
       setorder(res.data.data);
     } catch (er) {
@@ -56,7 +51,7 @@ export default function EditPurchae() {
     } finally {
       setloading(false);
     }
-  }, [api_url, id]);
+  }, [id]);
 
   useEffect(() => {
     fetchPurchaseOrder();
@@ -114,13 +109,7 @@ export default function EditPurchae() {
         })),
       };
 
-      const res = await axios.put(
-        `${api_url}/purchase/updatequantity/${id}`,
-        data,
-        {
-          withCredentials: true,
-        },
-      );
+      const res = await api.put(`/purchase/updatequantity/${id}`, data);
 
       await Swal.fire({
         title: "Updated!",

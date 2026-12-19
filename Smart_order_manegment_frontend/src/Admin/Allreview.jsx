@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import axios from "axios";
+import api from "../axiosInstance";
 import Swal from "sweetalert2";
 
 import PageHeader from "../ReuseComponent/PageHeader";
@@ -47,8 +47,6 @@ import CloseIcon from "@mui/icons-material/Close";
 import SwapVertIcon from "@mui/icons-material/SwapVert";
 
 export default function Allreview() {
-  const api_url = import.meta.env.VITE_API_URL;
-
   const primary = "#6366f1";
   const dark = "#111827";
   const muted = "#64748b";
@@ -74,18 +72,20 @@ export default function Allreview() {
   useEffect(() => {
     const fetchReviews = async () => {
       try {
-        const res = await axios.get(`${api_url}/rating/admin/allreviews`, {
-          withCredentials: true,
-        });
+        const res = await api.get(`/rating/admin/allreviews`);
 
         setreview(res.data.data || []);
       } catch (error) {
         // console.log(error.response?.data?.message || error.message);
+
+      if (error.response?.data?.code === "SESSION_REPLACED") {
+        return;
+      }
       }
     };
 
     fetchReviews();
-  }, [api_url]);
+  }, []);
 
   // Safe string conversion
   const getText = (value) => {
@@ -231,11 +231,9 @@ export default function Allreview() {
     try {
       setupdatingId(id);
 
-      const res = await axios.put(
-        `${api_url}/rating/admin/updatestatus/${id}`,
-        { status: newStatus },
-        { withCredentials: true },
-      );
+      const res = await api.put(`/rating/admin/updatestatus/${id}`, {
+        status: newStatus,
+      });
 
       setreview((prev) =>
         prev.map((item) =>
@@ -284,10 +282,7 @@ export default function Allreview() {
     if (!confirm.isConfirmed) return;
 
     try {
-      const res = await axios.delete(
-        `${api_url}/rating/admin/deletereview/${id}`,
-        { withCredentials: true },
-      );
+      const res = await api.delete(`/rating/admin/deletereview/${id}`);
 
       setreview((prev) => prev.filter((item) => item._id !== id));
 
@@ -318,10 +313,7 @@ export default function Allreview() {
       setdialog(true);
       setsingldeta(null);
 
-      const res = await axios.get(
-        `${api_url}/rating/admin/singlereview/${id}`,
-        { withCredentials: true },
-      );
+      const res = await api.get(`/rating/admin/singlereview/${id}`);
 
       setsingldeta(res.data.data);
     } catch (error) {
@@ -574,7 +566,6 @@ export default function Allreview() {
                               {item.userId?.username
                                 ?.charAt(0)
                                 ?.toUpperCase() || "U"}
-
                             </Avatar>
 
                             <Box>

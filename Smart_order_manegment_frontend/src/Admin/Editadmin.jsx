@@ -1,4 +1,4 @@
-import axios from "axios";
+import api from "../axiosInstance"
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminDrawer from "./AdminDrawer";
@@ -27,28 +27,21 @@ export default function Editadmin() {
 
   const fetchAdmin = useCallback(async () => {
     try {
-      const res = await axios.get(
-        `${api_url}/auth/admin/finduserbyid/${userId}`,
-        {
-          withCredentials: true,
-        },
-      );
+      const res = await api.get(`/auth/admin/finduserbyid/${userId}`);
 
       setdeta({
         username: res.data.deta?.username || "",
         email: res.data.deta?.email || "",
       });
     } catch (error) {
-      Swal.fire({
-        title: "Error!",
-        text: error.response?.data?.message || "Unable to fetch admin details.",
-        icon: "error",
-        confirmButtonColor: "#6254e8",
-      });
+
+      if (error.response?.data?.code === "SESSION_REPLACED") {
+        return;
+      }
     } finally {
       setLoading(false);
     }
-  }, [api_url, userId]);
+  }, [userId]);
 
   useEffect(() => {
     fetchAdmin();
@@ -186,13 +179,7 @@ export default function Editadmin() {
     try {
       setSubmitting(true);
 
-      await axios.put(
-        `${api_url}/auth/admin/updatebyuser/${userId}`,
-        updatedData,
-        {
-          withCredentials: true,
-        },
-      );
+      await api.put(`/auth/admin/updatebyuser/${userId}`, updatedData);
 
       await Swal.fire({
         title: "Updated!",

@@ -2,8 +2,6 @@ import React, { useState } from "react";
 import Drawers1 from "../Component/Drawers1";
 import Swal from "sweetalert2";
 import { motion } from "framer-motion";
-import axios from "axios";
-
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
 import Paper from "@mui/material/Paper";
@@ -13,7 +11,7 @@ import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import Avatar from "@mui/material/Avatar";
 import Divider from "@mui/material/Divider";
-import PageHeader from "../ReuseComponent/PageHeader"
+import PageHeader from "../ReuseComponent/PageHeader";
 import ContactSupportOutlinedIcon from "@mui/icons-material/ContactSupportOutlined";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import AccountCircleOutlinedIcon from "@mui/icons-material/AccountCircleOutlined";
@@ -22,7 +20,7 @@ import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
 import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
 import SupportAgentOutlinedIcon from "@mui/icons-material/SupportAgentOutlined";
 import InputAdornment from "@mui/material/InputAdornment";
-
+import api from "../axiosInstance";
 export default function Contect() {
   const savedName =
     localStorage.getItem("username") || localStorage.getItem("name") || "";
@@ -100,18 +98,7 @@ export default function Contect() {
     // console.log("Sending Payload:", payload);
 
     try {
-      const token = localStorage.getItem("token");
-
-      const response = await axios.post(
-        `${api_url}/contect/user/contect/add`,
-        { payload },
-        {
-          withCredentials: true,
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
+      const response = await api.post(`/contect/user/contect/add`, { payload });
 
       Swal.fire({
         title: "Message Submitted!",
@@ -133,12 +120,9 @@ export default function Contect() {
       // console.log("STATUS:", error.response?.status);
       // console.log("BACKEND ERROR:", error.response?.data);
 
-      Swal.fire({
-        title: "Something went wrong!",
-        text: error.response?.data?.message || "Unable to submit your message.",
-        icon: "error",
-        confirmButtonColor: "#253b80",
-      });
+      if (error.response?.data?.code === "SESSION_REPLACED") {
+        return;
+      }
     } finally {
       setLoading(false);
     }

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import AdminDrawer from "../Admin/AdminDrawer";
-import axios from "axios";
+import api from "../axiosInstance";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 
@@ -108,28 +108,24 @@ export default function Addpurchaseorder() {
   // Fetch Products
   const productdetails = useCallback(async () => {
     try {
-      const res = await axios.get(`${api_url}/view/product/admin/viewdeta`, {
-        withCredentials: true,
-      });
+      const res = await api.get(`/view/product/admin/viewdeta`);
 
       setproductdetail(res.data.data || []);
     } catch (er) {
       // console.log("Product Error:", er);
     }
-  }, [api_url]);
+  }, []);
 
   // Fetch Suppliers
   const sellardetails = useCallback(async () => {
     try {
-      const res = await axios.get(`${api_url}/sellar/viewsellar`, {
-        withCredentials: true,
-      });
+      const res = await api.get(`/sellar/viewsellar`);
 
       setsellar(res.data.data || []);
     } catch (er) {
       // console.log("Supplier Error:", er);
     }
-  }, [api_url]);
+  }, []);
 
   useEffect(() => {
     productdetails();
@@ -305,13 +301,7 @@ export default function Addpurchaseorder() {
     try {
       setLoading(true);
 
-      const res = await axios.post(
-        `${api_url}/purchase/addpurchaseorder`,
-        purchase,
-        {
-          withCredentials: true,
-        },
-      );
+      const res = await api.post(`/purchase/addpurchaseorder`, purchase);
 
       await Swal.fire({
         title: "Success!",

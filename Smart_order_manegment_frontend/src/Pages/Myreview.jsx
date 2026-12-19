@@ -1,8 +1,7 @@
-
 import React, { useCallback, useEffect, useState } from "react";
 import Drawers1 from "../Component/Drawers1";
 import PageHeader from "../ReuseComponent/PageHeader";
-import axios from "axios";
+
 import Swal from "sweetalert2";
 
 import Box from "@mui/material/Box";
@@ -34,7 +33,7 @@ import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
 import VisibilityOffOutlinedIcon from "@mui/icons-material/VisibilityOffOutlined";
-
+import api from "../axiosInstance";
 export default function Myreview() {
   const base_url = import.meta.env.VITE_API_URL;
 
@@ -66,12 +65,11 @@ export default function Myreview() {
           setLoading(true);
         }
 
-        const res = await axios.get(`${base_url}/rating/myreviews`, {
+        const res = await api.get(`/rating/myreviews`, {
           params: {
             page,
             limit: 5,
           },
-          withCredentials: true,
         });
 
         const responseData = res.data.data;
@@ -80,22 +78,20 @@ export default function Myreview() {
         setTotalPages(responseData.totalPages || 1);
 
         setTotalReviews(
-          responseData.totalReviews ?? responseData.totalreview ?? 0
+          responseData.totalReviews ?? responseData.totalreview ?? 0,
         );
       } catch (error) {
         // console.log("My Reviews Error:", error.response?.data || error);
 
-        Swal.fire({
-          icon: "error",
-          title: "Failed to load reviews",
-          text: error.response?.data?.message || "Something went wrong",
-        });
+        if (error.response?.data?.code === "SESSION_REPLACED") {
+          return;
+        }
       } finally {
         setLoading(false);
         setRefreshing(false);
       }
     },
-    [base_url, page]
+    [page],
   );
 
   useEffect(() => {
@@ -138,17 +134,11 @@ export default function Myreview() {
     try {
       setSaving(true);
 
-      const res = await axios.put(
-        `${base_url}/rating/update/review/${selectedReview._id}`,
-        {
-          rating: Number(review.rating),
-          reviewTitle: review.reviewTitle.trim(),
-          reviewDescription: review.reviewDescription.trim(),
-        },
-        {
-          withCredentials: true,
-        }
-      );
+      const res = await api.put(`/rating/update/review/${selectedReview._id}`, {
+        rating: Number(review.rating),
+        reviewTitle: review.reviewTitle.trim(),
+        reviewDescription: review.reviewDescription.trim(),
+      });
 
       Swal.fire({
         icon: "success",
@@ -191,9 +181,7 @@ export default function Myreview() {
     if (!result.isConfirmed) return;
 
     try {
-      await axios.delete(`${base_url}/rating/delete/review/${id}`, {
-        withCredentials: true,
-      });
+      await api.delete(`/rating/delete/review/${id}`);
 
       Swal.fire({
         icon: "success",
@@ -389,9 +377,7 @@ export default function Myreview() {
               border: "1px solid #e8eaf2",
             }}
           >
-            <RateReviewIcon
-              sx={{ fontSize: 65, color: "#c7c9d6", mb: 2 }}
-            />
+            <RateReviewIcon sx={{ fontSize: 65, color: "#c7c9d6", mb: 2 }} />
 
             <Typography variant="h5" fontWeight={700}>
               No Reviews Yet
@@ -476,11 +462,7 @@ export default function Myreview() {
 
                     {/* Review Details */}
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography
-                        variant="h6"
-                        fontWeight={800}
-                        color="#172033"
-                      >
+                      <Typography variant="h6" fontWeight={800} color="#172033">
                         {item.productId?.productName || "Product"}
                       </Typography>
 
@@ -490,11 +472,10 @@ export default function Myreview() {
                         sx={{ mt: 0.3 }}
                       >
                         SKU: {item.productId?.sku || "N/A"}
-                        {" • "}
-                        ₹
-                        {Number(
-                          item.productId?.price || 0
-                        ).toLocaleString("en-IN")}
+                        {" • "}₹
+                        {Number(item.productId?.price || 0).toLocaleString(
+                          "en-IN",
+                        )}
                       </Typography>
 
                       <Stack
@@ -534,8 +515,7 @@ export default function Myreview() {
                           overflowWrap: "anywhere",
                         }}
                       >
-                        {item.reviewDescription ||
-                          "No description provided."}
+                        {item.reviewDescription || "No description provided."}
                       </Typography>
 
                       <Stack
@@ -669,11 +649,7 @@ export default function Myreview() {
           }}
         >
           <DialogTitle>
-            <Stack
-              direction="row"
-              spacing={1.5}
-              sx={{ alignItems: "center" }}
-            >
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
               <Box
                 sx={{
                   width: 42,

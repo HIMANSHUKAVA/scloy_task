@@ -16,7 +16,7 @@ import LockIcon from "@mui/icons-material/Lock";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 
-import axios from "axios";
+import api from "../axiosInstance"
 import { Link, useNavigate } from "react-router-dom";
 import SnackBar from "./SnackBar";
 import Swal from "sweetalert2";
@@ -54,9 +54,7 @@ export default function Login() {
     setError("");
 
     try {
-      const res = await axios.post(`${api_url}/auth/login-check`, deta, {
-        withCredentials: true,
-      });
+      const res = await api.post(`/auth/login-check`, deta);
 
       localStorage.setItem("username", res.data.data.username);
       localStorage.setItem("email", res.data.data.email);

@@ -1,4 +1,3 @@
-import bcrypt from "bcryptjs";
 import {
   DeleteById,
   Generettoke,
@@ -8,8 +7,13 @@ import {
   RagisterAPI,
   ToggleActiveButton,
   UpdateById,
+  UpdateActivesesison,
 } from "../Model_API/Login.js";
+import jwt from "jsonwebtoken";
+
 import loginmodel from "../Model/LoginModel.js";
+import crypto from "crypto";
+import bcrypt from "bcryptjs";
 
 export async function ragisteruser(req, resp) {
   try {
@@ -40,8 +44,12 @@ export async function ragisteruser(req, resp) {
     // 4. Save user
     const result = await RagisterAPI(user);
 
+    const sessionId = crypto.randomUUID();
+
+    await UpdateActivesesison(result._id, sessionId);
+
     // 5. Generate token
-    const token = Generettoke(result);
+    const token = Generettoke(result, sessionId);
 
     resp.cookie("token", token, {
       httpOnly: true,
@@ -58,7 +66,6 @@ export async function ragisteruser(req, resp) {
         email: result.email,
         role: result.role,
       },
-      token,
     });
   } catch (error) {
     // Duplicate email index error
@@ -100,8 +107,12 @@ export async function loginuser(req, resp) {
       });
     }
 
+    const sessionId = crypto.randomUUID();
+
+    await UpdateActivesesison(result._id, sessionId);
+
     // Generate JWT
-    const token = Generettoke(result);
+    const token = Generettoke(result, sessionId);
 
     // Set HttpOnly Cookie
     resp.cookie("token", token, {
@@ -234,10 +245,14 @@ export async function togglebutton(req, resp) {
   }
 }
 
-import jwt from "jsonwebtoken";
-
 export async function VerifyUser(req, res) {
   try {
+    res.set({
+      "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+      Pragma: "no-cache",
+      Expires: "0",
+    });
+
     const token = req.cookies.token;
 
     if (!token) {
@@ -248,6 +263,26 @@ export async function VerifyUser(req, res) {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
+    const user = await loginmodel.findById(decoded.user_id);
+
+    if (
+      !user ||
+      !user.activeSessionId ||
+      user.activeSessionId !== decoded.sessionId
+    ) {
+      res.clearCookie("token", {
+        httpOnly: true,
+        secure: false,
+        sameSite: "lax",
+        path: "/",
+      });
+
+      return res.status(401).json({
+        code: "SESSION_REPLACED",
+        message:
+          "Your account has been logged in on another device. Please log in again.",
+      });
+    }
     return res.status(200).json({
       message: "User authenticated",
       data: {
@@ -262,10 +297,16 @@ export async function VerifyUser(req, res) {
     });
   }
 }
-
-
 export async function logoutuser(req, resp) {
   try {
+    const userid = req.user.user_id;
+
+    await loginmodel.findByIdAndUpdate(userid, {
+      $set: {
+        activeSessionId: null,
+      },
+    });
+
     resp.clearCookie("token", {
       httpOnly: true,
       secure: false,

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, useCallback } from "react";
-import axios from "axios";
+import api from "../axiosInstance";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 
@@ -157,36 +157,28 @@ export default function Viewexpenses() {
     try {
       setloading(true);
 
-      const res = await axios.get(`${api_url}/expense/admin/all`, {
-        withCredentials: true,
-      });
+      const res = await api.get(`/expense/admin/all`);
 
       const result = getResponseData(res);
       setdeta(Array.isArray(result) ? result : []);
     } catch (error) {
       // console.log("Expense Fetch Error:", error.message);
 
-      Swal.fire({
-        icon: "error",
-        title: "Unable to Load Expenses",
-        text:
-          error.response?.data?.message ||
-          "Something went wrong while fetching expenses.",
-        confirmButtonColor: primary,
-      });
+
+      if (error.response?.data?.code === "SESSION_REPLACED") {
+        return;
+      }
     } finally {
       setloading(false);
     }
-  }, [api_url]);
+  }, []);
 
   // Fetch Summary API
   const fetchSummary = useCallback(async () => {
     try {
       setsummaryLoading(true);
 
-      const res = await axios.get(`${api_url}/expense/admin/summary`, {
-        withCredentials: true,
-      });
+      const res = await api.get(`/expense/admin/summary`);
 
       const result = getResponseData(res);
 
@@ -201,19 +193,18 @@ export default function Viewexpenses() {
     } finally {
       setsummaryLoading(false);
     }
-  }, [api_url]);
+  }, []);
 
   // Fetch Monthly Report API
   const fetchMonthlyReport = useCallback(async () => {
     try {
       setreportLoading(true);
 
-      const res = await axios.get(`${api_url}/expense/admin/monthly-report`, {
+      const res = await api.get(`/expense/admin/monthly-report`, {
         params: {
           month: selectedMonth,
           year: selectedYear,
         },
-        withCredentials: true,
       });
 
       const result = getResponseData(res);
@@ -224,7 +215,7 @@ export default function Viewexpenses() {
     } finally {
       setreportLoading(false);
     }
-  }, [api_url, selectedMonth, selectedYear]);
+  }, [ selectedMonth, selectedYear]);
 
   useEffect(() => {
     fetchExpenses();
@@ -267,7 +258,7 @@ export default function Viewexpenses() {
 
       return searchMatch && categoryMatch && paidfilter && dateMatch;
     });
-  }, [deta, serchdeta, category, paidsorted , startDate , endDate]);
+  }, [deta, serchdeta, category, paidsorted, startDate, endDate]);
 
   // Sorting
   const sorteddata = useMemo(() => {
@@ -375,9 +366,7 @@ export default function Viewexpenses() {
     if (!confirm.isConfirmed) return;
 
     try {
-      const res = await axios.delete(`${api_url}/expense/admin/delete/${id}`, {
-        withCredentials: true,
-      });
+      const res = await api.delete(`/expense/admin/delete/${id}`);
 
       setdeta((prev) => prev.filter((item) => item._id !== id));
 

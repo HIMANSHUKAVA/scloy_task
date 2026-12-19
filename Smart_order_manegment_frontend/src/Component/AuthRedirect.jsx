@@ -1,7 +1,6 @@
 import React, { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
-
+import api from "../axiosInstance"
 export default function AuthRedirect() {
   const navigate = useNavigate();
   const api_url = import.meta.env.VITE_API_URL;
@@ -12,9 +11,7 @@ export default function AuthRedirect() {
         // console.log("AuthRedirect component started");
         // console.log("API URL:", api_url);
 
-        const res = await axios.get(`${api_url}/auth/verify`, {
-          withCredentials: true,
-        });
+        const res = await api.get(`/auth/verify`);
 
         // console.log("Login Check Response:", res.data);
 

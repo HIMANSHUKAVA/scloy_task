@@ -1,8 +1,7 @@
+
 import React, { useEffect, useState } from "react";
 import { Navigate, Outlet } from "react-router-dom";
-import axios from "axios";
-
-const api_url = import.meta.env.VITE_API_URL;
+import api from "../axiosInstance";
 
 export default function ProtectedRoute({ allowedRole }) {
   const [loading, setLoading] = useState(true);
@@ -14,9 +13,7 @@ export default function ProtectedRoute({ allowedRole }) {
 
     const VerifyUser = async () => {
       try {
-        const res = await axios.get(`${api_url}/auth/verify`, {
-          withCredentials: true,
-        });
+        const res = await api.get("/auth/verify");
 
         if (active) {
           setIsAuthenticated(true);
@@ -25,6 +22,12 @@ export default function ProtectedRoute({ allowedRole }) {
       } catch (error) {
         if (active) {
           setIsAuthenticated(false);
+          setRole(null);
+        }
+
+        // SESSION_REPLACED popup axiosInstance interceptor handle karega.
+        if (error.response?.data?.code === "SESSION_REPLACED") {
+          return;
         }
       } finally {
         if (active) {

@@ -31,7 +31,7 @@ import PhoneIcon from "@mui/icons-material/Phone";
 import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
 import ShoppingCartCheckoutIcon from "@mui/icons-material/ShoppingCartCheckout";
 import PaymentIcon from "@mui/icons-material/Payment";
-
+import api from "../axiosInstance";
 import Swal from "sweetalert2";
 import axios from "axios";
 
@@ -107,10 +107,10 @@ export default function AdminDrawer({ children }) {
     },
 
     {
-      text : "Order Review",
-      to:"/admin/viewreview",
-      icon : <PeopleAltIcon/>
-    }
+      text: "Order Review",
+      to: "/admin/viewreview",
+      icon: <PeopleAltIcon />,
+    },
   ];
 
   // Close mobile drawer and restore focus
@@ -136,13 +136,7 @@ export default function AdminDrawer({ children }) {
 
     if (result.isConfirmed) {
       try {
-        await axios.post(
-          `${api_url}/auth/logout`,
-          {},
-          {
-            withCredentials: true,
-          },
-        );
+        await api.post(`/auth/logout`, {});
 
         localStorage.removeItem("username");
         localStorage.removeItem("email");

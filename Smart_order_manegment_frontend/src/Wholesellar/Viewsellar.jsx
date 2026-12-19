@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import AdminDrawer from "../Admin/AdminDrawer";
-import axios from "axios";
+import api from "../axiosInstance";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 
@@ -43,7 +43,6 @@ import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function Viewsellar() {
   const navigate = useNavigate();
-  const api_url = import.meta.env.VITE_API_URL;
 
   const [deta, setdeta] = useState([]);
   const [loading, setloading] = useState(true);
@@ -81,23 +80,18 @@ export default function Viewsellar() {
     try {
       setloading(true);
 
-      const res = await axios.get(`${api_url}/sellar/viewsellar`, {
-        withCredentials: true,
-      });
+      const res = await api.get(`/sellar/viewsellar`);
 
       setdeta(res.data.data || []);
     } catch (error) {
-      Swal.fire({
-        icon: "error",
-        title: "Failed to Load",
-        text:
-          error.response?.data?.message || "Unable to fetch wholesaler data.",
-        confirmButtonColor: "#3730a3",
-      });
+
+      if (error.response?.data?.code === "SESSION_REPLACED") {
+        return;
+      }
     } finally {
       setloading(false);
     }
-  }, [api_url]);
+  }, []);
 
   useEffect(() => {
     fetchdata();
@@ -250,22 +244,16 @@ export default function Viewsellar() {
     try {
       seteditloading(true);
 
-      const res = await axios.put(
-        `${api_url}/sellar/updatesellar/${editdata._id}`,
-        {
-          Wholesaler_Name: editdata.Wholesaler_Name,
-          Company_Name: editdata.Company_Name,
-          Contact_person: editdata.Contact_person,
-          Mobile_number: editdata.Mobile_number,
-          Email: editdata.Email,
-          Address: editdata.Address,
-          GST_Number: editdata.GST_Number,
-          status: editdata.status,
-        },
-        {
-          withCredentials: true,
-        },
-      );
+      const res = await api.put(`/sellar/updatesellar/${editdata._id}`, {
+        Wholesaler_Name: editdata.Wholesaler_Name,
+        Company_Name: editdata.Company_Name,
+        Contact_person: editdata.Contact_person,
+        Mobile_number: editdata.Mobile_number,
+        Email: editdata.Email,
+        Address: editdata.Address,
+        GST_Number: editdata.GST_Number,
+        status: editdata.status,
+      });
 
       setdeta((prev) =>
         prev.map((item) =>
@@ -310,9 +298,7 @@ export default function Viewsellar() {
     if (!result.isConfirmed) return;
 
     try {
-      const res = await axios.delete(`${api_url}/sellar/deletesellar/${id}`, {
-        withCredentials: true,
-      });
+      const res = await api.delete(`/sellar/deletesellar/${id}`);
 
       setdeta((prev) => prev.filter((item) => item._id !== id));
 

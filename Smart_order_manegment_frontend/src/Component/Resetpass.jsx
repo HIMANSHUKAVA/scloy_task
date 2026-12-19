@@ -12,7 +12,7 @@ import Paper from "@mui/material/Paper";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Swal from "sweetalert2";
-import axios from "axios";
+import api from "../axiosInstance"
 export default function Resetpass() {
   const [password, setpassword] = useState("");
   const [confirmpass, setconfirmpass] = useState("");
@@ -112,8 +112,8 @@ export default function Resetpass() {
 
     setloading(true);
 
-    axios
-      .post(`${api_url}/editauth/reset-password`, {
+    api
+      .post(`/editauth/reset-password`, {
         resettoken: resttoken,
         newpass: password,
         confirmpass: confirmpass,

@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+
+import api from "../axiosInstance";
+
 import { BarChart } from "@mui/x-charts/BarChart";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
@@ -7,15 +9,16 @@ export default function Orderchart() {
   const [orderchart, setorderchart] = useState([]);
   const api_url = import.meta.env.VITE_API_URL;
   useEffect(() => {
-    axios
-      .get(`${api_url}/order/admin/orderchart`, {
-        withCredentials: true,
-      })
+    api
+      .get(`/order/admin/orderchart`)
       .then((res) => {
         setorderchart(res.data.data);
       })
-      .catch((er) => {
+      .catch((error) => {
         // console.log(er);
+        if (error.response?.data?.code === "SESSION_REPLACED") {
+          return;
+        }
       });
   }, []);
 

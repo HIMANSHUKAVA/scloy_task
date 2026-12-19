@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import axios from "axios";
+
 
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -14,7 +14,7 @@ import PersonAddAlt1RoundedIcon from "@mui/icons-material/PersonAddAlt1Rounded";
 import PersonOffRoundedIcon from "@mui/icons-material/PersonOffRounded";
 import TrendingUpRoundedIcon from "@mui/icons-material/TrendingUpRounded";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
-
+import api from "../axiosInstance"
 import Swal from "sweetalert2";
 import AdminDrawer from "./AdminDrawer";
 
@@ -28,16 +28,13 @@ export default function AdminHome() {
   const [deta, setdeta] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const api_url = import.meta.env.VITE_API_URL;
 
   // FETCH USERS
   const fetchUsers = useCallback(async () => {
     setLoading(true);
 
     try {
-      const res = await axios.get(`${api_url}/auth/admin/getdeta`, {
-        withCredentials: true,
-      });
+      const res = await api.get(`/auth/admin/getdeta`);
 
       setdeta(res.data.data || []);
     } catch (er) {
@@ -51,7 +48,7 @@ export default function AdminHome() {
     } finally {
       setLoading(false);
     }
-  }, [api_url]);
+  }, []);
 
   useEffect(() => {
     fetchUsers();

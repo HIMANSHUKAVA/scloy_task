@@ -1,6 +1,16 @@
+# Dependencies
 node_modules/
-.DS_StoreSmart_order_manegment_backend/.env
 
-/Smart_order_manegment_backend/.env
-/Smart_order_manegment_backend/env.zip
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Sensitive files
+env.zip
+
+# Mac files
 .DS_Store
+
+# Logs
+*.log

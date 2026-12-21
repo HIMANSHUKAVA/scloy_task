@@ -1,3 +1,4 @@
+
 import { Cashfree as CashfreePayout } from "cashfree-payout";
 import { Cashfree } from "cashfree-pg";
 
@@ -7,7 +8,6 @@ let cashfreeClient;
 
 export function getCashfreePayoutClient() {
   const clientId = process.env.CASHFREE_PAYOUT_CLIENT_ID?.trim();
-
   const clientSecret = process.env.CASHFREE_PAYOUT_CLIENT_SECRET?.trim();
 
   if (!clientId || !clientSecret) {
@@ -29,6 +29,7 @@ export function getCashfreePayoutClient() {
   return payoutInstance;
 }
 
+// Payment Gateway Client
 export function getCashfreeClient() {
   if (cashfreeClient) return cashfreeClient;
 
@@ -39,7 +40,16 @@ export function getCashfreeClient() {
     throw new Error("Cashfree PG credentials missing");
   }
 
-  cashfreeClient = new Cashfree(Cashfree.SANDBOX, clientId, clientSecret);
+  const environment =
+    process.env.CASHFREE_PG_ENV === "production"
+      ? Cashfree.PRODUCTION
+      : Cashfree.SANDBOX;
+
+  cashfreeClient = new Cashfree(
+    environment,
+    clientId,
+    clientSecret
+  );
 
   return cashfreeClient;
 }

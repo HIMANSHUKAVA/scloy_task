@@ -40,6 +40,15 @@ const OrderSchema = new mongoose.Schema(
           min: 0,
         },
 
+        discountAmount: {
+          type: Number,
+          default: 0,
+        },
+
+        couponCode: {
+          type: String,
+          default: null,
+        },
         quantity: {
           type: Number,
           required: true,
@@ -127,6 +136,29 @@ const OrderSchema = new mongoose.Schema(
     stockRestored: {
       type: Boolean,
       default: false,
+    },
+
+    grandTotal: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+
+    // Coupon Details
+    originalGrandTotal: {
+      type: Number,
+      default: null,
+    },
+
+    discountAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    couponCode: {
+      type: String,
+      default: null,
     },
 
     // Order Status History

@@ -19,6 +19,10 @@ import express from "express";
 
 const payment_route = express.Router();
 
+
+payment_route.get("/cashfree/webhook", (req, res) => {
+  res.status(200).send("Cashfree Webhook Endpoint Running");
+});
 // User: Create Payment
 payment_route.post(
   "/user/createpayment",

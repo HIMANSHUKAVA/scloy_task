@@ -10,6 +10,9 @@ import Allreview from "./Admin/Allreview";
 import Forgetemail from "./Component/Forgetemail";
 import Otp from "./Component/Otp";
 import Resetpass from "./Component/Resetpass";
+import Addcoupan from "./Admin/Addcoupan";
+import Viewcoupan from "./Admin/Viewcoupan";
+import Viewsinglecoupan from "./Admin/Viewsinglecoupan";
 
 // Public Pages
 const Ragister = lazy(() => import("./Component/Ragister"));
@@ -118,9 +121,11 @@ export default function App() {
             <Route path="/admin/viewuser" element={<Users />} />
             <Route path="/admin/notification" element={<Notification />} />
             <Route path="/admin/viewreview" element={<Allreview/>}/>
-
+            <Route path="/admin/addcoupan" element={<Addcoupan/>}/>
             <Route path="/admin/addwholesaller" element={<Add />} />
             <Route path="/admin/viewsellar" element={<Viewsellar />} />
+            <Route path="/admin/viewcoupan" element={<Viewcoupan/>}/>
+            <Route path="/admin/viewsingle/:id" element={<Viewsinglecoupan/>}/>
 
             <Route path="/admin/viewinvoice" element={<Invoice />} />
 

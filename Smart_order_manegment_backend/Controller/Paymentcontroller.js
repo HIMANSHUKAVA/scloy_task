@@ -1,3 +1,4 @@
+
 import {
   createpayment,
   updatepayment,
@@ -5,11 +6,34 @@ import {
   viewpaymentbyid,
 } from "../Model_API/paymentapi.js";
 
+import { UpdateCoupanUsage } from "../Model_API/coupanapi.js";
+import loginmodel from "../Model/LoginModel.js";
 import payment_model from "../Model/payment.js";
 import order_model from "../Model/OrdersModel.js";
 import { getCashfreeClient } from "../config/cashfree.js";
 
-// 1. Create Payment
+// ==========================================
+// VERIFY CASHFREE WEBHOOK SIGNATURE
+// ==========================================
+
+function VerifyCashfreeWebhookSignature(signature, timestamp, rawBody) {
+  if (!signature || !timestamp || !rawBody) {
+    throw new Error("Webhook signature, timestamp or raw body missing");
+  }
+
+  const cashfree = getCashfreeClient();
+
+  return cashfree.PGVerifyWebhookSignature(
+    signature,
+    rawBody,
+    timestamp,
+  );
+}
+
+// ==========================================
+// 1. CREATE PAYMENT
+// ==========================================
+
 export async function Insertpayment(req, resp) {
   try {
     const userid = req.user.user_id;
@@ -23,16 +47,20 @@ export async function Insertpayment(req, resp) {
       });
     }
 
-    // Check order ownership
     if (String(order.userId) !== String(userid)) {
       return resp.status(403).json({
         message: "You are not authorized for this order",
       });
     }
 
-    // Check existing payment
+    if (order.orderStatus === "Cancelled") {
+      return resp.status(400).json({
+        message: "Cancelled order cannot be paid",
+      });
+    }
+
     const existingPayment = await payment_model.findOne({
-      Order_ID: Order_ID,
+      Order_ID,
       Payment_Status: "Pending",
     });
 
@@ -63,13 +91,18 @@ export async function Insertpayment(req, resp) {
       data: result,
     });
   } catch (error) {
+    console.error("Insert Payment Error:", error);
+
     return resp.status(500).json({
       message: error.message,
     });
   }
 }
 
-// 2. View All Payments (Admin)
+// ==========================================
+// 2. VIEW ALL PAYMENTS (ADMIN)
+// ==========================================
+
 export async function Viewallpayment(req, resp) {
   try {
     const result = await viewallpayment();
@@ -85,7 +118,10 @@ export async function Viewallpayment(req, resp) {
   }
 }
 
-// 3. View Payment By ID
+// ==========================================
+// 3. VIEW PAYMENT BY ID
+// ==========================================
+
 export async function Viewpaymentbyid(req, resp) {
   try {
     const { id } = req.params;
@@ -109,7 +145,10 @@ export async function Viewpaymentbyid(req, resp) {
   }
 }
 
-// 4. Payment Success
+// ==========================================
+// 4. PAYMENT SUCCESS (DUMMY ROUTE)
+// ==========================================
+
 export async function Successpayment(req, resp) {
   try {
     const { id } = req.params;
@@ -122,14 +161,12 @@ export async function Successpayment(req, resp) {
       });
     }
 
-    // Already paid payment cannot be processed again
     if (payment.Payment_Status === "Paid") {
       return resp.status(400).json({
         message: "Payment is already processed",
       });
     }
 
-    // Only Pending and Failed payments are allowed
     if (
       payment.Payment_Status !== "Pending" &&
       payment.Payment_Status !== "Failed"
@@ -139,7 +176,6 @@ export async function Successpayment(req, resp) {
       });
     }
 
-    // Find order
     const order = await order_model.findById(payment.Order_ID);
 
     if (!order) {
@@ -148,14 +184,12 @@ export async function Successpayment(req, resp) {
       });
     }
 
-    // Cancelled order cannot be paid
     if (order.orderStatus === "Cancelled") {
       return resp.status(400).json({
         message: "Cancelled order cannot be paid",
       });
     }
 
-    // Update payment as Paid
     const result = await updatepayment(id, {
       Payment_Status: "Paid",
       Payment_Date: new Date(),
@@ -170,13 +204,18 @@ export async function Successpayment(req, resp) {
       data: result,
     });
   } catch (error) {
+    console.error("Success Payment Error:", error);
+
     return resp.status(500).json({
       message: error.message,
     });
   }
 }
 
-// 5. Payment Failed
+// ==========================================
+// 5. PAYMENT FAILED
+// ==========================================
+
 export async function Failedpayment(req, resp) {
   try {
     const { id } = req.params;
@@ -206,13 +245,18 @@ export async function Failedpayment(req, resp) {
       data: result,
     });
   } catch (error) {
+    console.error("Failed Payment Error:", error);
+
     return resp.status(500).json({
       message: error.message,
     });
   }
 }
 
-// 6. View User Payments
+// ==========================================
+// 6. VIEW USER PAYMENTS
+// ==========================================
+
 export async function Viewuserpayment(req, resp) {
   try {
     const userid = req.user.user_id;
@@ -228,39 +272,54 @@ export async function Viewuserpayment(req, resp) {
       data: result,
     });
   } catch (error) {
+    console.error("View User Payment Error:", error);
+
     return resp.status(500).json({
       message: error.message,
     });
   }
 }
 
+// ==========================================
+// 7. CREATE CASHFREE PAYMENT ORDER
+// ==========================================
+
 export async function create_cashfree_payment(req, resp) {
   try {
     const userid = req.user.user_id;
     const { id } = req.params;
 
-    // Customer details from frontend
-    const { customer_phone, customer_name, customer_email } = req.body;
+    // Find user
+    const user = await loginmodel
+      .findById(userid)
+      .select("username email Phone");
 
-    // 1. Validate phone number
-    let phone = String(customer_phone || "").replace(/\D/g, "");
+    if (!user) {
+      return resp.status(404).json({
+        message: "User not found",
+      });
+    }
 
-    // Normalize Indian country code if supplied
+    // Validate phone number
+    let phone = String(user.Phone || "").replace(/\D/g, "");
+
     if (phone.length === 12 && phone.startsWith("91")) {
       phone = phone.slice(2);
     }
 
     if (!/^[6-9]\d{9}$/.test(phone)) {
       return resp.status(400).json({
-        message: "Valid 10-digit customer phone number is required",
+        message: "Valid 10-digit phone number is not available in your profile",
       });
     }
 
-    // 2. Find payment belonging to logged-in user
+    // Find payment
     const payment = await payment_model.findOne({
       _id: id,
       User_ID: userid,
-      Payment_Status: { $in: ["Pending", "Failed"] },
+      Payment_Status: {
+        $in: ["Pending", "Failed"],
+      },
     });
 
     if (!payment) {
@@ -269,7 +328,7 @@ export async function create_cashfree_payment(req, resp) {
       });
     }
 
-    // 3. Find related order
+    // Find order
     const order = await order_model.findById(payment.Order_ID);
 
     if (!order) {
@@ -278,21 +337,19 @@ export async function create_cashfree_payment(req, resp) {
       });
     }
 
-    // 4. Check order ownership
     if (String(order.userId) !== String(userid)) {
       return resp.status(403).json({
         message: "You are not authorized for this order",
       });
     }
 
-    // 5. Cancelled order cannot be paid
     if (order.orderStatus === "Cancelled") {
       return resp.status(400).json({
         message: "Cancelled order cannot be paid",
       });
     }
 
-    // 6. Take amount from database, never from frontend
+    // Validate amount
     const amount = Number(payment.Grand_Total);
 
     if (!Number.isFinite(amount) || amount <= 0) {
@@ -301,7 +358,7 @@ export async function create_cashfree_payment(req, resp) {
       });
     }
 
-    // 7. Validate webhook configuration
+    // Cashfree URLs
     const webhookUrl = process.env.CASHFREE_WEBHOOK_URL;
     const returnUrl = process.env.CASHFREE_RETURN_URL;
 
@@ -311,10 +368,10 @@ export async function create_cashfree_payment(req, resp) {
       });
     }
 
-    // 8. Generate unique Cashfree order ID
+    // Generate Cashfree order ID
     const cashfreeOrderId = `SOM_${payment._id}_${Date.now()}`;
 
-    // 9. Prepare Cashfree request
+    // Cashfree request
     const request = {
       order_id: cashfreeOrderId,
       order_amount: Number(amount.toFixed(2)),
@@ -323,16 +380,20 @@ export async function create_cashfree_payment(req, resp) {
       customer_details: {
         customer_id: String(userid),
         customer_phone: phone,
-        ...(customer_name
+
+        ...(user.username
           ? {
-              customer_name: String(customer_name)
+              customer_name: String(user.username)
                 .replace(/[^a-zA-Z0-9 ]/g, "")
                 .trim()
                 .slice(0, 100),
             }
           : {}),
-        ...(customer_email
-          ? { customer_email: String(customer_email).trim() }
+
+        ...(user.email
+          ? {
+              customer_email: String(user.email).trim(),
+            }
           : {}),
       },
 
@@ -342,21 +403,22 @@ export async function create_cashfree_payment(req, resp) {
       },
     };
 
-    // 10. Create Cashfree order
+    console.log("\n========== CASHFREE ORDER ==========");
+    console.log("Payment ID:", payment._id);
+    console.log("Cashfree Order ID:", cashfreeOrderId);
+    console.log("Amount:", amount);
+
+    // Create Cashfree order
     const cashfree = getCashfreeClient();
+
     const response = await cashfree.PGCreateOrder(request);
-
-    // console.log("Cashfree Order Response:", response.data);
-
     const cashfreeData = response.data;
 
     if (!cashfreeData?.payment_session_id) {
-      return resp.status(502).json({
-        message: "Cashfree did not return a payment session",
-      });
+      throw new Error("Cashfree payment session ID not received");
     }
 
-    // 11. Save Cashfree Order ID in existing payment record
+    // Update local payment
     const updatedPayment = await payment_model.findByIdAndUpdate(
       payment._id,
       {
@@ -364,14 +426,21 @@ export async function create_cashfree_payment(req, resp) {
         Failure_Reason: "",
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       },
     );
 
+    if (!updatedPayment) {
+      throw new Error("Local payment record update failed");
+    }
+
+    console.log("Cashfree Order Created:", cashfreeData.order_id);
+    console.log("Payment Session Received:", true);
+    console.log("========== CASHFREE ORDER END ==========\n");
+
     return resp.status(200).json({
       message: "Cashfree Order Created Successfully",
-
       data: {
         payment_id: updatedPayment._id,
         cashfree_order_id: cashfreeData.order_id,
@@ -382,10 +451,7 @@ export async function create_cashfree_payment(req, resp) {
       },
     });
   } catch (error) {
-    console.error(
-      "Cashfree Create Order Error:",
-      error.response?.data || error,
-    );
+    console.error("Cashfree Create Order Error:", error);
 
     return resp.status(500).json({
       message: "Cashfree order creation failed",
@@ -394,189 +460,215 @@ export async function create_cashfree_payment(req, resp) {
   }
 }
 
-export async function CashfreeWebhook(req, resp) {
+// ==========================================
+// 8. CASHFREE WEBHOOK
+// ==========================================
+
+export async function CashfreeWebhook(req, res) {
+  console.log("\n========== CASHFREE WEBHOOK START ==========");
+
   try {
-    // console.log("🔥 CASHFREE WEBHOOK RECEIVED");
-    // console.log("Headers:", req.headers);
-    // console.log("Raw Body:", req.rawBody);
-    // 1. Get Cashfree webhook headers
+    // Get webhook headers
     const signature = req.headers["x-webhook-signature"];
     const timestamp = req.headers["x-webhook-timestamp"];
 
+    console.log("Webhook URL HIT");
+    console.log("Signature Present:", Boolean(signature));
+    console.log("Timestamp Present:", Boolean(timestamp));
+    console.log("Raw Body Present:", Boolean(req.rawBody));
+
+    // Validate headers and raw body
     if (!signature || !timestamp || !req.rawBody) {
-      return resp.status(400).json({
+      return res.status(400).json({
+        success: false,
         message: "Webhook headers or raw body missing",
       });
     }
 
-    // 2. Verify webhook signature
-    const cashfree = getCashfreeClient();
+    // Verify signature
+    let verifiedEvent;
 
     try {
-      await cashfree.PGVerifyWebhookSignature(
+      verifiedEvent = VerifyCashfreeWebhookSignature(
         signature,
-        req.rawBody,
         timestamp,
+        req.rawBody,
       );
-    } catch (error) {
-      console.error("Invalid Cashfree Webhook Signature:", error.message);
 
-      return resp.status(401).json({
+      console.log("Signature Verified Successfully");
+    } catch (error) {
+      console.error("Signature Verification Failed:", error);
+
+      return res.status(401).json({
+        success: false,
         message: "Invalid webhook signature",
       });
     }
 
-    // 3. Read verified event payload
-    const event = req.body;
-    const eventType = event?.type;
-    const data = event?.data || {};
+    // Get event object
+    const event = verifiedEvent?.object;
 
-    const cashfreeOrderId = data?.order?.order_id || data?.order_id;
-
-    const paymentData = data?.payment || {};
-
-    if (!cashfreeOrderId) {
-      return resp.status(400).json({
-        message: "Cashfree Order ID missing in webhook",
+    if (!event) {
+      return res.status(400).json({
+        success: false,
+        message: "Verified event object missing",
       });
     }
 
-    // 4. Find our existing payment using Cashfree Order ID
+    const cashfreeOrderId = event?.data?.order?.order_id;
+    const paymentData = event?.data?.payment;
+
+    console.log("Event Type:", event.type);
+    console.log("Cashfree Order ID:", cashfreeOrderId);
+    console.log("Payment Data:", paymentData);
+
+    // Validate payload
+    if (!cashfreeOrderId || !paymentData) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid webhook payload",
+      });
+    }
+
+    // Ignore events other than payment success
+    if (event.type !== "PAYMENT_SUCCESS_WEBHOOK") {
+      console.log("Event Ignored:", event.type);
+
+      return res.status(200).json({
+        success: true,
+        message: "Event ignored",
+      });
+    }
+
+    // Check payment status
+    if (paymentData.payment_status !== "SUCCESS") {
+      return res.status(200).json({
+        success: true,
+        message: "Payment is not successful",
+      });
+    }
+
+    // Find local payment
     const payment = await payment_model.findOne({
       Cashfree_Order_ID: cashfreeOrderId,
     });
 
     if (!payment) {
-      console.error("Payment not found for:", cashfreeOrderId);
+      console.error("Local Payment Not Found:", cashfreeOrderId);
 
-      return resp.status(404).json({
-        message: "Payment record not found",
+      return res.status(404).json({
+        success: false,
+        message: "Payment not found",
       });
     }
 
-    // 5. Prevent duplicate webhook processing
-    if (payment.Payment_Status === "Paid") {
-      return resp.status(200).json({
-        message: "Payment already processed",
-      });
-    }
+    console.log("Expected Amount:", payment.Grand_Total);
+    console.log("Received Amount:", paymentData.payment_amount);
 
-    const paymentStatus = String(
-      paymentData.payment_status || "",
-    ).toUpperCase();
-
-    // 6. Verify the transaction amount
-    const notifiedAmount = Number(
-      paymentData.payment_amount ?? data?.order?.order_amount,
+    // Verify amount in paise
+    const expectedAmount = Math.round(
+      Number(payment.Grand_Total) * 100,
     );
 
-    if (
-      !Number.isFinite(notifiedAmount) ||
-      Math.abs(notifiedAmount - Number(payment.Grand_Total)) > 0.01
-    ) {
-      console.error("Cashfree amount mismatch:", {
-        received: notifiedAmount,
-        expected: payment.Grand_Total,
-      });
+    const receivedAmount = Math.round(
+      Number(paymentData.payment_amount) * 100,
+    );
 
-      return resp.status(400).json({
+    console.log("Expected Amount (Paise):", expectedAmount);
+    console.log("Received Amount (Paise):", receivedAmount);
+
+    if (
+      !Number.isFinite(expectedAmount) ||
+      !Number.isFinite(receivedAmount) ||
+      expectedAmount !== receivedAmount
+    ) {
+      console.error("Payment Amount Mismatch");
+
+      return res.status(400).json({
+        success: false,
         message: "Payment amount mismatch",
       });
     }
 
-    // 7. Map Cashfree payment method to our schema enum
-    const paymentGroup = String(paymentData.payment_group || "").toLowerCase();
+    console.log("Payment Amount Matched");
 
-    let paymentMethod;
+    // Find related order before updating payment
+    const order = await order_model.findById(payment.Order_ID);
 
-    if (paymentGroup.includes("upi")) {
-      paymentMethod = "UPI";
-    } else if (paymentGroup.includes("card")) {
-      paymentMethod = "Card";
-    } else if (paymentGroup.includes("netbanking")) {
-      paymentMethod = "Net Banking";
+    if (!order) {
+      throw new Error("Related Order Not Found");
     }
 
-    // 8. Handle successful payment
-    if (
-      eventType === "PAYMENT_SUCCESS_WEBHOOK" &&
-      paymentStatus === "SUCCESS"
-    ) {
-      const transactionId = paymentData.cf_payment_id;
+    // Update payment only if it is not already Paid
+    if (payment.Payment_Status !== "Paid") {
+      const updatedPayment = await payment_model.findOneAndUpdate(
+        {
+          _id: payment._id,
+          Payment_Status: { $ne: "Paid" },
+        },
+        {
+          Payment_Status: "Paid",
+          Payment_Date: paymentData.payment_time
+            ? new Date(paymentData.payment_time)
+            : new Date(),
+          Failure_Reason: "",
+        },
+        {
+          returnDocument: "after",
+          runValidators: true,
+        },
+      );
 
-      if (!transactionId) {
-        return resp.status(400).json({
-          message: "Cashfree transaction ID missing",
-        });
+      console.log("Payment Updated:", updatedPayment?._id);
+
+      // Another webhook may have updated it first
+      if (!updatedPayment) {
+        console.log("Payment was already updated by another webhook");
       }
+    } else {
+      console.log("Payment Already Paid - Checking Remaining Updates");
+    }
 
-      const updatedPayment = await updatepayment(payment._id, {
-        Payment_Status: "Paid",
-        Payment_Date: new Date(
-          paymentData.payment_completion_time || Date.now(),
-        ),
-        Transaction_ID: String(transactionId),
-        ...(paymentMethod ? { Payment_Method: paymentMethod } : {}),
-        Failure_Reason: "",
-      });
-
-      // Update order status, unless the order was cancelled
-      const order = await order_model.findById(payment.Order_ID);
-
-      if (order && order.orderStatus !== "Cancelled") {
+    // Update order only once per webhook execution
+    if (order.orderStatus !== "Cancelled") {
+      if (order.orderStatus !== "Pending") {
         order.orderStatus = "Pending";
         await order.save();
       }
 
-      // console.log("Cashfree Payment Successful:", transactionId);
-
-      return resp.status(200).json({
-        message: "Payment successfully verified and updated",
-        payment: updatedPayment,
-      });
+      console.log("Order Status:", order.orderStatus);
+    } else {
+      console.log("Order is already Cancelled");
     }
 
-    // 9. Handle failed or user-dropped payment
-    const isFailed =
-      paymentStatus === "FAILED" ||
-      paymentStatus === "USER_DROPPED" ||
-      eventType === "PAYMENT_FAILED_WEBHOOK" ||
-      eventType === "PAYMENT_USER_DROPPED_WEBHOOK";
+    // Update coupon usage after successful payment
+    // This function must prevent duplicate usage for the same order.
+    const couponResult = await UpdateCoupanUsage(payment.Order_ID);
 
-    if (isFailed) {
-      if (payment.Payment_Status === "Failed") {
-        return resp.status(200).json({
-          message: "Failed payment already processed",
-        });
-      }
+    console.log("Coupon Usage Result:", couponResult);
 
-      const updatedPayment = await updatepayment(payment._id, {
-        Payment_Status: "Failed",
-        Failure_Reason:
-          paymentData.payment_message ||
-          paymentStatus ||
-          eventType ||
-          "Payment Failed",
-      });
-
-      // console.log("Cashfree Payment Failed:", cashfreeOrderId);
-
-      return resp.status(200).json({
-        message: "Payment failure updated",
-        payment: updatedPayment,
-      });
+    if (couponResult?.success === false) {
+      throw new Error(
+        couponResult.message || "Coupon usage update failed",
+      );
     }
 
-    // 10. Ignore other webhook event types
-    return resp.status(200).json({
-      message: "Webhook received but no payment status change required",
-      eventType,
+    console.log("========== CASHFREE WEBHOOK END ==========");
+
+    return res.status(200).json({
+      success: true,
+      message: "Webhook processed successfully",
     });
   } catch (error) {
-    console.error("Cashfree Webhook Error:", error);
+    console.error("========== CASHFREE WEBHOOK ERROR ==========");
+    console.error("Error Name:", error.name);
+    console.error("Error Message:", error.message);
+    console.error("Full Error:", error);
 
-    return resp.status(500).json({
+    return res.status(500).json({
+      success: false,
       message: "Webhook processing failed",
+      error: error.message,
     });
   }
 }

@@ -65,6 +65,8 @@ export default function Payment() {
   const [loading, setLoading] = useState(true);
   const [paymentLoading, setPaymentLoading] = useState(false);
 
+  const [couponCode, setCouponCode] = useState("");
+  const [couponLoading, setCouponLoading] = useState(false);
   const location = useLocation();
 
   const isFromOrder = location.state?.from === "single view";
@@ -154,37 +156,14 @@ export default function Payment() {
 
     if (!confirmResult.isConfirmed) return;
 
-    const phoneResult = await Swal.fire({
-      title: "Mobile Number",
-      text: "Enter your 10-digit mobile number for Cashfree checkout.",
-      input: "tel",
-      inputPlaceholder: "9876543210",
-      inputAttributes: {
-        maxlength: "10",
-        inputmode: "numeric",
-        autocomplete: "tel",
-      },
-      showCancelButton: true,
-      confirmButtonText: "Proceed",
-      confirmButtonColor: "#4f46e5",
-      inputValidator: (value) => {
-        if (!/^[6-9]\d{9}$/.test(String(value || "").trim())) {
-          return "Please enter a valid 10-digit Indian mobile number.";
-        }
-      },
-    });
-
-    if (!phoneResult.isConfirmed) return;
-
     setPaymentLoading(true);
 
     try {
-      // 1. Create Cashfree order from your backend.
+      // 1. Create Cashfree order through backend
+      // Backend will fetch Phone from logged-in user's database record.
       const createOrderResponse = await api.post(
         `/payment/user/create-cashfree-order/${payment._id}`,
-        {
-          customer_phone: phoneResult.value.trim(),
-        },
+        {},
       );
 
       const paymentSessionId =
@@ -194,13 +173,15 @@ export default function Payment() {
         throw new Error("Cashfree payment session ID not received.");
       }
 
-      // 2. Open Cashfree hosted checkout.
+      // 2. Open Cashfree checkout
       const cashfree = await load({ mode: "sandbox" });
 
       const checkoutResult = await cashfree.checkout({
         paymentSessionId,
         redirectTarget: "_modal",
       });
+
+      console.log("Cashfree Checkout Result:", checkoutResult);
 
       if (checkoutResult?.redirect) {
         await Swal.fire({
@@ -212,8 +193,7 @@ export default function Payment() {
         return;
       }
 
-      // 3. Checkout callback is not final proof of payment.
-      // Wait for the backend webhook to update the payment record.
+      // 3. Verify payment status from backend
       let latestPayment = null;
 
       for (let attempt = 0; attempt < 8; attempt += 1) {
@@ -261,6 +241,7 @@ export default function Payment() {
 
             if (!invoiceWindow) {
               window.URL.revokeObjectURL(pdfUrl);
+
               await Swal.fire({
                 icon: "warning",
                 title: "Popup Blocked",
@@ -273,6 +254,7 @@ export default function Payment() {
             }
           } catch (invoiceError) {
             console.error("Invoice Error:", invoiceError);
+
             await Swal.fire({
               icon: "error",
               title: "Invoice Error",
@@ -295,7 +277,7 @@ export default function Payment() {
         await Swal.fire({
           icon: "info",
           title: "Payment Processing",
-          text: "Cashfree has not confirmed the final status yet. Please check My Orders again in a few moments. Do not pay again until the status is updated.",
+          text: "Cashfree has not confirmed the final status yet. Please check My Orders again.",
           confirmButtonColor: "#4f46e5",
         });
       }
@@ -361,6 +343,125 @@ export default function Payment() {
       </Drawers1>
     );
   }
+
+  const handleApplyCoupon = async () => {
+    if (!couponCode.trim()) {
+      return Swal.fire({
+        icon: "warning",
+        title: "Enter Coupon Code",
+        text: "Please enter a coupon code.",
+      });
+    }
+
+    if (isPaid) return;
+
+    setCouponLoading(true);
+
+    try {
+      const response = await api.post("/coupan/apply", {
+        coupancode: couponCode.trim().toUpperCase(),
+        orderid: order._id,
+      });
+
+      const result = response.data?.data;
+
+      if (!response.data?.success || !result?.success) {
+        throw new Error(
+          response.data?.message || "Coupon could not be applied",
+        );
+      }
+
+      setOrder((prev) => ({
+        ...prev,
+        originalGrandTotal: result.originalAmount,
+        discountAmount: result.discountAmount,
+        couponCode: result.couponCode,
+        grandTotal: result.finalAmount,
+      }));
+
+      setCouponCode("");
+
+      await Swal.fire({
+        icon: "success",
+        title: "Coupon Applied!",
+        html: `
+        <p>Coupon: <b>${result.couponCode}</b></p>
+        <p>You saved <b>₹${formatPrice(result.discountAmount)}</b></p>
+        <p>Final Amount: <b>₹${formatPrice(result.finalAmount)}</b></p>
+      `,
+        confirmButtonColor: "#4f46e5",
+      });
+    } catch (error) {
+      Swal.fire({
+        icon: "error",
+        title: "Coupon Not Applied",
+        text:
+          error.response?.data?.message ||
+          error.message ||
+          "Unable to apply coupon.",
+      });
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
+  const handleRemoveCoupon = async () => {
+    if (isPaid || !order?.couponCode) return;
+
+    const confirmResult = await Swal.fire({
+      title: "Remove Coupon?",
+      text: "Are you sure you want to remove this coupon?",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Yes, Remove",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#dc2626",
+    });
+
+    if (!confirmResult.isConfirmed) return;
+
+    setCouponLoading(true);
+
+    try {
+      const response = await api.delete(`/coupan/remove/${order._id}`);
+
+      const result = response.data?.data;
+
+      if (!response.data?.success || !result?.success) {
+        throw new Error(
+          response.data?.message || "Coupon could not be removed",
+        );
+      }
+
+      setOrder((prev) => ({
+        ...prev,
+        grandTotal: result.finalAmount,
+        originalGrandTotal: null,
+        discountAmount: 0,
+        couponCode: null,
+      }));
+
+      await Swal.fire({
+        icon: "success",
+        title: "Coupon Removed",
+        text: "Original order amount has been restored.",
+        confirmButtonColor: "#4f46e5",
+      });
+    } catch (error) {
+      console.error("REMOVE COUPON ERROR:", error);
+
+      Swal.fire({
+        icon: "error",
+        title: "Unable to Remove Coupon",
+        text:
+          error.response?.data?.message ||
+          error.message ||
+          "Something went wrong.",
+      });
+    } finally {
+      setCouponLoading(false);
+    }
+  };
 
   return (
     <Drawers1>
@@ -856,6 +957,128 @@ export default function Payment() {
 
               <Divider sx={{ my: 2.5 }} />
 
+              {/* APPLY COUPON */}
+
+              <Box
+                sx={{
+                  p: 2,
+                  mb: 3,
+                  border: "1px solid #e5e7eb",
+                  borderRadius: 2.5,
+                  bgcolor: "#fff",
+                }}
+              >
+                <Typography fontWeight={800} sx={{ mb: 1.5 }}>
+                  Apply Coupon
+                </Typography>
+
+                {order.couponCode ? (
+                  <Box
+                    sx={{
+                      p: 2,
+                      borderRadius: 2,
+                      bgcolor: "#ecfdf5",
+                      border: "1px solid #bbf7d0",
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 1,
+                      }}
+                    >
+                      <Box>
+                        <Typography fontWeight={800} color="#047857">
+                          {order.couponCode}
+                        </Typography>
+
+                        <Typography variant="caption" color="#047857">
+                          Coupon applied successfully
+                        </Typography>
+                      </Box>
+
+                      <Button
+                        size="small"
+                        color="error"
+                        onClick={handleRemoveCoupon}
+                        disabled={couponLoading || isPaid}
+                        sx={{ textTransform: "none", fontWeight: 700 }}
+                      >
+                        Remove
+                      </Button>
+                    </Box>
+
+                    <Typography fontWeight={800} color="#059669" sx={{ mt: 1 }}>
+                      You saved ₹{formatPrice(order.discountAmount)}
+                    </Typography>
+                  </Box>
+                ) : (
+                  <Box>
+                    <Box
+                      sx={{
+                        display: "flex",
+                        gap: 1,
+                        alignItems: "stretch",
+                      }}
+                    >
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <input
+                          type="text"
+                          value={couponCode}
+                          onChange={(e) =>
+                            setCouponCode(e.target.value.toUpperCase())
+                          }
+                          placeholder="Enter coupon code"
+                          disabled={couponLoading || isPaid}
+                          style={{
+                            width: "100%",
+                            height: "44px",
+                            padding: "0 12px",
+                            border: "1px solid #cbd5e1",
+                            borderRadius: "8px",
+                            outline: "none",
+                            fontSize: "14px",
+                            boxSizing: "border-box",
+                          }}
+                        />
+                      </Box>
+
+                      <Button
+                        variant="contained"
+                        onClick={handleApplyCoupon}
+                        disabled={couponLoading || isPaid || !couponCode.trim()}
+                        sx={{
+                          px: 2.5,
+                          borderRadius: 2,
+                          textTransform: "none",
+                          fontWeight: 800,
+                          bgcolor: "#4f46e5",
+                          "&:hover": {
+                            bgcolor: "#4338ca",
+                          },
+                        }}
+                      >
+                        {couponLoading ? (
+                          <CircularProgress size={20} color="inherit" />
+                        ) : (
+                          "Apply"
+                        )}
+                      </Button>
+                    </Box>
+
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ display: "block", mt: 1 }}
+                    >
+                      Enter a valid coupon code to get a discount.
+                    </Typography>
+                  </Box>
+                )}
+              </Box>
+
               <Stack spacing={2}>
                 <Stack direction="row" sx={{ justifyContent: "space-between" }}>
                   <Typography sx={{ color: "text.secondary", fontSize: 14 }}>
@@ -877,6 +1100,30 @@ export default function Payment() {
                   </Typography>
                 </Stack>
               </Stack>
+
+              {order.couponCode && (
+                <>
+                  <Stack direction="row" justifyContent="space-between">
+                    <Typography color="text.secondary" fontSize={14}>
+                      Original Total
+                    </Typography>
+
+                    <Typography fontWeight={600}>
+                      ₹{formatPrice(order.originalGrandTotal)}
+                    </Typography>
+                  </Stack>
+
+                  <Stack direction="row" justifyContent="space-between">
+                    <Typography color="success.main" fontSize={14}>
+                      Coupon Discount ({order.couponCode})
+                    </Typography>
+
+                    <Typography fontWeight={700} color="success.main">
+                      - ₹{formatPrice(order.discountAmount)}
+                    </Typography>
+                  </Stack>
+                </>
+              )}
 
               <Divider sx={{ my: 2.5 }} />
 

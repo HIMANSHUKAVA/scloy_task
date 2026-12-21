@@ -20,8 +20,10 @@ import cookieParser from "cookie-parser";
 import pay_route from "./Route/sellarpaymentroute.js";
 import router from "./Route/notificationroute.js";
 import rating_route from "./Route/ratroute.js";
-import expense_router from "./Route/expenseroute.js"
+import expense_router from "./Route/expenseroute.js";
 import f_router from "./Route/forgetroute.js";
+import coupan_route from "./Route/coupanroute.js";
+import coupan_model from "./Model/Coupanm.js";
 dotenv.config({ quiet: true });
 
 const app = express();
@@ -76,7 +78,13 @@ app.use(
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+      "x-webhook-signature",
+      "x-webhook-timestamp",
+      "x-webhook-version",
+    ],
   }),
 );
 
@@ -96,6 +104,8 @@ app.use("/uploads", express.static("uploads"));
 // Database Connection
 await GetMongoConnection();
 
+const count = await coupan_model.countDocuments();
+console.log("Total Coupons:", count);
 // Routes
 app.use("/auth", login_router);
 app.use("/view", product_router);
@@ -110,9 +120,10 @@ app.use("/purchase", purachse_router);
 app.use("/payment", payment_route);
 app.use("/sellarpayment", pay_route);
 app.use(router);
-app.use("/expense" , expense_router)
-app.use("/rating" , rating_route)
-app.use("/editauth" , f_router)
+app.use("/expense", expense_router);
+app.use("/rating", rating_route);
+app.use("/editauth", f_router);
+app.use("/coupan", coupan_route);
 // Start Server
 app.get("/", (req, res) => {
   res.status(200).send("Smart Order Backend Running");

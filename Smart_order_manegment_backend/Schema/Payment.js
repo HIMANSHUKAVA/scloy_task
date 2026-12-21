@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const payment_schema = new mongoose.Schema(
@@ -17,6 +18,7 @@ const payment_schema = new mongoose.Schema(
     Order_Number: {
       type: String,
       required: true,
+      trim: true,
     },
 
     Amount: {
@@ -27,7 +29,15 @@ const payment_schema = new mongoose.Schema(
 
     Payment_Method: {
       type: String,
-      enum: ["UPI", "Card", "Net Banking", "Cash"],
+      enum: [
+        "UPI",
+        "Card",
+        "Net Banking",
+        "Cash",
+        "Pay Later",
+        "Wallet",
+        "Other",
+      ],
       default: "UPI",
     },
 
@@ -35,7 +45,9 @@ const payment_schema = new mongoose.Schema(
       type: String,
       unique: true,
       sparse: true,
+      default: undefined,
     },
+
     Cashfree_Order_ID: {
       type: String,
       default: "",
@@ -81,7 +93,9 @@ const payment_schema = new mongoose.Schema(
       default: "",
     },
   },
-  { timestamps: true },
+  {
+    timestamps: true,
+  }
 );
 
 export default payment_schema;

@@ -34,7 +34,7 @@ import PaymentIcon from "@mui/icons-material/Payment";
 import api from "../axiosInstance";
 import Swal from "sweetalert2";
 import axios from "axios";
-
+import ConfirmationNumberOutlinedIcon from "@mui/icons-material/ConfirmationNumberOutlined";
 const drawerWidth = 260;
 const collapsedWidth = 82;
 
@@ -111,6 +111,11 @@ export default function AdminDrawer({ children }) {
       to: "/admin/viewreview",
       icon: <PeopleAltIcon />,
     },
+    {
+      text : "Coupans", 
+      to : "/admin/viewcoupan",
+      icon : <ConfirmationNumberOutlinedIcon/>
+    }
   ];
 
   // Close mobile drawer and restore focus

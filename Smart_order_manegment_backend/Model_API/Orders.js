@@ -1,34 +1,70 @@
+
 import mongoose from "mongoose";
+
 import order_model from "../Model/OrdersModel.js";
 import product_model from "../Model/ProductModel.js";
 import loginmodel from "../Model/LoginModel.js";
-import { io } from "../app.js";
-import { createpayment } from "./paymentapi.js";
 import payment_model from "../Model/payment.js";
+
 import { generetnotification } from "../Model_API/notificationapi.js";
+
 import {
   SendCancellationEmail,
-  SendOrderEmail,
   SendOrderStatusEmail,
-  SendLowStockEmail,
 } from "../Mail/MailAPI.js";
-import { GenretInvoice } from "./Invoice.js";
-import Counter from "../Schema/Counter.js";
+
+const TAX_PERCENTAGE = 18;
 
 async function SendNotification(type, message, title) {
   try {
     await generetnotification(type, message, title);
   } catch (error) {
-    // console.log("Notification failed:", error.message);
+    console.error("Notification Error:", error.message);
   }
 }
 
+// Common payment data
+function CreatePaymentData(order, userId) {
+  return {
+    Order_ID: order._id,
+    User_ID: userId,
+    Order_Number: order.orderNumber,
+    Amount: order.grandTotal,
+    Subtotal: order.subtotal,
+    Tax: TAX_PERCENTAGE,
+    Tax_Amount: order.taxAmount,
+    Grand_Total: order.grandTotal,
+    Payment_Method: "UPI",
+    Payment_Status: "Pending",
+  };
+}
+
+// Common order number
+function GenerateOrderNumber() {
+  return `ORD-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+}
+
+// 1. Create Single Product Order
 export async function createorder(data, userId) {
   const { id, quantity, taxAmount = 0 } = data;
 
   const session = await mongoose.startSession();
 
   try {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw new Error("Invalid product ID");
+    }
+
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      throw new Error("Invalid quantity");
+    }
+
+    const calculatedTax = Number(taxAmount);
+
+    if (!Number.isFinite(calculatedTax) || calculatedTax < 0) {
+      throw new Error("Invalid tax amount");
+    }
+
     session.startTransaction();
 
     const user = await loginmodel.findById(userId).session(session);
@@ -37,32 +73,37 @@ export async function createorder(data, userId) {
       throw new Error("User not found");
     }
 
-    if (!Number.isInteger(quantity) || quantity < 1) {
-      throw new Error("Invalid quantity");
-    }
-
     const product = await product_model.findById(id).session(session);
 
     if (!product) {
       throw new Error("Product not found");
     }
 
-    if (product.stock < quantity) {
+    // Atomic stock deduction
+    const updatedProduct = await product_model.findOneAndUpdate(
+      {
+        _id: id,
+        stock: { $gte: quantity },
+      },
+      {
+        $inc: { stock: -quantity },
+      },
+      {
+        new: true,
+        session,
+      }
+    );
+
+    if (!updatedProduct) {
       throw new Error("Stock is not available");
     }
 
-    const total_price = product.price * quantity;
-
-    const orderNumber = `ORD-${Date.now()}`;
-
-    // Frontend se calculated tax amount receive ho raha hai
-    const calculatedTax = Number(taxAmount) || 0;
-
-    const grandTotal = total_price + calculatedTax;
+    const subtotal = Number(product.price) * quantity;
+    const grandTotal = subtotal + calculatedTax;
 
     const orderData = {
-      orderNumber,
-      userId,
+      orderNumber: GenerateOrderNumber(),
+      userId: user._id,
 
       products: [
         {
@@ -71,12 +112,15 @@ export async function createorder(data, userId) {
           price: product.price,
           image: product.productImage,
           quantity,
-          total: total_price,
+          total: subtotal,
         },
       ],
 
-      subtotal: total_price,
+      subtotal,
       taxAmount: calculatedTax,
+      originalGrandTotal: grandTotal,
+      discountAmount: 0,
+      couponCode: null,
       grandTotal,
 
       orderStatus: "Pending",
@@ -84,32 +128,24 @@ export async function createorder(data, userId) {
       statusHistory: [
         {
           status: "Pending",
-          updatedBy: userId,
+          updatedBy: user._id,
           note: "Order created, waiting for payment",
         },
       ],
     };
 
-    const [result] = await order_model.create([orderData], { session });
+    const [result] = await order_model.create(
+      [orderData],
+      { session }
+    );
 
-    // Decrease product stock
-    product.stock -= quantity;
-    await product.save({ session });
+    const paymentData = CreatePaymentData(result, user._id);
 
-    const payment = {
-      Order_ID: result._id,
-      User_ID: result.userId,
-      Order_Number: result.orderNumber,
-      Amount: result.grandTotal,
-      Subtotal: result.subtotal,
-      Tax: 18,
-      Tax_Amount: result.taxAmount,
-      Grand_Total: result.grandTotal,
-      Payment_Method: "UPI",
-      Payment_Status: "Pending",
-    };
+    const [paymentResult] = await payment_model.create(
+      [paymentData],
+      { session }
+    );
 
-    const paymentResult = await payment_model.create([payment], { session });
     await session.commitTransaction();
 
     return {
@@ -127,6 +163,7 @@ export async function createorder(data, userId) {
   }
 }
 
+// 2. Get My Orders
 export async function getmyorders(userid) {
   const orders = await order_model
     .find({ userId: userid })
@@ -136,9 +173,10 @@ export async function getmyorders(userid) {
     User_ID: userid,
   });
 
-  const result = orders.map((order) => {
+  return orders.map((order) => {
     const payment = payments.find(
-      (p) => p.Order_ID.toString() === order._id.toString(),
+      (item) =>
+        String(item.Order_ID) === String(order._id)
     );
 
     return {
@@ -146,31 +184,49 @@ export async function getmyorders(userid) {
       payment: payment || null,
     };
   });
-
-  return result;
 }
+
+// 3. Get Single Order
 export async function GstSingleOrder(orderid, userid) {
   const result = await order_model.findOne({
     _id: orderid,
     userId: userid,
   });
 
-  const paymentdetails = await payment_model.findOne({
-    Order_ID: orderid,
-  });
-
   if (!result) {
     throw new Error("Order not found");
-  } else if (!paymentdetails) {
-    throw new Error("payment no found");
   }
+
+  const paymentdetails = await payment_model.findOne({
+    Order_ID: orderid,
+    User_ID: userid,
+  });
+
+  if (!paymentdetails) {
+    throw new Error("Payment not found");
+  }
+
   return {
     order: result,
     payment: paymentdetails,
   };
 }
 
+// 4. Update Order Status (Admin)
 export async function updateorderstatus(orderid, status, adminId) {
+  const allowedStatuses = [
+    "Pending",
+    "Processing",
+    "Shipped",
+    "Out for Delivery",
+    "Delivered",
+    "Cancelled",
+  ];
+
+  if (!allowedStatuses.includes(status)) {
+    throw new Error("Invalid order status");
+  }
+
   const oldOrder = await order_model.findById(orderid);
 
   if (!oldOrder) {
@@ -178,6 +234,11 @@ export async function updateorderstatus(orderid, status, adminId) {
   }
 
   const oldStatus = oldOrder.orderStatus;
+
+  if (oldStatus === "Cancelled" || oldStatus === "Delivered") {
+    throw new Error("This order status cannot be changed");
+  }
+
   const user = await loginmodel.findById(oldOrder.userId);
 
   const result = await order_model.findByIdAndUpdate(
@@ -188,7 +249,7 @@ export async function updateorderstatus(orderid, status, adminId) {
       },
       $push: {
         statusHistory: {
-          status: status,
+          status,
           updatedBy: adminId,
           note: `Order status updated to ${status}`,
         },
@@ -197,65 +258,68 @@ export async function updateorderstatus(orderid, status, adminId) {
     {
       new: true,
       runValidators: true,
-    },
+    }
   );
 
-  // Notification only when status changes
   if (oldStatus !== status) {
     await SendNotification(
       "order",
       `Order ${result.orderNumber} status changed from ${oldStatus} to ${status}`,
-      `Order ${status}`,
+      `Order ${status}`
     );
-  }
 
-  try {
-    await SendOrderStatusEmail(user.email, result, user, oldStatus);
-
-    // console.log("email sended");
-  } catch (error) {
-    // console.log("Order Email Error:", error.message);
+    try {
+      if (user?.email) {
+        await SendOrderStatusEmail(
+          user.email,
+          result,
+          user,
+          oldStatus
+        );
+      }
+    } catch (error) {
+      console.error("Order Status Email Error:", error.message);
+    }
   }
 
   return result;
 }
 
+// 5. Get All Paid Orders (Admin)
 export async function GetAllOderByadmin() {
-  try {
-    const paidPayments = await payment_model
-      .find({
-        Payment_Status: "Paid",
-      })
-      .select("Order_ID");
+  const paidPayments = await payment_model
+    .find({
+      Payment_Status: "Paid",
+    })
+    .select("Order_ID");
 
-    const orderIds = paidPayments.map((item) => item.Order_ID);
+  const orderIds = paidPayments.map((item) => item.Order_ID);
 
-    const result = await order_model
-      .find({
-        _id: { $in: orderIds },
-      })
-      .populate("userId", "username")
-      .sort({ createdAt: -1 });
-
-    return result;
-  } catch (error) {
-    // console.log("GetAllOderByadmin Error:", error);
-    throw error;
-  }
+  return await order_model
+    .find({
+      _id: { $in: orderIds },
+    })
+    .populate("userId", "username")
+    .sort({ createdAt: -1 });
 }
+
+// 6. Cancel Order
 export async function CancelRequest(userid, orderid, reason) {
   const session = await mongoose.startSession();
 
   try {
+    if (!reason || !String(reason).trim()) {
+      throw new Error("Cancellation reason is required");
+    }
+
     session.startTransaction();
 
-    const user = await loginmodel.findById(userid);
+    const user = await loginmodel.findById(userid).session(session);
 
     if (!user) {
       throw new Error("User not found");
     }
 
-    // Step 1: Check order
     const order = await order_model
       .findOne({
         _id: orderid,
@@ -267,39 +331,43 @@ export async function CancelRequest(userid, orderid, reason) {
       throw new Error("Order not found");
     }
 
-    // Step 2: Check cancellation reason
-    if (!reason || !reason.trim()) {
-      throw new Error("Cancellation reason is required");
+    if (order.orderStatus === "Cancelled") {
+      throw new Error("Order is already cancelled");
     }
 
-    // Step 3: Check order status
-    const notAllowedStatus = ["Out for Delivery", "Delivered"];
+    const notAllowedStatus = [
+      "Out for Delivery",
+      "Delivered",
+    ];
 
     if (notAllowedStatus.includes(order.orderStatus)) {
       throw new Error("This order cannot be cancelled");
     }
 
-    // Step 4: Restore product stock
-    for (const item of order.products) {
-      const updatedProduct = await product_model.findByIdAndUpdate(
-        item.productId,
-        {
-          $inc: {
-            stock: item.quantity,
+    // Restore stock only once
+    if (!order.stockRestored) {
+      for (const item of order.products) {
+        const updatedProduct = await product_model.findByIdAndUpdate(
+          item.productId,
+          {
+            $inc: {
+              stock: item.quantity,
+            },
           },
-        },
-        {
-          session,
-          returnDocument: "after",
-        },
-      );
+          {
+            session,
+            new: true,
+          }
+        );
 
-      if (!updatedProduct) {
-        throw new Error("Product not found during stock restoration");
+        if (!updatedProduct) {
+          throw new Error(
+            "Product not found during stock restoration"
+          );
+        }
       }
     }
 
-    // Step 5: Update order status
     const result = await order_model.findByIdAndUpdate(
       orderid,
       {
@@ -307,7 +375,7 @@ export async function CancelRequest(userid, orderid, reason) {
           orderStatus: "Cancelled",
           cancellation: {
             requested: true,
-            reason: reason.trim(),
+            reason: String(reason).trim(),
             status: "Cancelled",
             requestedAt: new Date(),
           },
@@ -322,22 +390,25 @@ export async function CancelRequest(userid, orderid, reason) {
         },
       },
       {
-        returnDocument: "after",
+        new: true,
         runValidators: true,
         session,
-      },
+      }
     );
 
-    // Step 6: Commit transaction
     await session.commitTransaction();
 
-    // Step 7: Send cancellation email
     try {
-      await SendCancellationEmail(user.email, result, user, reason);
-
-      // console.log("Cancellation Email Sent");
+      if (user.email) {
+        await SendCancellationEmail(
+          user.email,
+          result,
+          user,
+          reason
+        );
+      }
     } catch (error) {
-      // console.log("Order Email Error:", error.message);
+      console.error("Cancellation Email Error:", error.message);
     }
 
     return result;
@@ -352,30 +423,34 @@ export async function CancelRequest(userid, orderid, reason) {
   }
 }
 
+// 7. Create Cart Order
 export async function HandlCartapi(data, userid) {
   const { products, taxAmount = 0 } = data;
 
   const session = await mongoose.startSession();
 
   try {
+    if (!Array.isArray(products) || products.length === 0) {
+      throw new Error("Cart is empty");
+    }
+
+    const calculatedTax = Number(taxAmount);
+
+    if (!Number.isFinite(calculatedTax) || calculatedTax < 0) {
+      throw new Error("Invalid tax amount");
+    }
+
     session.startTransaction();
 
-    // Find User
     const user = await loginmodel.findById(userid).session(session);
 
     if (!user) {
       throw new Error("User not found");
     }
 
-    // Validate Cart
-    if (!Array.isArray(products) || products.length === 0) {
-      throw new Error("Cart is empty");
-    }
+    // Combine duplicate product IDs
+    const quantityMap = new Map();
 
-    let subtotal = 0;
-    const orderProducts = [];
-
-    // Loop through Cart Products
     for (const item of products) {
       const { id, quantity } = item;
 
@@ -387,15 +462,43 @@ export async function HandlCartapi(data, userid) {
         throw new Error("Invalid quantity");
       }
 
-      // Find Product
+      const key = String(id);
+
+      quantityMap.set(
+        key,
+        (quantityMap.get(key) || 0) + quantity
+      );
+    }
+
+    let subtotal = 0;
+    const orderProducts = [];
+
+    for (const [id, quantity] of quantityMap.entries()) {
       const product = await product_model.findById(id).session(session);
 
       if (!product) {
         throw new Error("Product not found");
       }
 
-      if (product.stock < quantity) {
-        throw new Error(`Insufficient stock for ${product.productName}`);
+      // Atomic stock deduction
+      const updatedProduct = await product_model.findOneAndUpdate(
+        {
+          _id: id,
+          stock: { $gte: quantity },
+        },
+        {
+          $inc: { stock: -quantity },
+        },
+        {
+          new: true,
+          session,
+        }
+      );
+
+      if (!updatedProduct) {
+        throw new Error(
+          `Insufficient stock for ${product.productName}`
+        );
       }
 
       const total = Number(product.price) * quantity;
@@ -410,32 +513,22 @@ export async function HandlCartapi(data, userid) {
         quantity,
         total,
       });
-
-      // Decrease Stock
-      product.stock -= quantity;
-
-      await product.save({ session });
-    }
-
-    // Calculate Tax
-    const calculatedTax = Number(taxAmount);
-
-    if (!Number.isFinite(calculatedTax) || calculatedTax < 0) {
-      throw new Error("Invalid tax amount");
     }
 
     const grandTotal = subtotal + calculatedTax;
 
-    const orderNumber = `ORD-${Date.now()}`;
-
-    // Create Order
     const orderData = {
-      orderNumber,
+      orderNumber: GenerateOrderNumber(),
       userId: user._id,
       products: orderProducts,
+
       subtotal,
       taxAmount: calculatedTax,
+      originalGrandTotal: grandTotal,
+      discountAmount: 0,
+      couponCode: null,
       grandTotal,
+
       orderStatus: "Pending",
 
       statusHistory: [
@@ -447,27 +540,18 @@ export async function HandlCartapi(data, userid) {
       ],
     };
 
-    const [result] = await order_model.create([orderData], { session });
+    const [result] = await order_model.create(
+      [orderData],
+      { session }
+    );
 
-    // Create Pending Payment
-    const paymentData = {
-      Order_ID: result._id,
-      User_ID: user._id,
-      Order_Number: result.orderNumber,
-      Amount: result.grandTotal,
-      Subtotal: result.subtotal,
-      Tax: 18,
-      Tax_Amount: result.taxAmount,
-      Grand_Total: result.grandTotal,
-      Payment_Method: "UPI",
-      Payment_Status: "Pending",
-    };
+    const paymentData = CreatePaymentData(result, user._id);
 
-    const [paymentResult] = await payment_model.create([paymentData], {
-      session,
-    });
+    const [paymentResult] = await payment_model.create(
+      [paymentData],
+      { session }
+    );
 
-    // Commit Transaction
     await session.commitTransaction();
 
     return {
@@ -485,10 +569,9 @@ export async function HandlCartapi(data, userid) {
   }
 }
 
+// 8. Get Single Order (Admin)
 export async function GetSingleOrderAdmin(orderid) {
-  const result = await order_model.findOne({
-    _id: orderid,
-  });
+  const result = await order_model.findById(orderid);
 
   if (!result) {
     throw new Error("Order not found");

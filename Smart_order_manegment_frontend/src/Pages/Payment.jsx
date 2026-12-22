@@ -335,7 +335,7 @@ export default function Payment() {
           <Button
             variant="contained"
             sx={{ mt: 2 }}
-            onClick={() => navigate("/user/myorders")}
+            onClick={() => navigate("/user/myorder")}
           >
             Back to My Orders
           </Button>
@@ -1184,7 +1184,7 @@ export default function Payment() {
               <Button
                 fullWidth
                 variant="text"
-                onClick={() => navigate("/user/myorders")}
+                onClick={() => navigate("/user/myorder")}
                 sx={{
                   mt: 2,
                   textTransform: "none",

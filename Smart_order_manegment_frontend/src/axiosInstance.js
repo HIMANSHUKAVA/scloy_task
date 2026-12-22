@@ -8,6 +8,7 @@ const api = axios.create({
 });
 
 let sessionAlertShown = false;
+let sessionAlertPromise = null;
 
 api.interceptors.response.use(
   (response) => response,
@@ -21,25 +22,31 @@ api.interceptors.response.use(
     ) {
       error.sessionReplaced = true;
 
-      if (!sessionAlertShown) {
+      // Multiple API requests par ek hi popup show hoga
+      if (!sessionAlertPromise) {
         sessionAlertShown = true;
 
-        // Close any existing component popup
-        Swal.close();
+        sessionAlertPromise = (async () => {
+          // Existing SweetAlert close karo
+          Swal.close();
 
-        await Swal.fire({
-          icon: "warning",
-          title: "Session Expired",
-          text: response.data.message,
-          confirmButtonText: "Login Again",
-          allowOutsideClick: false,
-          allowEscapeKey: false,
-          backdrop: true,
-          heightAuto: false,
-        });
+          await Swal.fire({
+            icon: "warning",
+            title: "Session Expired",
+            text: response.data.message,
+            confirmButtonText: "Login Again",
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            backdrop: true,
+            heightAuto: false,
+          });
 
-        window.location.replace("/");
+          // Login page par ek hi baar redirect
+          window.location.replace("/");
+        })();
       }
+
+      await sessionAlertPromise;
 
       return Promise.reject(error);
     }

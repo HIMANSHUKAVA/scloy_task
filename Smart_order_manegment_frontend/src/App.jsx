@@ -13,6 +13,10 @@ import Resetpass from "./Component/Resetpass";
 import Addcoupan from "./Admin/Addcoupan";
 import Viewcoupan from "./Admin/Viewcoupan";
 import Viewsinglecoupan from "./Admin/Viewsinglecoupan";
+import Returnform from "./Pages/Returnform";
+import ViewReturn from "./Pages/ViewReturn";
+import Viewreturn from "./Admin/Viewreturn";
+import Viewrefund from "./Admin/Viewrefund";
 
 // Public Pages
 const Ragister = lazy(() => import("./Component/Ragister"));
@@ -30,6 +34,7 @@ const Wishlist = lazy(() => import("./Pages/Wishlist"));
 const Cart = lazy(() => import("./Pages/Cart"));
 const Payment = lazy(() => import("./Pages/Payment"));
 const Checkout = lazy(() => import("./Pages/Checkout"));
+
 
 // Admin Pages
 const AdminHome = lazy(() => import("./Admin/AdminHome"));
@@ -107,6 +112,8 @@ export default function App() {
             <Route path="/user/payment/:id" element={<Payment />} />
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/user/review" element={<Myreview/>}/>
+            <Route path="/user/return-refund/:id" element={<Returnform/>}/>
+            <Route path="/user/viewreturn" element={<ViewReturn/>}/>
           </Route>
 
           {/* Admin Protected Routes */}
@@ -126,6 +133,8 @@ export default function App() {
             <Route path="/admin/viewsellar" element={<Viewsellar />} />
             <Route path="/admin/viewcoupan" element={<Viewcoupan/>}/>
             <Route path="/admin/viewsingle/:id" element={<Viewsinglecoupan/>}/>
+            <Route path="/admin/viewrequestbyadmin" element={<Viewreturn/>}/>
+            <Route path="/admin/viewrefund" element={<Viewrefund/>}/>
 
             <Route path="/admin/viewinvoice" element={<Invoice />} />
 

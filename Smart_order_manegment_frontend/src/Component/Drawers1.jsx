@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
-
+import AssignmentReturnIcon from "@mui/icons-material/AssignmentReturn";
 import Box from "@mui/material/Box";
 import Drawer from "@mui/material/Drawer";
 import AppBar from "@mui/material/AppBar";
@@ -18,7 +18,7 @@ import RateReviewIcon from "@mui/icons-material/RateReview";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme } from "@mui/material/styles";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import api from "../axiosInstance"
+import api from "../axiosInstance";
 import MenuIcon from "@mui/icons-material/Menu";
 import GridViewIcon from "@mui/icons-material/GridView";
 import InfoIcon from "@mui/icons-material/Info";
@@ -95,12 +95,18 @@ export default function Drawers1({ children }) {
       to: "/user/review",
       icon: <RateReviewIcon />,
     },
+
+    {
+      text: "Return Request",
+      to: "/user/viewreturn",
+      icon: <RateReviewIcon />,
+    },
   ];
 
   const api_url = import.meta.env.VITE_API_URL;
 
-  const handleLogout = () => {
-    Swal.fire({
+  const handleLogout = async () => {
+    const result = await Swal.fire({
       title: "Logout?",
       text: "Are you sure you want to logout?",
       icon: "question",
@@ -111,24 +117,34 @@ export default function Drawers1({ children }) {
       cancelButtonColor: "#64748b",
       background: "#ffffff",
       color: "#172033",
-    }).then((result) => {
-      if (result.isConfirmed) {
-        api.post(`/auth/logout`, {});
-        localStorage.removeItem("username");
-        localStorage.removeItem("email");
-
-        navigate("/");
-
-        Swal.fire({
-          title: "Logged Out",
-          text: "You have successfully logged out.",
-          icon: "success",
-          confirmButtonColor: "#4f46e5",
-        });
-      }
     });
-  };
 
+    if (!result.isConfirmed) return;
+
+    try {
+      // First complete logout API
+      await api.post("/auth/logout", {});
+
+      // Then clear local storage
+      localStorage.removeItem("username");
+      localStorage.removeItem("email");
+      localStorage.removeItem("userid");
+      localStorage.removeItem("userId");
+
+      // Finally redirect
+      navigate("/", { replace: true });
+    } catch (error) {
+      console.error("Logout Error:", error);
+
+      Swal.fire({
+        icon: "error",
+        title: "Logout Failed",
+        text:
+          error.response?.data?.message ||
+          "Unable to logout. Please try again.",
+      });
+    }
+  };
   const handleWishlist = () => {
     navigate("/wishlist");
     if (mobile) setOpen(false);

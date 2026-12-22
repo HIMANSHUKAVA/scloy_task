@@ -1,9 +1,9 @@
+
 import jwt from "jsonwebtoken";
 import loginmodel from "../Model/LoginModel.js";
 
 export async function VarifyTokenMiddlware(req, resp, next) {
   try {
-    // JWT cookie se read hoga
     const token = req.cookies?.token;
 
     if (!token) {
@@ -12,7 +12,6 @@ export async function VarifyTokenMiddlware(req, resp, next) {
       });
     }
 
-    // Verify JWT
     const decode = jwt.verify(token, process.env.JWT_SECRET);
 
     const user = await loginmodel
@@ -25,14 +24,18 @@ export async function VarifyTokenMiddlware(req, resp, next) {
       });
     }
 
-    if (!decode.sessionId || user.activeSessionId !== decode.sessionId) {
-      resp.clearCookie("token", {
-        httpOnly: true,
-        secure: false,
-        sameSite: "lax",
-        path : "/"
+    // Normal logout: activeSessionId null hai
+    if (!user.activeSessionId) {
+      return resp.status(401).json({
+        message: "Please login again",
       });
+    }
 
+    // Another device login: session ID mismatch
+    if (
+      !decode.sessionId ||
+      String(user.activeSessionId) !== String(decode.sessionId)
+    ) {
       return resp.status(401).json({
         code: "SESSION_REPLACED",
         message:
@@ -41,8 +44,8 @@ export async function VarifyTokenMiddlware(req, resp, next) {
     }
 
     req.user = decode;
-
     next();
+
   } catch (error) {
     return resp.status(401).json({
       message: "Invalid or expired token",

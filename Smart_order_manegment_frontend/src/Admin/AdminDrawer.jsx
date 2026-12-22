@@ -115,6 +115,11 @@ export default function AdminDrawer({ children }) {
       text : "Coupans", 
       to : "/admin/viewcoupan",
       icon : <ConfirmationNumberOutlinedIcon/>
+    },
+    {
+      text : "Return request",
+      to : "/admin/viewrequestbyadmin",
+      icon : <PaymentOutlinedIcon/>
     }
   ];
 

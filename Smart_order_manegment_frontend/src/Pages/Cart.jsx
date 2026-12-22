@@ -32,7 +32,7 @@ export default function Cart() {
   const [deta, setdeta] = useState([]);
   const [loading, setloading] = useState(true);
   const navigate = useNavigate();
-
+const api_url = import.meta.env.VITE_API_URL;
   // Fetch Cart
   const FetchCart = async () => {
     try {

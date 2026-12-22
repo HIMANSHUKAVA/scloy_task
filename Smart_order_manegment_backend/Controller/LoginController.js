@@ -1,3 +1,4 @@
+
 import {
   DeleteById,
   Generettoke,
@@ -9,17 +10,33 @@ import {
   UpdateById,
   UpdateActivesesison,
 } from "../Model_API/Login.js";
-import jwt from "jsonwebtoken";
 
+import jwt from "jsonwebtoken";
 import loginmodel from "../Model/LoginModel.js";
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
+
+const cookieOptions = {
+  httpOnly: true,
+  secure: false,
+  sameSite: "lax",
+  path: "/",
+  maxAge: 30 * 24 * 60 * 60 * 1000,
+};
+
+const clearTokenCookie = (resp) => {
+  resp.clearCookie("token", {
+    httpOnly: true,
+    secure: false,
+    sameSite: "lax",
+    path: "/",
+  });
+};
 
 export async function ragisteruser(req, resp) {
   try {
     const { username, email, password } = req.body;
 
-    // 1. Check existing user
     const existingUser = await loginmodel.findOne({
       email: email.trim().toLowerCase(),
     });
@@ -30,10 +47,8 @@ export async function ragisteruser(req, resp) {
       });
     }
 
-    // 2. Hash password
     const newpass = await bcrypt.hash(password, 10);
 
-    // 3. Create user object
     const user = {
       username,
       email: email.trim().toLowerCase(),
@@ -41,22 +56,15 @@ export async function ragisteruser(req, resp) {
       role: "User",
     };
 
-    // 4. Save user
     const result = await RagisterAPI(user);
 
     const sessionId = crypto.randomUUID();
 
     await UpdateActivesesison(result._id, sessionId);
 
-    // 5. Generate token
     const token = Generettoke(result, sessionId);
 
-    resp.cookie("token", token, {
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax",
-      maxAge: 30 * 24 * 60 * 60 * 1000,
-    });
+    resp.cookie("token", token, cookieOptions);
 
     return resp.status(201).json({
       message: "User created successfully",
@@ -68,7 +76,6 @@ export async function ragisteruser(req, resp) {
       },
     });
   } catch (error) {
-    // Duplicate email index error
     if (error.code === 11000) {
       return resp.status(409).json({
         message: "Email already registered",
@@ -111,16 +118,9 @@ export async function loginuser(req, resp) {
 
     await UpdateActivesesison(result._id, sessionId);
 
-    // Generate JWT
     const token = Generettoke(result, sessionId);
 
-    // Set HttpOnly Cookie
-    resp.cookie("token", token, {
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax",
-      maxAge: 30 * 24 * 60 * 60 * 1000,
-    });
+    resp.cookie("token", token, cookieOptions);
 
     return resp.status(200).json({
       message: "Login successful",
@@ -159,17 +159,18 @@ export async function findbyid(req, resp) {
     const result = await GetUserById(id);
 
     if (!result) {
-      resp.status(500).json({
-        message: "User Not FOounr",
+      return resp.status(404).json({
+        message: "User Not Found",
       });
     }
-    resp.status(201).json({
-      message: "user found",
+
+    return resp.status(200).json({
+      message: "User found",
       deta: result,
     });
   } catch (error) {
-    resp.status(500).json({
-      message: "id method occured problem catch block executed",
+    return resp.status(500).json({
+      message: "Find user method failed",
     });
   }
 }
@@ -193,7 +194,7 @@ export async function updatebyid(req, resp) {
     });
   } catch (error) {
     if (error.message.includes("Email already registered")) {
-      resp.status(409).json({
+      return resp.status(409).json({
         message: error.message,
       });
     }
@@ -208,13 +209,15 @@ export async function updatebyid(req, resp) {
 export async function deletebyid(req, resp) {
   try {
     const id = req.params.id;
-    const result = DeleteById(id);
-    resp.status(201).json({
+
+    await DeleteById(id);
+
+    return resp.status(200).json({
       message: "User Deleted",
     });
   } catch (error) {
-    resp.status(500).json({
-      message: "Error Occured by Deletd method",
+    return resp.status(500).json({
+      message: "Error Occurred while deleting user",
     });
   }
 }
@@ -253,7 +256,7 @@ export async function VerifyUser(req, res) {
       Expires: "0",
     });
 
-    const token = req.cookies.token;
+    const token = req.cookies?.token;
 
     if (!token) {
       return res.status(401).json({
@@ -263,19 +266,24 @@ export async function VerifyUser(req, res) {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    const user = await loginmodel.findById(decoded.user_id);
+    const user = await loginmodel
+      .findById(decoded.user_id)
+      .select("activeSessionId isActive username role");
+
+    if (!user || user.isActive === false) {
+      clearTokenCookie(res);
+
+      return res.status(401).json({
+        message: "Please login again",
+      });
+    }
 
     if (
-      !user ||
+      !decoded.sessionId ||
       !user.activeSessionId ||
-      user.activeSessionId !== decoded.sessionId
+      String(user.activeSessionId) !== String(decoded.sessionId)
     ) {
-      res.clearCookie("token", {
-        httpOnly: true,
-        secure: false,
-        sameSite: "lax",
-        path: "/",
-      });
+      clearTokenCookie(res);
 
       return res.status(401).json({
         code: "SESSION_REPLACED",
@@ -283,6 +291,7 @@ export async function VerifyUser(req, res) {
           "Your account has been logged in on another device. Please log in again.",
       });
     }
+
     return res.status(200).json({
       message: "User authenticated",
       data: {
@@ -292,11 +301,23 @@ export async function VerifyUser(req, res) {
       },
     });
   } catch (error) {
+    if (error.name === "TokenExpiredError") {
+      clearTokenCookie(res);
+
+      return res.status(401).json({
+        code: "TOKEN_EXPIRED",
+        message: "Session expired. Please login again",
+      });
+    }
+
+    clearTokenCookie(res);
+
     return res.status(401).json({
-      message: "Session expired. Please login again",
+      message: "Invalid session. Please login again",
     });
   }
 }
+
 export async function logoutuser(req, resp) {
   try {
     const userid = req.user.user_id;
@@ -307,11 +328,7 @@ export async function logoutuser(req, resp) {
       },
     });
 
-    resp.clearCookie("token", {
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax",
-    });
+    clearTokenCookie(resp);
 
     return resp.status(200).json({
       message: "Logout Successfully",

@@ -138,12 +138,6 @@ const OrderSchema = new mongoose.Schema(
       default: false,
     },
 
-    grandTotal: {
-      type: Number,
-      required: true,
-      min: 0,
-    },
-
     // Coupon Details
     originalGrandTotal: {
       type: Number,

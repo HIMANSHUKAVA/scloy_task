@@ -1,4 +1,3 @@
-
 import {
   DeleteById,
   Generettoke,
@@ -9,6 +8,7 @@ import {
   ToggleActiveButton,
   UpdateById,
   UpdateActivesesison,
+  UpdateByIdAndUser,
 } from "../Model_API/Login.js";
 
 import jwt from "jsonwebtoken";
@@ -129,6 +129,7 @@ export async function loginuser(req, resp) {
         username: result.username,
         email: result.email,
         role: result.role,
+        number : result.Phone
       },
     });
   } catch (error) {
@@ -178,9 +179,45 @@ export async function findbyid(req, resp) {
 export async function updatebyid(req, resp) {
   try {
     const id = req.params.id;
-    const { username, email } = req.body;
+    const { username, email , password , phone } = req.body;
 
     const result = await UpdateById(id, { username, email });
+
+    if (!result) {
+      return resp.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    return resp.status(200).json({
+      message: "User updated successfully",
+      data: result,
+    });
+  } catch (error) {
+    if (error.message.includes("Email already registered")) {
+      return resp.status(409).json({
+        message: error.message,
+      });
+    }
+
+    return resp.status(500).json({
+      message: "Update method failed",
+      error: error.message,
+    });
+  }
+}
+
+export async function updateuser(req, resp) {
+  try {
+    const id = req.params.id;
+    const { username, email, phone, password } = req.body;
+
+    const result = await UpdateByIdAndUser(id, {
+      username,
+      email,
+      phone,
+      password,
+    });
 
     if (!result) {
       return resp.status(404).json({

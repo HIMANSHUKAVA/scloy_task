@@ -72,6 +72,24 @@ export async function UpdateById(id, user) {
   return result;
 }
 
+export async function UpdateByIdAndUser(id, user) {
+  const existing_user = await loginmodel.findOne({
+    email: user.email,
+    _id: { $ne: id },
+  });
+
+  if (existing_user) {
+    throw new Error("Email already registered. Please use a different email.");
+  }
+
+  const result = await loginmodel.findByIdAndUpdate(id, user, {
+    new: true,
+    runValidators: true,
+  });
+
+  return result;
+}
+
 export async function DeleteById(id) {
   const result = await loginmodel.findByIdAndDelete(id);
 

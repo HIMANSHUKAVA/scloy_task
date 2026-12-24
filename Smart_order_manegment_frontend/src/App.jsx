@@ -1,4 +1,3 @@
-
 import React, { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
@@ -17,6 +16,7 @@ import Returnform from "./Pages/Returnform";
 import ViewReturn from "./Pages/ViewReturn";
 import Viewreturn from "./Admin/Viewreturn";
 import Viewrefund from "./Admin/Viewrefund";
+import EditUser from "./Pages/EditUser";
 
 // Public Pages
 const Ragister = lazy(() => import("./Component/Ragister"));
@@ -34,7 +34,6 @@ const Wishlist = lazy(() => import("./Pages/Wishlist"));
 const Cart = lazy(() => import("./Pages/Cart"));
 const Payment = lazy(() => import("./Pages/Payment"));
 const Checkout = lazy(() => import("./Pages/Checkout"));
-
 
 // Admin Pages
 const AdminHome = lazy(() => import("./Admin/AdminHome"));
@@ -95,8 +94,8 @@ export default function App() {
           <Route path="/ragister" element={<Ragister />} />
           <Route path="/drawer" element={<Drawers1 />} />
           <Route path="/admindrawer" element={<AdminDrawer />} />
-          <Route path="/forget" element={<Forgetemail/>}/>
-          <Route path="/otp/:email" element={<Otp/>}/>
+          <Route path="/forget" element={<Forgetemail />} />
+          <Route path="/otp/:email" element={<Otp />} />
           <Route path="/reset/pass" element={<Resetpass />} />
 
           {/* User Protected Routes */}
@@ -111,9 +110,10 @@ export default function App() {
             <Route path="/cart" element={<Cart />} />
             <Route path="/user/payment/:id" element={<Payment />} />
             <Route path="/checkout" element={<Checkout />} />
-            <Route path="/user/review" element={<Myreview/>}/>
-            <Route path="/user/return-refund/:id" element={<Returnform/>}/>
-            <Route path="/user/viewreturn" element={<ViewReturn/>}/>
+            <Route path="/user/review" element={<Myreview />} />
+            <Route path="/user/return-refund/:id" element={<Returnform />} />
+            <Route path="/user/viewreturn" element={<ViewReturn />} />
+            <Route path="/user/profile-edit/:id" element={<EditUser />} />
           </Route>
 
           {/* Admin Protected Routes */}
@@ -127,14 +127,17 @@ export default function App() {
             <Route path="/admin/contectsreq" element={<ContectView />} />
             <Route path="/admin/viewuser" element={<Users />} />
             <Route path="/admin/notification" element={<Notification />} />
-            <Route path="/admin/viewreview" element={<Allreview/>}/>
-            <Route path="/admin/addcoupan" element={<Addcoupan/>}/>
+            <Route path="/admin/viewreview" element={<Allreview />} />
+            <Route path="/admin/addcoupan" element={<Addcoupan />} />
             <Route path="/admin/addwholesaller" element={<Add />} />
             <Route path="/admin/viewsellar" element={<Viewsellar />} />
-            <Route path="/admin/viewcoupan" element={<Viewcoupan/>}/>
-            <Route path="/admin/viewsingle/:id" element={<Viewsinglecoupan/>}/>
-            <Route path="/admin/viewrequestbyadmin" element={<Viewreturn/>}/>
-            <Route path="/admin/viewrefund" element={<Viewrefund/>}/>
+            <Route path="/admin/viewcoupan" element={<Viewcoupan />} />
+            <Route
+              path="/admin/viewsingle/:id"
+              element={<Viewsinglecoupan />}
+            />
+            <Route path="/admin/viewrequestbyadmin" element={<Viewreturn />} />
+            <Route path="/admin/viewrefund" element={<Viewrefund />} />
 
             <Route path="/admin/viewinvoice" element={<Invoice />} />
 
@@ -143,10 +146,7 @@ export default function App() {
               element={<Addpurchaseorder />}
             />
             <Route path="/admin/recivestock" element={<ReciveStock />} />
-            <Route
-              path="/admin/viewpurchaseorder"
-              element={<Viewpurchase />}
-            />
+            <Route path="/admin/viewpurchaseorder" element={<Viewpurchase />} />
             <Route
               path="/admin/editpurchaseorder/:id"
               element={<EditPurchae />}

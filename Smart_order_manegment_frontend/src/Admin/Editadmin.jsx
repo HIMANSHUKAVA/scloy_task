@@ -1,4 +1,4 @@
-import api from "../axiosInstance"
+import api from "../axiosInstance";
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminDrawer from "./AdminDrawer";
@@ -9,14 +9,15 @@ import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
 import Swal from "sweetalert2";
 import PageHeader from "../ReuseComponent/PageHeader";
+
 export default function Editadmin() {
-  const api_url = import.meta.env.VITE_API_URL;
   const userId = localStorage.getItem("userId");
   const navigate = useNavigate();
 
   const [deta, setdeta] = useState({
     username: "",
     email: "",
+    Phone: "",
   });
 
   const [newpass, setnewpass] = useState("");
@@ -32,12 +33,13 @@ export default function Editadmin() {
       setdeta({
         username: res.data.deta?.username || "",
         email: res.data.deta?.email || "",
+        Phone: res.data.deta?.Phone || "",
       });
     } catch (error) {
-
       if (error.response?.data?.code === "SESSION_REPLACED") {
         return;
       }
+      console.log(error);
     } finally {
       setLoading(false);
     }
@@ -96,6 +98,14 @@ export default function Editadmin() {
     },
     {
       id: 3,
+      name: "Phone",
+      label: "Enter the phone number",
+      type: "tel",
+      value: deta.Phone,
+      event: handleChange,
+    },
+    {
+      id: 4,
       name: "password",
       label: "Enter the new password",
       type: "password",
@@ -103,7 +113,7 @@ export default function Editadmin() {
       event: handleNewPassword,
     },
     {
-      id: 4,
+      id: 5,
       name: "confirmpass",
       label: "Enter the confirm password",
       type: "password",
@@ -125,6 +135,12 @@ export default function Editadmin() {
       newErrors.email = "Email is required";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(deta.email)) {
       newErrors.email = "Please enter a valid email";
+    }
+
+    if (!deta.Phone.trim()) {
+      newErrors.Phone = "Phone number is required";
+    } else if (!/^[0-9]{10}$/.test(deta.Phone.trim())) {
+      newErrors.Phone = "Enter a valid 10 digit phone number";
     }
 
     if (newpass) {
@@ -173,13 +189,17 @@ export default function Editadmin() {
     const updatedData = {
       username: deta.username.trim(),
       email: deta.email.trim(),
+      Phone: deta.Phone.trim(),
       password: newpass,
     };
 
     try {
       setSubmitting(true);
 
-      await api.put(`/auth/admin/updatebyuser/${userId}`, updatedData);
+      await api.put(
+        `/auth/admin/updatebyuser/${userId}`,
+        updatedData
+      );
 
       await Swal.fire({
         title: "Updated!",
@@ -211,15 +231,13 @@ export default function Editadmin() {
         }}
       >
         <PageHeader
-          // title="Wholesaler Management"
-          // subtitle="View, search and manage all your wholesalers."
           backPath="/admin/home"
           breadcrumbs={[
             { label: "Dashboard", path: "/admin/home" },
-
             { label: "Edit AdminDetails" },
           ]}
         />
+
         <Box sx={{ mb: 3 }}>
           <Typography variant="h5" fontWeight={700} color="#20243a">
             Edit Admin
@@ -272,6 +290,11 @@ export default function Editadmin() {
                   helperText={errors[item.name] || ""}
                   onChange={item.event}
                   disabled={submitting}
+                  inputProps={
+                    item.name === "Phone"
+                      ? { maxLength: 10, inputMode: "numeric" }
+                      : {}
+                  }
                   autoComplete={
                     item.name === "password" || item.name === "confirmpass"
                       ? "new-password"

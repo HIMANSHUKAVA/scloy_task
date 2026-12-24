@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import AssignmentReturnIcon from "@mui/icons-material/AssignmentReturn";
 import Box from "@mui/material/Box";
+import EditIcon from "@mui/icons-material/Edit";
 import Drawer from "@mui/material/Drawer";
 import AppBar from "@mui/material/AppBar";
 import Toolbar from "@mui/material/Toolbar";
@@ -32,6 +33,7 @@ import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
 import AccountCircleIcon from "@mui/icons-material/AccountCircle";
 import Swal from "sweetalert2";
 import axios from "axios";
+import Badge from "@mui/material/Badge";
 
 export default function Drawers1({ children }) {
   // const [open, setOpen] = useState(true);
@@ -42,6 +44,52 @@ export default function Drawers1({ children }) {
 
   const navigate = useNavigate();
   const location = useLocation();
+
+  const [cart, setcart] = useState([]);
+  const [wish, setwish] = useState([]);
+  async function getcardeta() {
+    try {
+      const res = await api.get(`/cart/user/cartlist`);
+      setcart(res.data.data || []);
+    } catch (er) {
+      console.log(er.message);
+    }
+  }
+
+async function getwishlist() {
+  try {
+    const res = await api.get(`/wish/user/viewlist`);
+    setwish(res.data.deta || []);
+    console.log("Wishlist Data:", res.data.deta);
+  } catch (er) {
+    console.log(er.message);
+  }
+}
+
+  useEffect(() => {
+    getcardeta();
+    getwishlist();
+
+    const handleCartUpdate = () => {
+      getcardeta();
+    };
+
+    const handleWishUpdate = () => {
+      getwishlist();
+    };
+
+    window.addEventListener("cartUpdated", handleCartUpdate);
+    window.addEventListener("wishlistUpdated", handleWishUpdate);
+
+    return () => {
+      window.removeEventListener("cartUpdated", handleCartUpdate);
+      window.removeEventListener("wishlistUpdated", handleWishUpdate);
+    };
+  }, []);
+  const wishcount = wish.length;
+  const cartcount = cart.length;
+
+  console.log(wishcount);
 
   const menuButtonRef = useRef(null);
 
@@ -299,17 +347,42 @@ export default function Drawers1({ children }) {
             mb: 1.5,
           }}
         >
-          <Avatar
-            sx={{
-              width: 38,
-              height: 38,
-              bgcolor: "#312e81",
-              color: "#c7d2fe",
-            }}
+          <Box
+            sx={{ position: "relative", width: 38, height: 38, flexShrink: 0 }}
           >
-            <AccountCircleIcon />
-          </Avatar>
+            <Avatar
+              sx={{
+                width: 38,
+                height: 38,
+                bgcolor: "#312e81",
+                color: "#c7d2fe",
+              }}
+            >
+              <AccountCircleIcon />
+            </Avatar>
 
+            <IconButton
+              size="small"
+              onClick={() =>
+                navigate(`/user/profile-edit/${localStorage.getItem("userId")}`)
+              }
+              sx={{
+                position: "absolute",
+                bottom: -5,
+                right: -7,
+                width: 21,
+                height: 21,
+                bgcolor: "#6366f1",
+                color: "#fff",
+                border: "2px solid #111827",
+                "&:hover": {
+                  bgcolor: "#4f46e5",
+                },
+              }}
+            >
+              <EditIcon sx={{ fontSize: 12 }} />
+            </IconButton>
+          </Box>
           {open && (
             <Box sx={{ minWidth: 0 }}>
               <Typography
@@ -425,10 +498,17 @@ export default function Drawers1({ children }) {
                 },
               }}
             >
-              <FavoriteBorderIcon />
+              <Badge
+                badgeContent={wishcount}
+                color="error"
+                max={99}
+                showZero={false}
+                overlap="circular"
+              >
+                <FavoriteBorderIcon />
+              </Badge>
             </IconButton>
           </Tooltip>
-
           <Tooltip title="Shopping Cart">
             <IconButton
               onClick={handleCart}
@@ -442,7 +522,15 @@ export default function Drawers1({ children }) {
                 },
               }}
             >
-              <ShoppingCartOutlinedIcon />
+              <Badge
+                badgeContent={cartcount}
+                color="primary"
+                max={99}
+                showZero={false}
+                overlap="circular"
+              >
+                <ShoppingCartOutlinedIcon />
+              </Badge>
             </IconButton>
           </Tooltip>
         </Toolbar>

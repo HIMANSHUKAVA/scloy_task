@@ -77,6 +77,9 @@ export default function Wishlist() {
 
           setwishlist((prev) => prev.filter((item) => item._id !== id));
 
+          // Update Drawer Wishlist Badge Instantly
+          window.dispatchEvent(new Event("wishlistUpdated"));
+
           Swal.fire({
             title: "Removed!",
             text:

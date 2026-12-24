@@ -56,11 +56,19 @@ export default function Login() {
     try {
       const res = await api.post(`/auth/login-check`, deta);
 
+      console.log(res);
+      
+
       localStorage.setItem("username", res.data.data.username);
       localStorage.setItem("email", res.data.data.email);
       localStorage.setItem("role", res.data.data.role);
       localStorage.setItem("userId", res.data.data.id);
-      localStorage.setItem("numner", res.data.data.number)
+      localStorage.setItem("numner",  res.data.data.number)
+
+
+
+      
+      
 
       setdeta({
         email: "",

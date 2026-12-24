@@ -32,7 +32,7 @@ export default function Cart() {
   const [deta, setdeta] = useState([]);
   const [loading, setloading] = useState(true);
   const navigate = useNavigate();
-const api_url = import.meta.env.VITE_API_URL;
+  const api_url = import.meta.env.VITE_API_URL;
   // Fetch Cart
   const FetchCart = async () => {
     try {
@@ -98,6 +98,7 @@ const api_url = import.meta.env.VITE_API_URL;
   };
 
   // Delete Cart Item
+  // Delete Cart Item
   const HandleDeleteCart = async (id) => {
     const result = await Swal.fire({
       title: "Remove Product?",
@@ -115,6 +116,9 @@ const api_url = import.meta.env.VITE_API_URL;
 
     try {
       const res = await api.delete(`/cart/user/removecart/${id}`);
+
+      // Update Cart Drawer Badge Instantly
+      window.dispatchEvent(new Event("cartUpdated"));
 
       await Swal.fire({
         title: "Removed!",

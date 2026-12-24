@@ -87,7 +87,7 @@ async function getwishlist() {
     };
   }, []);
   const wishcount = wish.length;
-  const cartcount = cart.length;
+  const cartcount = cart.length-1;
 
   console.log(wishcount);
 

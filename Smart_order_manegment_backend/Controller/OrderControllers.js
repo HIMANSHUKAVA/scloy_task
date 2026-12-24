@@ -7,16 +7,14 @@ import {
   GstSingleOrder,
   HandlCartapi,
   updateorderstatus,
+  AddProductToOrder,
+  EditUnpaidOrder,
 } from "../Model_API/Orders.js";
 import { io } from "../app.js";
 import order_model from "../Model/OrdersModel.js";
 import { generetnotification } from "../Model_API/notificationapi.js";
 
 export async function create_order_user(req, resp) {
-  // console.log("CREATE ORDER CONTROLLER HIT");
-  // console.log("BODY:", req.body);
-  // console.log("USER:", req.user);
-
   const { id, quantity, taxAmount } = req.body;
   const userid = req.user.user_id;
 
@@ -248,7 +246,6 @@ export async function createcartcontroller(req, resp) {
 export async function GetAllSingleorder(req, resp) {
   try {
     const orderid = req.params.id;
-    
 
     const result = await GetSingleOrderAdmin(orderid);
 
@@ -259,6 +256,52 @@ export async function GetAllSingleorder(req, resp) {
     });
   } catch (error) {
     return resp.status(500).json({
+      message: error.message,
+    });
+  }
+}
+
+
+export async function add_product_to_order(req, resp) {
+  try {
+    const orderid = req.params.id;
+    const userid = req.user.user_id;
+    const { products } = req.body;
+
+    const result = await AddProductToOrder(orderid, userid, products);
+
+    return resp.status(200).json({
+      success: true,
+      message: "Products added to order successfully",
+      order: result.order,
+      payment: result.payment,
+    });
+  } catch (error) {
+    return resp.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+}
+
+
+export async function edit_order_user(req, resp) {
+  try {
+    const orderid = req.params.id;
+    const userid = req.user.user_id;
+    const { products } = req.body;
+
+    const result = await EditUnpaidOrder(orderid, userid, products);
+
+    return resp.status(200).json({
+      success: true,
+      message: "Order updated successfully",
+      order: result.order,
+      payment: result.payment,
+    });
+  } catch (error) {
+    return resp.status(400).json({
+      success: false,
       message: error.message,
     });
   }

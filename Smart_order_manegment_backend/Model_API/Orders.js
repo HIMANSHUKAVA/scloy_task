@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 import order_model from "../Model/OrdersModel.js";
@@ -91,7 +90,7 @@ export async function createorder(data, userId) {
       {
         new: true,
         session,
-      }
+      },
     );
 
     if (!updatedProduct) {
@@ -134,17 +133,13 @@ export async function createorder(data, userId) {
       ],
     };
 
-    const [result] = await order_model.create(
-      [orderData],
-      { session }
-    );
+    const [result] = await order_model.create([orderData], { session });
 
     const paymentData = CreatePaymentData(result, user._id);
 
-    const [paymentResult] = await payment_model.create(
-      [paymentData],
-      { session }
-    );
+    const [paymentResult] = await payment_model.create([paymentData], {
+      session,
+    });
 
     await session.commitTransaction();
 
@@ -175,8 +170,7 @@ export async function getmyorders(userid) {
 
   return orders.map((order) => {
     const payment = payments.find(
-      (item) =>
-        String(item.Order_ID) === String(order._id)
+      (item) => String(item.Order_ID) === String(order._id),
     );
 
     return {
@@ -258,24 +252,19 @@ export async function updateorderstatus(orderid, status, adminId) {
     {
       new: true,
       runValidators: true,
-    }
+    },
   );
 
   if (oldStatus !== status) {
     await SendNotification(
       "order",
       `Order ${result.orderNumber} status changed from ${oldStatus} to ${status}`,
-      `Order ${status}`
+      `Order ${status}`,
     );
 
     try {
       if (user?.email) {
-        await SendOrderStatusEmail(
-          user.email,
-          result,
-          user,
-          oldStatus
-        );
+        await SendOrderStatusEmail(user.email, result, user, oldStatus);
       }
     } catch (error) {
       console.error("Order Status Email Error:", error.message);
@@ -335,10 +324,7 @@ export async function CancelRequest(userid, orderid, reason) {
       throw new Error("Order is already cancelled");
     }
 
-    const notAllowedStatus = [
-      "Out for Delivery",
-      "Delivered",
-    ];
+    const notAllowedStatus = ["Out for Delivery", "Delivered"];
 
     if (notAllowedStatus.includes(order.orderStatus)) {
       throw new Error("This order cannot be cancelled");
@@ -357,13 +343,11 @@ export async function CancelRequest(userid, orderid, reason) {
           {
             session,
             new: true,
-          }
+          },
         );
 
         if (!updatedProduct) {
-          throw new Error(
-            "Product not found during stock restoration"
-          );
+          throw new Error("Product not found during stock restoration");
         }
       }
     }
@@ -393,19 +377,14 @@ export async function CancelRequest(userid, orderid, reason) {
         new: true,
         runValidators: true,
         session,
-      }
+      },
     );
 
     await session.commitTransaction();
 
     try {
       if (user.email) {
-        await SendCancellationEmail(
-          user.email,
-          result,
-          user,
-          reason
-        );
+        await SendCancellationEmail(user.email, result, user, reason);
       }
     } catch (error) {
       console.error("Cancellation Email Error:", error.message);
@@ -464,10 +443,7 @@ export async function HandlCartapi(data, userid) {
 
       const key = String(id);
 
-      quantityMap.set(
-        key,
-        (quantityMap.get(key) || 0) + quantity
-      );
+      quantityMap.set(key, (quantityMap.get(key) || 0) + quantity);
     }
 
     let subtotal = 0;
@@ -492,13 +468,11 @@ export async function HandlCartapi(data, userid) {
         {
           new: true,
           session,
-        }
+        },
       );
 
       if (!updatedProduct) {
-        throw new Error(
-          `Insufficient stock for ${product.productName}`
-        );
+        throw new Error(`Insufficient stock for ${product.productName}`);
       }
 
       const total = Number(product.price) * quantity;
@@ -540,17 +514,13 @@ export async function HandlCartapi(data, userid) {
       ],
     };
 
-    const [result] = await order_model.create(
-      [orderData],
-      { session }
-    );
+    const [result] = await order_model.create([orderData], { session });
 
     const paymentData = CreatePaymentData(result, user._id);
 
-    const [paymentResult] = await payment_model.create(
-      [paymentData],
-      { session }
-    );
+    const [paymentResult] = await payment_model.create([paymentData], {
+      session,
+    });
 
     await session.commitTransaction();
 
@@ -589,4 +559,249 @@ export async function GetSingleOrderAdmin(orderid) {
     order: result,
     payment: paymentdetails,
   };
+}
+
+const EDIT_ORDER_TAX_PERCENTAGE = 18;
+
+// Common function for Add Product and Edit Order
+async function UpdateUnpaidOrder(orderid, userid, products, mode) {
+  const session = await mongoose.startSession();
+
+  try {
+    if (!Array.isArray(products) || products.length === 0) {
+      throw new Error("Products are required");
+    }
+
+    session.startTransaction();
+
+    const order = await order_model
+      .findOne({
+        _id: orderid,
+        userId: userid,
+      })
+      .session(session);
+
+    if (!order) {
+      throw new Error("Order not found");
+    }
+
+    if (order.orderStatus !== "Pending" || order.stockRestored) {
+      throw new Error("Only pending orders can be edited");
+    }
+
+    const payment = await payment_model
+      .findOne({
+        Order_ID: order._id,
+        User_ID: userid,
+      })
+      .session(session);
+
+    if (!payment) {
+      throw new Error("Payment not found");
+    }
+
+    if (payment.Payment_Status !== "Pending") {
+      throw new Error("Only unpaid orders can be edited");
+    }
+
+    // Do not edit after Cashfree session creation
+    if (payment.Cashfree_Order_ID?.trim()) {
+      throw new Error(
+        "Cashfree payment session already created. Order cannot be edited.",
+      );
+    }
+
+    // Validate and combine duplicate product IDs
+    const requestedMap = new Map();
+
+    for (const item of products) {
+      const { id, quantity } = item;
+
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        throw new Error("Invalid product ID");
+      }
+
+      if (!Number.isInteger(quantity) || quantity < 1) {
+        throw new Error("Invalid product q uantity");
+      }
+
+      const key = String(id);
+
+      requestedMap.set(key, (requestedMap.get(key) || 0) + quantity);
+    }
+
+    // Existing order products
+    const existingMap = new Map();
+
+    for (const item of order.products) {
+      const key = String(item.productId);
+
+      existingMap.set(key, {
+        quantity: item.quantity,
+        price: Number(item.price),
+      });
+    }
+
+    const finalMap = new Map();
+
+    if (mode === "add") {
+      for (const [id, item] of existingMap.entries()) {
+        finalMap.set(id, item.quantity);
+      }
+
+      for (const [id, quantity] of requestedMap.entries()) {
+        finalMap.set(id, (finalMap.get(id) || 0) + quantity);
+      }
+    } else {
+      for (const [id, quantity] of requestedMap.entries()) {
+        finalMap.set(id, quantity);
+      }
+    }
+
+    let subtotal = 0;
+    const updatedProducts = [];
+
+    const allProductIds = new Set([...existingMap.keys(), ...finalMap.keys()]);
+
+    for (const id of allProductIds) {
+      const oldQuantity = existingMap.get(id)?.quantity || 0;
+      const newQuantity = finalMap.get(id) || 0;
+
+      const difference = newQuantity - oldQuantity;
+
+      if (difference === 0) {
+        continue;
+      }
+
+      if (difference > 0) {
+        const stockUpdated = await product_model.findOneAndUpdate(
+          {
+            _id: id,
+            stock: { $gte: difference },
+          },
+          {
+            $inc: { stock: -difference },
+          },
+          {
+            new: true,
+            session,
+          },
+        );
+
+        if (!stockUpdated) {
+          throw new Error(`Insufficient stock for product ${id}`);
+        }
+      } else {
+        const stockUpdated = await product_model.findByIdAndUpdate(
+          id,
+          {
+            $inc: { stock: Math.abs(difference) },
+          },
+          {
+            new: true,
+            session,
+          },
+        );
+
+        if (!stockUpdated) {
+          throw new Error(`Product not found: ${id}`);
+        }
+      }
+    }
+
+    // Build final product details
+    for (const [id, quantity] of finalMap.entries()) {
+      const product = await product_model.findById(id).session(session);
+
+      if (!product) {
+        throw new Error("Product not found");
+      }
+
+      // Preserve the original price for existing products
+      const oldItem = existingMap.get(id);
+
+      const price = oldItem ? oldItem.price : Number(product.price);
+
+      const total = price * quantity;
+
+      subtotal += total;
+
+      updatedProducts.push({
+        productId: product._id,
+        name: product.productName,
+        image: product.productImage,
+        price,
+        quantity,
+        total,
+      });
+    }
+
+    // Recalculate GST and total
+    const taxAmount = Number(
+      ((subtotal * EDIT_ORDER_TAX_PERCENTAGE) / 100).toFixed(2),
+    );
+
+    const originalGrandTotal = Number((subtotal + taxAmount).toFixed(2));
+
+    // Preserve existing discount, if any
+    const discountAmount = Number(order.discountAmount || 0);
+
+    if (discountAmount > originalGrandTotal) {
+      throw new Error("Invalid order discount");
+    }
+
+    const grandTotal = Number((originalGrandTotal - discountAmount).toFixed(2));
+
+    // Update existing order
+    order.products = updatedProducts;
+    order.subtotal = subtotal;
+    order.taxAmount = taxAmount;
+    order.originalGrandTotal = originalGrandTotal;
+    order.grandTotal = grandTotal;
+
+    order.statusHistory.push({
+      status: "Pending",
+      updatedBy: userid,
+      note:
+        mode === "add"
+          ? "Products added to existing unpaid order"
+          : "Existing unpaid order edited",
+    });
+
+    await order.save({ session });
+
+    // Update existing payment document (do not create another)
+    payment.Amount = grandTotal;
+    payment.Subtotal = subtotal;
+    payment.Tax = EDIT_ORDER_TAX_PERCENTAGE;
+    payment.Tax_Amount = taxAmount;
+    payment.Grand_Total = grandTotal;
+
+    await payment.save({ session });
+
+    await session.commitTransaction();
+
+    return {
+      order,
+      payment,
+    };
+  } catch (error) {
+    if (session.inTransaction()) {
+      await session.abortTransaction();
+    }
+
+    throw error;
+  } finally {
+    await session.endSession();
+  }
+}
+
+
+export async function AddProductToOrder(orderid, userid, products) {
+  return await UpdateUnpaidOrder(orderid, userid, products, "add");
+}
+
+
+export async function EditUnpaidOrder(orderid, userid, products) {
+  return await UpdateUnpaidOrder(orderid, userid, products, "edit");
 }

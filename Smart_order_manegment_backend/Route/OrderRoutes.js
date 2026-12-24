@@ -1,12 +1,24 @@
 import express from "express";
 
-
 import {
   VarifyTokenMiddlware,
   HasRoleMiddlware,
 } from "../Middleware/loginMiddlware.js";
 
-import { aproverd_request, cancelrequest, create_order_user, fetchorders, findsingleorder, Getallorderadmin, GetAllSingleorder, orderchart, orderstatus, reject } from "../Controller/OrderControllers.js";
+import {
+  add_product_to_order,
+  aproverd_request,
+  cancelrequest,
+  create_order_user,
+  edit_order_user,
+  fetchorders,
+  findsingleorder,
+  Getallorderadmin,
+  GetAllSingleorder,
+  orderchart,
+  orderstatus,
+  reject,
+} from "../Controller/OrderControllers.js";
 
 const order_router = express.Router();
 
@@ -34,6 +46,22 @@ order_router.get(
   VarifyTokenMiddlware,
   HasRoleMiddlware("User"),
   findsingleorder,
+);
+
+// Add Products to Existing Order
+order_router.put(
+  "/user/add-product/:id",
+  VarifyTokenMiddlware,
+  HasRoleMiddlware("User"),
+  add_product_to_order,
+);
+
+// Edit Existing Order
+order_router.put(
+  "/user/edit-order/:id",
+  VarifyTokenMiddlware,
+  HasRoleMiddlware("User"),
+  edit_order_user,
 );
 
 // Send Cancellation Request
@@ -75,15 +103,19 @@ order_router.put(
   "/admin/rejectrequest/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("Admin"),
-  reject
+  reject,
 );
 
 order_router.get(
   "/admin/single-order/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("Admin"),
-  GetAllSingleorder
+  GetAllSingleorder,
 );
-order_router.get("/admin/orderchart" , VarifyTokenMiddlware , HasRoleMiddlware("Admin") , orderchart)
+order_router.get(
+  "/admin/orderchart",
+  VarifyTokenMiddlware,
+  HasRoleMiddlware("Admin"),
+  orderchart,
+);
 export default order_router;
-

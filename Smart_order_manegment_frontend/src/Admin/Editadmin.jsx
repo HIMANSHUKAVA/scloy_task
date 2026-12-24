@@ -1,3 +1,4 @@
+
 import api from "../axiosInstance";
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -50,7 +51,13 @@ export default function Editadmin() {
   }, [fetchAdmin]);
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    const { name } = e.target;
+    let { value } = e.target;
+
+    // Only 10 numeric digits for Indian mobile number
+    if (name === "Phone") {
+      value = value.replace(/\D/g, "").slice(0, 10);
+    }
 
     setdeta((prev) => ({
       ...prev,
@@ -65,17 +72,26 @@ export default function Editadmin() {
 
   const handleNewPassword = (e) => {
     setnewpass(e.target.value);
+
     setErrors((prev) => ({
       ...prev,
       password: "",
+      confirmpass:
+        confirmpass && e.target.value !== confirmpass
+          ? "Passwords do not match"
+          : "",
     }));
   };
 
   const handleConfirmPassword = (e) => {
     setconfirmpass(e.target.value);
+
     setErrors((prev) => ({
       ...prev,
-      confirmpass: "",
+      confirmpass:
+        e.target.value !== newpass
+          ? "Passwords do not match"
+          : "",
     }));
   };
 
@@ -133,14 +149,15 @@ export default function Editadmin() {
 
     if (!deta.email.trim()) {
       newErrors.email = "Email is required";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(deta.email)) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(deta.email.trim())) {
       newErrors.email = "Please enter a valid email";
     }
 
     if (!deta.Phone.trim()) {
       newErrors.Phone = "Phone number is required";
-    } else if (!/^[0-9]{10}$/.test(deta.Phone.trim())) {
-      newErrors.Phone = "Enter a valid 10 digit phone number";
+    } else if (!/^[6-9][0-9]{9}$/.test(deta.Phone.trim())) {
+      newErrors.Phone =
+        "Enter a valid Indian mobile number starting with 6-9";
     }
 
     if (newpass) {
@@ -152,6 +169,8 @@ export default function Editadmin() {
         newErrors.password = "At least one lowercase letter required";
       } else if (!/[0-9]/.test(newpass)) {
         newErrors.password = "At least one number required";
+      } else if (!/[^A-Za-z0-9]/.test(newpass)) {
+        newErrors.password = "At least one special character required";
       }
 
       if (!confirmpass) {
@@ -170,6 +189,11 @@ export default function Editadmin() {
 
   const handlesubmit = async (e) => {
     e.preventDefault();
+
+    if (!userId) {
+      Swal.fire("Error", "Admin ID not found. Please login again.", "error");
+      return;
+    }
 
     if (!validate()) return;
 
@@ -190,8 +214,12 @@ export default function Editadmin() {
       username: deta.username.trim(),
       email: deta.email.trim(),
       Phone: deta.Phone.trim(),
-      password: newpass,
     };
+
+    // Send password only when admin wants to change it
+    if (newpass) {
+      updatedData.password = newpass;
+    }
 
     try {
       setSubmitting(true);
@@ -287,12 +315,20 @@ export default function Editadmin() {
                   type={item.type}
                   value={item.value}
                   error={Boolean(errors[item.name])}
-                  helperText={errors[item.name] || ""}
+                  helperText={
+                    errors[item.name] ||
+                    (item.name === "Phone"
+                      ? "Enter 10 digit Indian mobile number"
+                      : "")
+                  }
                   onChange={item.event}
                   disabled={submitting}
                   inputProps={
                     item.name === "Phone"
-                      ? { maxLength: 10, inputMode: "numeric" }
+                      ? {
+                          maxLength: 10,
+                          inputMode: "numeric",
+                        }
                       : {}
                   }
                   autoComplete={

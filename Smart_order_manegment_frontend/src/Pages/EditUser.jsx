@@ -1,8 +1,8 @@
+
 import React, { useEffect, useState } from "react";
 import Drawers1 from "../Component/Drawers1";
 import api from "../axiosInstance";
 
-import Alert from "@mui/material/Alert";
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -30,7 +30,6 @@ export default function EditUser() {
 
   const userId = localStorage.getItem("userId");
 
-  // Load existing user data from localStorage
   useEffect(() => {
     setuser({
       username: localStorage.getItem("username") || "",
@@ -73,14 +72,13 @@ export default function EditUser() {
           return "Phone number is required";
         }
 
-        if (!/^[0-9]{10}$/.test(value.trim())) {
-          return "Enter a valid 10 digit phone number";
+        if (!/^[6-9][0-9]{9}$/.test(value.trim())) {
+          return "Enter a valid Indian mobile number (10 digits starting with 6-9)";
         }
 
         return "";
 
       case "password":
-        // Password is optional during profile update
         if (!value) {
           return "";
         }
@@ -113,7 +111,13 @@ export default function EditUser() {
   };
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    const { name } = e.target;
+    let { value } = e.target;
+
+    // Phone: allow only 10 digits
+    if (name === "Phone") {
+      value = value.replace(/\D/g, "").slice(0, 10);
+    }
 
     setuser((prev) => ({
       ...prev,
@@ -124,6 +128,14 @@ export default function EditUser() {
       ...prev,
       [name]: validateField(name, value),
     }));
+
+    if (name === "password" && confirmpass) {
+      seterrors((prev) => ({
+        ...prev,
+        confirmpass:
+          value !== confirmpass ? "Passwords do not match" : "",
+      }));
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -139,9 +151,12 @@ export default function EditUser() {
       email: validateField("email", user.email),
       Phone: validateField("Phone", user.Phone),
       password: validateField("password", user.password),
+      confirmpass: "",
     };
 
-    if (user.password && user.password !== confirmpass) {
+    if (user.password && !confirmpass) {
+      newErrors.confirmpass = "Confirm password is required";
+    } else if (user.password !== confirmpass && confirmpass) {
       newErrors.confirmpass = "Passwords do not match";
     }
 
@@ -160,45 +175,54 @@ export default function EditUser() {
         Phone: user.Phone.trim(),
       };
 
-      // Send password only when user wants to change it
       if (user.password) {
         payload.password = user.password;
       }
 
-      const res = await api.put(`/auth/user/update/${userId}`, payload);
+      const res = await api.put(
+        `/auth/user/update/${userId}`,
+        payload
+      );
 
       const updatedUser = res.data?.data || {};
 
-      // Update localStorage
       localStorage.setItem(
         "username",
-        updatedUser.username ?? user.username.trim(),
+        updatedUser.username ?? user.username.trim()
       );
 
-      localStorage.setItem("email", updatedUser.email ?? user.email.trim());
+      localStorage.setItem(
+        "email",
+        updatedUser.email ?? user.email.trim()
+      );
 
-      localStorage.setItem("numner", updatedUser.Phone ?? user.Phone.trim());
+      localStorage.setItem(
+        "numner",
+        updatedUser.Phone ?? user.Phone.trim()
+      );
 
-      Swal.fire({
+      await Swal.fire({
         title: "Profile Updated!",
         text:
-          res.data?.message || "Your profile has been updated successfully.",
+          res.data?.message ||
+          "Your profile has been updated successfully.",
         icon: "success",
         confirmButtonColor: "#6366f1",
       });
 
-      // Clear password fields
       setuser((prev) => ({
         ...prev,
         password: "",
       }));
 
       setconfirmpass("");
+
+      seterrors({});
     } catch (error) {
       Swal.fire(
         "Update Failed",
         error.response?.data?.message || "Something went wrong.",
-        "error",
+        "error"
       );
     } finally {
       setloading(false);
@@ -217,8 +241,6 @@ export default function EditUser() {
         }}
       >
         <PageHeader
-          // title="Wholesaler Management"
-          // subtitle="View, search and manage all your wholesalers."
           backPath="/home"
           breadcrumbs={[
             { label: "dashboard", path: "/home" },
@@ -240,6 +262,7 @@ export default function EditUser() {
             Update your personal information and account details.
           </Typography>
         </Box>
+
         <Box sx={{ maxWidth: 850, mx: "auto" }}>
           <Paper
             elevation={0}
@@ -310,16 +333,27 @@ export default function EditUser() {
                     fullWidth
                     label="Phone Number"
                     name="Phone"
+                    type="tel"
                     value={user.Phone}
                     onChange={handleChange}
-                    inputProps={{ maxLength: 10 }}
+                    inputProps={{
+                      maxLength: 10,
+                      inputMode: "numeric",
+                    }}
                     error={Boolean(errors.Phone)}
-                    helperText={errors.Phone}
+                    helperText={
+                      errors.Phone ||
+                      "Enter 10 digit Indian mobile number"
+                    }
                   />
                 </Grid>
 
                 <Grid size={{ xs: 12 }}>
-                  <Typography fontWeight={700} color="#111827" sx={{ mt: 1 }}>
+                  <Typography
+                    fontWeight={700}
+                    color="#111827"
+                    sx={{ mt: 1 }}
+                  >
                     Change Password (Optional)
                   </Typography>
 
@@ -352,11 +386,14 @@ export default function EditUser() {
                     type="password"
                     value={confirmpass}
                     onChange={(e) => {
-                      setconfirmpass(e.target.value);
+                      const value = e.target.value;
+
+                      setconfirmpass(value);
+
                       seterrors((prev) => ({
                         ...prev,
                         confirmpass:
-                          e.target.value !== user.password
+                          value !== user.password
                             ? "Passwords do not match"
                             : "",
                       }));

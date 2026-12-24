@@ -12,6 +12,9 @@ import Avatar from "@mui/material/Avatar";
 import Button from "@mui/material/Button";
 import Paper from "@mui/material/Paper";
 import Chip from "@mui/material/Chip";
+import AddIcon from "@mui/icons-material/Add";
+import EditIcon from "@mui/icons-material/Edit";
+import RemoveCircleOutlineIcon from "@mui/icons-material/RemoveCircleOutlined";
 import Dialog from "@mui/material/Dialog";
 import DialogContent from "@mui/material/DialogContent";
 import DialogActions from "@mui/material/DialogActions";
@@ -36,11 +39,12 @@ import PageHeader from "../ReuseComponent/PageHeader";
 import TextField from "@mui/material/TextField";
 import Rating from "@mui/material/Rating";
 import DialogTitle from "@mui/material/DialogTitle";
+import Autocomplete from "@mui/material/Autocomplete";
 
 const api_url = import.meta.env.VITE_API_URL;
 
 const getImageUrl = (image) => {
-  if (!image) return "";
+  if (!image || typeof image !== "string") return "";
 
   if (image.startsWith("http://") || image.startsWith("https://")) {
     return image;
@@ -69,6 +73,25 @@ export default function Myorder() {
   const [loading, setLoading] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
 
+  // ADD PRODUCT STATES
+  const [addProductDialog, setAddProductDialog] = useState(false);
+  const [addProductOrder, setAddProductOrder] = useState(null);
+  const [addProductId, setAddProductId] = useState("");
+  const [addProductQuantity, setAddProductQuantity] = useState(1);
+  const [addProductLoading, setAddProductLoading] = useState(false);
+
+  // PRODUCT SELECTION STATES
+  const [availableProducts, setAvailableProducts] = useState([]);
+  const [selectedAddProduct, setSelectedAddProduct] = useState(null);
+  const [productsLoading, setProductsLoading] = useState(false);
+
+  // EDIT ORDER STATES
+  const [editOrderDialog, setEditOrderDialog] = useState(false);
+  const [editOrderData, setEditOrderData] = useState([]);
+  const [editOrderId, setEditOrderId] = useState("");
+  const [editOrderLoading, setEditOrderLoading] = useState(false);
+
+  // REVIEW STATES
   const [review, setReview] = useState({
     rating: 0,
     reviewTitle: "",
@@ -76,10 +99,17 @@ export default function Myorder() {
     loading: false,
   });
 
+  const [reviewDialog, setReviewDialog] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [selectedReviewOrder, setSelectedReviewOrder] = useState(null);
+  const [reviewedProducts, setReviewedProducts] = useState([]);
+
+  const navigate = useNavigate();
+
+  // GET MY REVIEWS
   const getMyReviews = async () => {
     try {
-      const res = await api.get(`/rating/myreviews`);
-
+      const res = await api.get("/rating/myreviews");
       const reviews = res.data?.data?.reviews || [];
 
       const reviewedKeys = reviews.map((review) => {
@@ -94,14 +124,6 @@ export default function Myorder() {
       // console.log("My Reviews Fetch Error:", error);
     }
   };
-  const [reviewDialog, setReviewDialog] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState(null);
-  const [selectedReviewOrder, setSelectedReviewOrder] = useState(null);
-
-  // Store successfully reviewed order-product combinations
-  const [reviewedProducts, setReviewedProducts] = useState([]);
-
-  const navigate = useNavigate();
 
   // REVIEW INPUT HANDLER
   const handlupdaterating = (e, value) => {
@@ -121,7 +143,6 @@ export default function Myorder() {
   // CHECK REVIEWED PRODUCT
   const isProductReviewed = (item, product) => {
     const productId = getProductId(product);
-
     return reviewedProducts.includes(`${item._id}_${productId}`);
   };
 
@@ -169,7 +190,7 @@ export default function Myorder() {
     setReview((prev) => ({ ...prev, loading: true }));
 
     try {
-      const res = await api.post(`/rating/add/rating`, {
+      const res = await api.post("/rating/add/rating", {
         orderId: selectedReviewOrder._id,
         productId,
         rating: review.rating,
@@ -177,7 +198,6 @@ export default function Myorder() {
         reviewDescription: review.reviewDescription.trim(),
       });
 
-      // Mark product as reviewed
       setReviewedProducts((prev) => [
         ...prev,
         `${selectedReviewOrder._id}_${productId}`,
@@ -207,7 +227,7 @@ export default function Myorder() {
     setLoading(true);
 
     try {
-      const res = await api.get(`/order/user/orderview`);
+      const res = await api.get("/order/user/orderview");
 
       setorder(
         Array.isArray(res.data.deta)
@@ -217,13 +237,43 @@ export default function Myorder() {
             : [],
       );
     } catch (error) {
-      // console.log("Order Fetch Error:", error);
-
       if (error.response?.data?.code === "SESSION_REPLACED") {
         return;
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  // FETCH PRODUCTS FOR ADD PRODUCT DIALOG
+  const getAvailableProducts = async () => {
+    try {
+      setProductsLoading(true);
+
+      const res = await api.get("/view/product/user/getdeta");
+
+      console.log("FULL API RESPONSE:", res.data);
+
+      const products = Array.isArray(res.data?.data) ? res.data.data : [];
+
+      console.log("AVAILABLE PRODUCTS:", products);
+      console.log("TOTAL PRODUCTS:", products.length);
+
+      setAvailableProducts(products);
+    } catch (error) {
+      console.log("PRODUCT API ERROR:", error.response?.data || error);
+
+      setAvailableProducts([]);
+
+      Swal.fire({
+        icon: "error",
+        title: "Products Not Found",
+        text:
+          error.response?.data?.message ||
+          "Unable to fetch available products.",
+      });
+    } finally {
+      setProductsLoading(false);
     }
   };
 
@@ -333,6 +383,7 @@ export default function Myorder() {
       });
     }
   };
+
   // STATUS INDEX
   const getStatusIndex = (status) => {
     const value = status?.toLowerCase();
@@ -416,6 +467,7 @@ export default function Myorder() {
       const res = await api.post(`/order/user/cancelrequest/${id}`, {
         reason: result.value.trim(),
       });
+
       await Swal.fire({
         title: "Request Submitted!",
         text:
@@ -432,6 +484,199 @@ export default function Myorder() {
         icon: "error",
         confirmButtonColor: "#4f46e5",
       });
+    }
+  };
+
+  // CHECK WHETHER ORDER CAN BE EDITED
+  const canEditOrder = (item) => {
+    const orderStatus = item.orderStatus?.toLowerCase();
+    const paymentStatus = getPaymentStatus(item)?.toLowerCase();
+
+    const cashfreeOrderId = String(
+      item.payment?.Cashfree_Order_ID || "",
+    ).trim();
+
+    return (
+      orderStatus === "pending" &&
+      paymentStatus === "pending" &&
+      !cashfreeOrderId
+    );
+  };
+
+  // OPEN ADD PRODUCT DIALOG
+  const handleOpenAddProduct = async (item) => {
+    setAddProductOrder(item);
+    setAddProductId("");
+    setSelectedAddProduct(null);
+    setAddProductQuantity(1);
+    setAvailableProducts([]);
+    setAddProductDialog(true);
+
+    await getAvailableProducts();
+  };
+
+  // SELECT PRODUCT
+  const handleSelectAddProduct = (event, product) => {
+    setSelectedAddProduct(product);
+    setAddProductId(product?._id || "");
+    setAddProductQuantity(1);
+  };
+
+  // ADD PRODUCT API
+  const handleAddProduct = async () => {
+    if (!selectedAddProduct?._id || !addProductId) {
+      Swal.fire("Required", "Please select a product.", "warning");
+      return;
+    }
+
+    const quantity = Number(addProductQuantity);
+    const availableStock = Number(selectedAddProduct.stock || 0);
+
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      Swal.fire("Invalid Quantity", "Quantity must be at least 1.", "warning");
+      return;
+    }
+
+    if (quantity > availableStock) {
+      Swal.fire(
+        "Insufficient Stock",
+        `Only ${availableStock} items are available.`,
+        "warning",
+      );
+      return;
+    }
+
+    try {
+      setAddProductLoading(true);
+
+      const res = await api.put(
+        `/order/user/add-product/${addProductOrder._id}`,
+        {
+          products: [
+            {
+              id: addProductId,
+              quantity,
+            },
+          ],
+        },
+      );
+
+      setAddProductDialog(false);
+
+      await Swal.fire({
+        icon: "success",
+        title: "Product Added",
+        text: res.data.message || "Product added successfully.",
+      });
+
+      await getOrders();
+    } catch (error) {
+      Swal.fire({
+        icon: "error",
+        title: "Unable to Add Product",
+        text:
+          error.response?.data?.message ||
+          "Something went wrong while adding product.",
+      });
+    } finally {
+      setAddProductLoading(false);
+    }
+  };
+
+  // OPEN EDIT ORDER DIALOG
+  const handleOpenEditOrder = (item) => {
+    setEditOrderId(item._id);
+
+    setEditOrderData(
+      (item.products || []).map((product) => ({
+        id: String(getProductId(product) || ""),
+        name:
+          product.name ||
+          product.productId?.productName ||
+          product.productId?.name ||
+          "Product",
+        quantity: Number(product.quantity || 1),
+      })),
+    );
+
+    setEditOrderDialog(true);
+  };
+
+  // CHANGE PRODUCT QUANTITY
+  const handleEditQuantity = (index, value) => {
+    setEditOrderData((prev) =>
+      prev.map((product, i) =>
+        i === index
+          ? {
+              ...product,
+              quantity: value,
+            }
+          : product,
+      ),
+    );
+  };
+
+  // REMOVE PRODUCT FROM EDIT LIST
+  const handleRemoveEditProduct = (index) => {
+    setEditOrderData((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  // EDIT ORDER API
+  const handleEditOrder = async () => {
+    if (editOrderData.length === 0) {
+      Swal.fire({
+        icon: "warning",
+        title: "No Products",
+        text: "Order must contain at least one product.",
+      });
+      return;
+    }
+
+    const invalidProduct = editOrderData.some(
+      (product) =>
+        !product.id ||
+        !Number.isInteger(Number(product.quantity)) ||
+        Number(product.quantity) < 1,
+    );
+
+    if (invalidProduct) {
+      Swal.fire({
+        icon: "warning",
+        title: "Invalid Quantity",
+        text: "All products must have a valid quantity.",
+      });
+      return;
+    }
+
+    try {
+      setEditOrderLoading(true);
+
+      const res = await api.put(`/order/user/edit-order/${editOrderId}`, {
+        products: editOrderData.map((product) => ({
+          id: product.id,
+          quantity: Number(product.quantity),
+        })),
+      });
+
+      setEditOrderDialog(false);
+
+      await Swal.fire({
+        icon: "success",
+        title: "Order Updated",
+        text: res.data.message || "Order updated successfully.",
+      });
+
+      await getOrders();
+    } catch (error) {
+      Swal.fire({
+        icon: "error",
+        title: "Unable to Update Order",
+        text:
+          error.response?.data?.message ||
+          "Something went wrong while updating order.",
+      });
+    } finally {
+      setEditOrderLoading(false);
     }
   };
 
@@ -1258,7 +1503,7 @@ export default function Myorder() {
                                 >
                                   ₹
                                   {Number(
-                                    p.total ?? p.price * quantity ?? 0,
+                                    p.total ?? Number(p.price || 0) * quantity,
                                   ).toLocaleString("en-IN")}
                                 </Typography>
 
@@ -1361,6 +1606,50 @@ export default function Myorder() {
                         },
                       }}
                     >
+                      {canEditOrder(item) && (
+                        <>
+                          <Button
+                            variant="contained"
+                            startIcon={<AddIcon />}
+                            onClick={() => handleOpenAddProduct(item)}
+                            sx={{
+                              borderRadius: 2,
+                              px: 2.5,
+                              py: 1.2,
+                              bgcolor: "#059669",
+                              textTransform: "none",
+                              fontWeight: 700,
+                              "&:hover": {
+                                bgcolor: "#047857",
+                              },
+                            }}
+                          >
+                            Add Product
+                          </Button>
+
+                          <Button
+                            variant="outlined"
+                            startIcon={<EditIcon />}
+                            onClick={() => handleOpenEditOrder(item)}
+                            sx={{
+                              borderRadius: 2,
+                              px: 2.5,
+                              py: 1.2,
+                              color: "#4f46e5",
+                              borderColor: "#c7d2fe",
+                              textTransform: "none",
+                              fontWeight: 700,
+                              "&:hover": {
+                                bgcolor: "#eef2ff",
+                                borderColor: "#818cf8",
+                              },
+                            }}
+                          >
+                            Edit Order
+                          </Button>
+                        </>
+                      )}
+
                       {!isPaid && !isCancelled && (
                         <Button
                           variant="contained"
@@ -1603,10 +1892,12 @@ export default function Myorder() {
           }}
           fullWidth
           maxWidth="sm"
-          PaperProps={{
-            sx: {
-              borderRadius: 3,
-              p: 1,
+          slotProps={{
+            paper: {
+              sx: {
+                borderRadius: 3,
+                p: 1,
+              },
             },
           }}
         >
@@ -1631,7 +1922,9 @@ export default function Myorder() {
                 }}
               >
                 <Typography fontWeight={700} color="#334155">
-                  {selectedProduct?.name || "Product"}
+                  {selectedProduct?.name ||
+                    selectedProduct?.productId?.productName ||
+                    "Product"}
                 </Typography>
 
                 <Typography fontSize={12} color="text.secondary">
@@ -1639,7 +1932,6 @@ export default function Myorder() {
                 </Typography>
               </Box>
 
-              {/* RATING */}
               <Box>
                 <Typography fontWeight={700} mb={1}>
                   Your Rating
@@ -1657,7 +1949,6 @@ export default function Myorder() {
                 </Typography>
               </Box>
 
-              {/* REVIEW TITLE */}
               <TextField
                 fullWidth
                 name="reviewTitle"
@@ -1667,7 +1958,6 @@ export default function Myorder() {
                 onChange={handlupdaterating}
               />
 
-              {/* REVIEW DESCRIPTION */}
               <TextField
                 fullWidth
                 name="reviewDescription"
@@ -1718,6 +2008,377 @@ export default function Myorder() {
           </DialogActions>
         </Dialog>
 
+        {/* ADD PRODUCT DIALOG */}
+        <Dialog
+          open={addProductDialog}
+          onClose={() => {
+            if (!addProductLoading) setAddProductDialog(false);
+          }}
+          fullWidth
+          maxWidth="sm"
+          slotProps={{
+            paper: {
+              sx: {
+                borderRadius: 3,
+                p: 1,
+              },
+            },
+          }}
+        >
+          <DialogTitle>
+            <Typography fontSize={21} fontWeight={800} color="#172554">
+              Add Product
+            </Typography>
+
+            <Typography fontSize={13} color="text.secondary" mt={0.5}>
+              Search and select a product to add to your order.
+            </Typography>
+          </DialogTitle>
+
+          <DialogContent>
+            <Stack spacing={2.5} mt={1}>
+              <Autocomplete
+                fullWidth
+                openOnFocus
+                options={availableProducts}
+                value={selectedAddProduct}
+                loading={productsLoading}
+                onChange={handleSelectAddProduct}
+                getOptionLabel={(option) =>
+                  option?.productName || option?.name || option?._id || ""
+                }
+                isOptionEqualToValue={(option, value) =>
+                  option?._id === value?._id
+                }
+                noOptionsText={
+                  productsLoading ? "Loading products..." : "No products found"
+                }
+                renderOption={(props, option) => {
+                  const { key, ...optionProps } = props;
+
+                  return (
+                    <li key={key || option?._id} {...optionProps}>
+                      <Stack
+                        direction="row"
+                        spacing={2}
+                        sx={{
+                          alignItems: "center",
+                          width: "100%",
+                          py: 1,
+                        }}
+                      >
+                        <Avatar
+                          variant="rounded"
+                          src={
+                            getImageUrl(
+                              option?.productImage || option?.image,
+                            ) || undefined
+                          }
+                          sx={{
+                            width: 48,
+                            height: 48,
+                            bgcolor: "#eef2ff",
+                            color: "#4f46e5",
+                          }}
+                        >
+                          <ShoppingBagOutlinedIcon />
+                        </Avatar>
+
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                          <Typography fontWeight={700} fontSize={14}>
+                            {option?.productName || option?.name || "Product"}
+                          </Typography>
+
+                          <Typography fontSize={12} color="text.secondary">
+                            ₹
+                            {Number(option?.price || 0).toLocaleString("en-IN")}
+                          </Typography>
+                        </Box>
+
+                        <Chip
+                          size="small"
+                          label={`Stock: ${option?.stock ?? "N/A"}`}
+                          variant="outlined"
+                        />
+                      </Stack>
+                    </li>
+                  );
+                }}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label="Search Product"
+                    placeholder="Type product name..."
+                  />
+                )}
+              />
+
+              {selectedAddProduct && (
+                <Paper
+                  elevation={0}
+                  sx={{
+                    p: 2,
+                    borderRadius: 2.5,
+                    border: "1px solid #c7d2fe",
+                    bgcolor: "#f8faff",
+                  }}
+                >
+                  <Stack
+                    direction="row"
+                    spacing={2}
+                    sx={{ alignItems: "center" }}
+                  >
+                    <Avatar
+                      variant="rounded"
+                      src={
+                        getImageUrl(
+                          selectedAddProduct.productImage ||
+                            selectedAddProduct.image,
+                        ) || undefined
+                      }
+                      sx={{
+                        width: 65,
+                        height: 65,
+                        bgcolor: "#eef2ff",
+                        color: "#4f46e5",
+                      }}
+                    >
+                      <ShoppingBagOutlinedIcon />
+                    </Avatar>
+
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography fontWeight={800} color="#172554">
+                        {selectedAddProduct.productName ||
+                          selectedAddProduct.name ||
+                          "Product"}
+                      </Typography>
+
+                      <Typography fontWeight={800} color="#4338ca" mt={0.5}>
+                        ₹
+                        {Number(selectedAddProduct.price || 0).toLocaleString(
+                          "en-IN",
+                        )}
+                      </Typography>
+
+                      <Typography fontSize={12} color="#059669" mt={0.5}>
+                        Available Stock: {selectedAddProduct.stock}
+                      </Typography>
+                    </Box>
+                  </Stack>
+                </Paper>
+              )}
+
+              <TextField
+                fullWidth
+                type="number"
+                label="Quantity"
+                value={addProductQuantity}
+                disabled={!selectedAddProduct}
+                onChange={(e) => setAddProductQuantity(e.target.value)}
+                slotProps={{
+                  htmlInput: {
+                    min: 1,
+                    max: selectedAddProduct?.stock || 1,
+                  },
+                }}
+                helperText={
+                  selectedAddProduct
+                    ? `Maximum available quantity: ${selectedAddProduct.stock}`
+                    : "First select a product."
+                }
+              />
+
+              <Typography fontSize={12} color="text.secondary">
+                Order: {addProductOrder?.orderNumber || addProductOrder?._id}
+              </Typography>
+            </Stack>
+          </DialogContent>
+
+          <DialogActions sx={{ px: 3, pb: 2.5 }}>
+            <Button
+              onClick={() => setAddProductDialog(false)}
+              disabled={addProductLoading}
+              sx={{
+                textTransform: "none",
+                fontWeight: 700,
+                color: "#64748b",
+              }}
+            >
+              Cancel
+            </Button>
+
+            <Button
+              variant="contained"
+              onClick={handleAddProduct}
+              disabled={
+                addProductLoading ||
+                productsLoading ||
+                !selectedAddProduct ||
+                !Number.isInteger(Number(addProductQuantity)) ||
+                Number(addProductQuantity) < 1 ||
+                Number(addProductQuantity) >
+                  Number(selectedAddProduct?.stock || 0)
+              }
+              sx={{
+                bgcolor: "#059669",
+                borderRadius: 2,
+                px: 3,
+                textTransform: "none",
+                fontWeight: 700,
+                "&:hover": {
+                  bgcolor: "#047857",
+                },
+              }}
+            >
+              {addProductLoading ? (
+                <CircularProgress size={20} color="inherit" />
+              ) : (
+                "Add Product"
+              )}
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* EDIT ORDER DIALOG */}
+        <Dialog
+          open={editOrderDialog}
+          onClose={() => {
+            if (!editOrderLoading) setEditOrderDialog(false);
+          }}
+          fullWidth
+          maxWidth="sm"
+          slotProps={{
+            paper: {
+              sx: {
+                borderRadius: 3,
+                p: 1,
+              },
+            },
+          }}
+        >
+          <DialogTitle>
+            <Typography fontSize={21} fontWeight={800} color="#172554">
+              Edit Order
+            </Typography>
+
+            <Typography fontSize={13} color="text.secondary" mt={0.5}>
+              Update product quantities or remove products.
+            </Typography>
+          </DialogTitle>
+
+          <DialogContent>
+            <Stack spacing={2} mt={1}>
+              {editOrderData.map((product, index) => (
+                <Paper
+                  key={`${product.id}_${index}`}
+                  elevation={0}
+                  sx={{
+                    p: 2,
+                    border: "1px solid #e2e8f0",
+                    borderRadius: 2,
+                  }}
+                >
+                  <Stack
+                    direction="row"
+                    spacing={1.5}
+                    sx={{
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography
+                        fontWeight={700}
+                        color="#172033"
+                        sx={{ overflowWrap: "anywhere" }}
+                      >
+                        {product.name}
+                      </Typography>
+
+                      <Typography
+                        fontSize={11}
+                        color="text.secondary"
+                        sx={{ overflowWrap: "anywhere", mt: 0.5 }}
+                      >
+                        ID: {product.id}
+                      </Typography>
+                    </Box>
+
+                    <IconButton
+                      color="error"
+                      disabled={editOrderLoading}
+                      onClick={() => handleRemoveEditProduct(index)}
+                    >
+                      <RemoveCircleOutlineIcon />
+                    </IconButton>
+                  </Stack>
+
+                  <TextField
+                    fullWidth
+                    type="number"
+                    label="Quantity"
+                    size="small"
+                    value={product.quantity}
+                    disabled={editOrderLoading}
+                    onChange={(e) => handleEditQuantity(index, e.target.value)}
+                    slotProps={{
+                      htmlInput: { min: 1 },
+                    }}
+                    sx={{ mt: 2 }}
+                  />
+                </Paper>
+              ))}
+
+              {editOrderData.length === 0 && (
+                <Typography
+                  textAlign="center"
+                  color="error"
+                  fontSize={13}
+                  py={3}
+                >
+                  No products available. Add at least one product.
+                </Typography>
+              )}
+            </Stack>
+          </DialogContent>
+
+          <DialogActions sx={{ px: 3, pb: 2.5 }}>
+            <Button
+              onClick={() => setEditOrderDialog(false)}
+              disabled={editOrderLoading}
+              sx={{
+                textTransform: "none",
+                color: "#64748b",
+                fontWeight: 700,
+              }}
+            >
+              Cancel
+            </Button>
+
+            <Button
+              variant="contained"
+              onClick={handleEditOrder}
+              disabled={editOrderLoading || editOrderData.length === 0}
+              sx={{
+                bgcolor: "#4f46e5",
+                borderRadius: 2,
+                px: 3,
+                textTransform: "none",
+                fontWeight: 700,
+                "&:hover": {
+                  bgcolor: "#4338ca",
+                },
+              }}
+            >
+              {editOrderLoading ? (
+                <CircularProgress size={20} color="inherit" />
+              ) : (
+                "Save Changes"
+              )}
+            </Button>
+          </DialogActions>
+        </Dialog>
+
         {/* TRACKING DIALOG */}
         <Dialog
           open={Boolean(selectedOrder)}
@@ -1725,12 +2386,14 @@ export default function Myorder() {
           fullWidth
           maxWidth="sm"
           fullScreen={false}
-          PaperProps={{
-            sx: {
-              borderRadius: { xs: 2, sm: 3.5 },
-              overflow: "hidden",
-              m: { xs: 1, sm: 2 },
-              width: { xs: "calc(100% - 16px)", sm: "100%" },
+          slotProps={{
+            paper: {
+              sx: {
+                borderRadius: { xs: 2, sm: 3.5 },
+                overflow: "hidden",
+                m: { xs: 1, sm: 2 },
+                width: { xs: "calc(100% - 16px)", sm: "100%" },
+              },
             },
           }}
         >

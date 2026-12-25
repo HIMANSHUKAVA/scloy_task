@@ -29,12 +29,14 @@ export default function Editadmin() {
 
   const fetchAdmin = useCallback(async () => {
     try {
-      const res = await api.get(`/auth/admin/finduserbyid/${userId}`);
+      const res = await api.get(`/auth/admin/finduserbyid`);
 
+      console.log(res);
+      
       setdeta({
-        username: res.data.deta?.username || "",
-        email: res.data.deta?.email || "",
-        Phone: res.data.deta?.Phone || "",
+        username: res.data.data?.username || "",
+        email: res.data.data?.email || "",
+        Phone: res.data.data?.Phone || "",
       });
     } catch (error) {
       if (error.response?.data?.code === "SESSION_REPLACED") {

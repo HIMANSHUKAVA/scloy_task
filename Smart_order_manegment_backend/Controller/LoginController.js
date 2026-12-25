@@ -129,7 +129,7 @@ export async function loginuser(req, resp) {
         username: result.username,
         email: result.email,
         role: result.role,
-        number : result.Phone
+        number: result.Phone,
       },
     });
   } catch (error) {
@@ -154,24 +154,25 @@ export async function getdeta(req, resp) {
   }
 }
 
-export async function findbyid(req, resp) {
+export async function FindUser(req, res) {
   try {
-    const id = req.params.id;
-    const result = await GetUserById(id);
+    const userid = req.user.user_id;
+
+    const result = await GetUserById(userid);
 
     if (!result) {
-      return resp.status(404).json({
-        message: "User Not Found",
+      return res.status(404).json({
+        message: "User not found",
       });
     }
 
-    return resp.status(200).json({
-      message: "User found",
-      deta: result,
+    return res.status(200).json({
+      message: "User fetched successfully",
+      data: result,
     });
   } catch (error) {
-    return resp.status(500).json({
-      message: "Find user method failed",
+    return res.status(500).json({
+      message: error.message,
     });
   }
 }
@@ -179,7 +180,7 @@ export async function findbyid(req, resp) {
 export async function updatebyid(req, resp) {
   try {
     const id = req.params.id;
-    const { username, email , password , phone } = req.body;
+    const { username, email, password, phone } = req.body;
 
     const result = await UpdateById(id, { username, email });
 

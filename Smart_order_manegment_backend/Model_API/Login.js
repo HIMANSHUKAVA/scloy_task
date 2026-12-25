@@ -49,9 +49,7 @@ export async function UpdateActivesesison(userId, sessionId) {
   );
 }
 export async function GetUserById(id) {
-  const result = await loginmodel.findById(id);
-
-  return result;
+  return await loginmodel.findById(id).select("username email Phone");
 }
 
 export async function UpdateById(id, user) {

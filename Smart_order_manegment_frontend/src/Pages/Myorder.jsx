@@ -1735,12 +1735,12 @@ export default function Myorder() {
                         </>
                       )}
 
-                      <Button
+                      {/* <Button
                         variant="outlined"
                         color="error"
                         startIcon={<CancelOutlinedIcon />}
                         disabled={
-                          !isPaid ||
+                           isPaid ||
                           isCancelled ||
                           isDelivered ||
                           cancellationRequested
@@ -1752,6 +1752,35 @@ export default function Myorder() {
                           py: 1.2,
                           textTransform: "none",
                           fontWeight: 700,
+                          "&.Mui-disabled": {
+                            borderColor: "#e2e8f0",
+                            color: "#94a3b8",
+                          },
+                        }}
+                      >
+                        {cancellationRequested
+                          ? "Cancellation Requested"
+                          : "Cancel Order"}
+                      </Button> */}
+
+                      <Button
+                        variant="outlined"
+                        color="error"
+                        startIcon={<CancelOutlinedIcon />}
+                        disabled={
+                          isCancelled || isDelivered || cancellationRequested
+                        }
+                        onClick={() => handlcancelrequest(item._id)}
+                        sx={{
+                          borderRadius: 2,
+                          px: 2.5,
+                          py: 1.2,
+                          textTransform: "none",
+                          fontWeight: 700,
+                          "&:hover": {
+                            bgcolor: "#fff1f2",
+                            borderColor: "#dc2626",
+                          },
                           "&.Mui-disabled": {
                             borderColor: "#e2e8f0",
                             color: "#94a3b8",

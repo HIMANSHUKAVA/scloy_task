@@ -50,31 +50,38 @@ export default function Drawers1({ children }) {
   async function getcardeta() {
     try {
       const res = await api.get(`/cart/user/cartlist`);
+      // cart detail
+      console.log("cart deta : ", res.data.data);
+      console.log("cart deta length ", res.data.data.length);
+
       setcart(res.data.data || []);
     } catch (er) {
       console.log(er.message);
     }
   }
 
-async function getwishlist() {
-  try {
-    const res = await api.get(`/wish/user/viewlist`);
-    setwish(res.data.deta || []);
-    console.log("Wishlist Data:", res.data.deta);
-  } catch (er) {
-    console.log(er.message);
+  async function getwishlist() {
+    try {
+      const res = await api.get(`/wish/user/viewlist`);
+      setwish(res.data.deta || []);
+      console.log("Wishlist Data:", res.data.deta);
+      console.log("Wishlist Data Length :", res.data.deta.length);
+    } catch (er) {
+      console.log(er.message);
+    }
   }
-}
 
   useEffect(() => {
     getcardeta();
     getwishlist();
 
     const handleCartUpdate = () => {
+      console.log("Cart Updated Event Received");
       getcardeta();
     };
 
     const handleWishUpdate = () => {
+      console.log("Wishlist Updated Event Received");
       getwishlist();
     };
 
@@ -86,10 +93,9 @@ async function getwishlist() {
       window.removeEventListener("wishlistUpdated", handleWishUpdate);
     };
   }, []);
-  const wishcount = wish.length;
-  const cartcount = cart.length-1;
 
-  console.log(wishcount);
+  const cartcount = new Set(cart.map((item) => item._id)).size;
+  const wishcount = wish.length;
 
   const menuButtonRef = useRef(null);
 
@@ -502,7 +508,7 @@ async function getwishlist() {
                 badgeContent={wishcount}
                 color="error"
                 max={99}
-                showZero={false}
+                showZero={true}
                 overlap="circular"
               >
                 <FavoriteBorderIcon />
@@ -526,7 +532,7 @@ async function getwishlist() {
                 badgeContent={cartcount}
                 color="primary"
                 max={99}
-                showZero={false}
+                showZero={true}
                 overlap="circular"
               >
                 <ShoppingCartOutlinedIcon />

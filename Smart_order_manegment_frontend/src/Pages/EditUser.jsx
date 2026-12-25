@@ -12,33 +12,73 @@ import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+
 import EditIcon from "@mui/icons-material/Edit";
 import Swal from "sweetalert2";
 import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function EditUser() {
-  const [user, setuser] = useState({
+  const [user, setUser] = useState({
     username: "",
     email: "",
     Phone: "",
     password: "",
   });
 
-  const [confirmpass, setconfirmpass] = useState("");
-  const [errors, seterrors] = useState({});
-  const [loading, setloading] = useState(false);
+  const [confirmPass, setConfirmPass] = useState("");
+  const [errors, setErrors] = useState({});
+  const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(true);
 
-  const userId = localStorage.getItem("userId");
-
+  // Fetch logged-in user's latest profile
   useEffect(() => {
-    setuser({
-      username: localStorage.getItem("username") || "",
-      email: localStorage.getItem("email") || "",
-      Phone: localStorage.getItem("numner") || "",
-      password: "",
-    });
+    let active = true;
+
+    const fetchUser = async () => {
+      try {
+        setFetching(true);
+
+        const res = await api.get("/auth/user/profile");
+
+        if (!active) return;
+
+        setUser({
+          username: res.data.data.username || "",
+          email: res.data.data.email || "",
+          Phone: res.data.data.Phone || "",
+          password: "",
+        });
+      } catch (error) {
+        if (!active) return;
+
+        console.error(
+          "Profile fetch error:",
+          error.response?.data || error.message
+        );
+
+        Swal.fire({
+          title: "Unable to Load Profile",
+          text:
+            error.response?.data?.message ||
+            "Please login again and try.",
+          icon: "error",
+          confirmButtonColor: "#6366f1",
+        });
+      } finally {
+        if (active) {
+          setFetching(false);
+        }
+      }
+    };
+
+    fetchUser();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
+  // Field validation
   const validateField = (name, value) => {
     switch (name) {
       case "username":
@@ -73,15 +113,13 @@ export default function EditUser() {
         }
 
         if (!/^[6-9][0-9]{9}$/.test(value.trim())) {
-          return "Enter a valid Indian mobile number (10 digits starting with 6-9)";
+          return "Enter a valid Indian mobile number";
         }
 
         return "";
 
       case "password":
-        if (!value) {
-          return "";
-        }
+        if (!value) return "";
 
         if (value.length < 8) {
           return "Password must contain at least 8 characters";
@@ -110,41 +148,39 @@ export default function EditUser() {
     }
   };
 
+  // Handle input changes
   const handleChange = (e) => {
     const { name } = e.target;
     let { value } = e.target;
 
-    // Phone: allow only 10 digits
     if (name === "Phone") {
       value = value.replace(/\D/g, "").slice(0, 10);
     }
 
-    setuser((prev) => ({
+    setUser((prev) => ({
       ...prev,
       [name]: value,
     }));
 
-    seterrors((prev) => ({
+    setErrors((prev) => ({
       ...prev,
       [name]: validateField(name, value),
     }));
 
-    if (name === "password" && confirmpass) {
-      seterrors((prev) => ({
+    if (name === "password") {
+      setErrors((prev) => ({
         ...prev,
         confirmpass:
-          value !== confirmpass ? "Passwords do not match" : "",
+          confirmPass && value !== confirmPass
+            ? "Passwords do not match"
+            : "",
       }));
     }
   };
 
+  // Submit profile update
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (!userId) {
-      Swal.fire("Error", "User ID not found. Please login again.", "error");
-      return;
-    }
 
     const newErrors = {
       username: validateField("username", user.username),
@@ -154,20 +190,20 @@ export default function EditUser() {
       confirmpass: "",
     };
 
-    if (user.password && !confirmpass) {
+    if (user.password && !confirmPass) {
       newErrors.confirmpass = "Confirm password is required";
-    } else if (user.password !== confirmpass && confirmpass) {
+    } else if (user.password !== confirmPass) {
       newErrors.confirmpass = "Passwords do not match";
     }
 
-    seterrors(newErrors);
+    setErrors(newErrors);
 
     if (Object.values(newErrors).some((error) => error !== "")) {
       return;
     }
 
     try {
-      setloading(true);
+      setLoading(true);
 
       const payload = {
         username: user.username.trim(),
@@ -179,27 +215,21 @@ export default function EditUser() {
         payload.password = user.password;
       }
 
-      const res = await api.put(
-        `/auth/user/update/${userId}`,
-        payload
-      );
+      // Backend gets user ID from verified cookie
+      const res = await api.put("/auth/user/update", payload);
 
       const updatedUser = res.data?.data || {};
 
-      localStorage.setItem(
-        "username",
-        updatedUser.username ?? user.username.trim()
-      );
+      setUser((prev) => ({
+        ...prev,
+        username: updatedUser.username ?? payload.username,
+        email: updatedUser.email ?? payload.email,
+        Phone: updatedUser.Phone ?? payload.Phone,
+        password: "",
+      }));
 
-      localStorage.setItem(
-        "email",
-        updatedUser.email ?? user.email.trim()
-      );
-
-      localStorage.setItem(
-        "numner",
-        updatedUser.Phone ?? user.Phone.trim()
-      );
+      setConfirmPass("");
+      setErrors({});
 
       await Swal.fire({
         title: "Profile Updated!",
@@ -209,23 +239,17 @@ export default function EditUser() {
         icon: "success",
         confirmButtonColor: "#6366f1",
       });
-
-      setuser((prev) => ({
-        ...prev,
-        password: "",
-      }));
-
-      setconfirmpass("");
-
-      seterrors({});
     } catch (error) {
-      Swal.fire(
-        "Update Failed",
-        error.response?.data?.message || "Something went wrong.",
-        "error"
-      );
+      Swal.fire({
+        title: "Update Failed",
+        text:
+          error.response?.data?.message ||
+          "Something went wrong.",
+        icon: "error",
+        confirmButtonColor: "#6366f1",
+      });
     } finally {
-      setloading(false);
+      setLoading(false);
     }
   };
 
@@ -301,156 +325,171 @@ export default function EditUser() {
               </Box>
             </Stack>
 
-            <Box component="form" onSubmit={handleSubmit}>
-              <Grid container spacing={2.5}>
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <TextField
-                    fullWidth
-                    label="Username"
-                    name="username"
-                    value={user.username}
-                    onChange={handleChange}
-                    error={Boolean(errors.username)}
-                    helperText={errors.username}
-                  />
-                </Grid>
+            {fetching ? (
+              <Box
+                sx={{
+                  minHeight: 250,
+                  display: "flex",
+                  justifyContent: "center",
+                  alignItems: "center",
+                }}
+              >
+                <CircularProgress />
+              </Box>
+            ) : (
+              <Box component="form" onSubmit={handleSubmit}>
+                <Grid container spacing={2.5}>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <TextField
+                      fullWidth
+                      label="Username"
+                      name="username"
+                      value={user.username}
+                      onChange={handleChange}
+                      error={Boolean(errors.username)}
+                      helperText={errors.username}
+                    />
+                  </Grid>
 
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <TextField
-                    fullWidth
-                    label="Email Address"
-                    name="email"
-                    type="email"
-                    value={user.email}
-                    onChange={handleChange}
-                    error={Boolean(errors.email)}
-                    helperText={errors.email}
-                  />
-                </Grid>
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <TextField
+                      fullWidth
+                      label="Email Address"
+                      name="email"
+                      type="email"
+                      value={user.email}
+                      onChange={handleChange}
+                      error={Boolean(errors.email)}
+                      helperText={errors.email}
+                    />
+                  </Grid>
 
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <TextField
-                    fullWidth
-                    label="Phone Number"
-                    name="Phone"
-                    type="tel"
-                    value={user.Phone}
-                    onChange={handleChange}
-                    inputProps={{
-                      maxLength: 10,
-                      inputMode: "numeric",
-                    }}
-                    error={Boolean(errors.Phone)}
-                    helperText={
-                      errors.Phone ||
-                      "Enter 10 digit Indian mobile number"
-                    }
-                  />
-                </Grid>
-
-                <Grid size={{ xs: 12 }}>
-                  <Typography
-                    fontWeight={700}
-                    color="#111827"
-                    sx={{ mt: 1 }}
-                  >
-                    Change Password (Optional)
-                  </Typography>
-
-                  <Typography
-                    color="text.secondary"
-                    fontSize={13}
-                    sx={{ mb: 2 }}
-                  >
-                    Leave blank if you do not want to change your password.
-                  </Typography>
-                </Grid>
-
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <TextField
-                    fullWidth
-                    label="New Password"
-                    name="password"
-                    type="password"
-                    value={user.password}
-                    onChange={handleChange}
-                    error={Boolean(errors.password)}
-                    helperText={errors.password}
-                  />
-                </Grid>
-
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <TextField
-                    fullWidth
-                    label="Confirm New Password"
-                    type="password"
-                    value={confirmpass}
-                    onChange={(e) => {
-                      const value = e.target.value;
-
-                      setconfirmpass(value);
-
-                      seterrors((prev) => ({
-                        ...prev,
-                        confirmpass:
-                          value !== user.password
-                            ? "Passwords do not match"
-                            : "",
-                      }));
-                    }}
-                    error={Boolean(errors.confirmpass)}
-                    helperText={errors.confirmpass}
-                  />
-                </Grid>
-
-                <Grid size={{ xs: 12 }}>
-                  <Stack
-                    direction={{ xs: "column", sm: "row" }}
-                    spacing={2}
-                    justifyContent="flex-end"
-                    sx={{ mt: 2 }}
-                  >
-                    <Button
-                      variant="outlined"
-                      color="inherit"
-                      onClick={() => window.history.back()}
-                      disabled={loading}
-                      sx={{
-                        borderRadius: 2,
-                        px: 4,
-                        py: 1.2,
-                        textTransform: "none",
-                      }}
-                    >
-                      Cancel
-                    </Button>
-
-                    <Button
-                      type="submit"
-                      variant="contained"
-                      disabled={loading}
-                      sx={{
-                        borderRadius: 2,
-                        px: 4,
-                        py: 1.2,
-                        bgcolor: "#6366f1",
-                        textTransform: "none",
-                        fontWeight: 700,
-                        "&:hover": {
-                          bgcolor: "#4f46e5",
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <TextField
+                      fullWidth
+                      label="Phone Number"
+                      name="Phone"
+                      type="tel"
+                      value={user.Phone}
+                      onChange={handleChange}
+                      slotProps={{
+                        htmlInput: {
+                          maxLength: 10,
+                          inputMode: "numeric",
                         },
                       }}
+                      error={Boolean(errors.Phone)}
+                      helperText={
+                        errors.Phone ||
+                        "Enter 10 digit Indian mobile number"
+                      }
+                    />
+                  </Grid>
+
+                  <Grid size={{ xs: 12 }}>
+                    <Typography
+                      fontWeight={700}
+                      color="#111827"
+                      sx={{ mt: 1 }}
                     >
-                      {loading ? (
-                        <CircularProgress size={23} color="inherit" />
-                      ) : (
-                        "Update Profile"
-                      )}
-                    </Button>
-                  </Stack>
+                      Change Password (Optional)
+                    </Typography>
+
+                    <Typography
+                      color="text.secondary"
+                      fontSize={13}
+                      sx={{ mb: 2 }}
+                    >
+                      Leave blank if you do not want to change your password.
+                    </Typography>
+                  </Grid>
+
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <TextField
+                      fullWidth
+                      label="New Password"
+                      name="password"
+                      type="password"
+                      value={user.password}
+                      onChange={handleChange}
+                      error={Boolean(errors.password)}
+                      helperText={errors.password}
+                    />
+                  </Grid>
+
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <TextField
+                      fullWidth
+                      label="Confirm New Password"
+                      type="password"
+                      value={confirmPass}
+                      onChange={(e) => {
+                        const value = e.target.value;
+
+                        setConfirmPass(value);
+
+                        setErrors((prev) => ({
+                          ...prev,
+                          confirmpass:
+                            value !== user.password
+                              ? "Passwords do not match"
+                              : "",
+                        }));
+                      }}
+                      error={Boolean(errors.confirmpass)}
+                      helperText={errors.confirmpass}
+                    />
+                  </Grid>
+
+                  <Grid size={{ xs: 12 }}>
+                    <Stack
+                      direction={{ xs: "column", sm: "row" }}
+                      spacing={2}
+                      justifyContent="flex-end"
+                      sx={{ mt: 2 }}
+                    >
+                      <Button
+                        variant="outlined"
+                        color="inherit"
+                        onClick={() => window.history.back()}
+                        disabled={loading}
+                        sx={{
+                          borderRadius: 2,
+                          px: 4,
+                          py: 1.2,
+                          textTransform: "none",
+                        }}
+                      >
+                        Cancel
+                      </Button>
+
+                      <Button
+                        type="submit"
+                        variant="contained"
+                        disabled={loading}
+                        sx={{
+                          borderRadius: 2,
+                          px: 4,
+                          py: 1.2,
+                          bgcolor: "#6366f1",
+                          textTransform: "none",
+                          fontWeight: 700,
+                          "&:hover": {
+                            bgcolor: "#4f46e5",
+                          },
+                        }}
+                      >
+                        {loading ? (
+                          <CircularProgress size={23} color="inherit" />
+                        ) : (
+                          "Update Profile"
+                        )}
+                      </Button>
+                    </Stack>
+                  </Grid>
                 </Grid>
-              </Grid>
-            </Box>
+              </Box>
+            )}
           </Paper>
         </Box>
       </Box>

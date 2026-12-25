@@ -109,6 +109,8 @@ export default function ViewProduct() {
           timer: 1800,
           showConfirmButton: false,
         });
+
+        window.dispatchEvent(new Event("wishlistUpdated"));
       })
       .catch((er) => {
         Swal.fire({
@@ -133,6 +135,8 @@ export default function ViewProduct() {
           timer: 1800,
           showConfirmButton: false,
         });
+
+        window.dispatchEvent(new Event("cartUpdated"));
       })
       .catch((er) => {
         Swal.fire({

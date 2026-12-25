@@ -1,4 +1,3 @@
-
 import {
   createpayment,
   updatepayment,
@@ -11,7 +10,7 @@ import loginmodel from "../Model/LoginModel.js";
 import payment_model from "../Model/payment.js";
 import order_model from "../Model/OrdersModel.js";
 import { getCashfreeClient } from "../config/cashfree.js";
-
+import mongoose from "mongoose";
 // ==========================================
 // VERIFY CASHFREE WEBHOOK SIGNATURE
 // ==========================================
@@ -23,11 +22,7 @@ function VerifyCashfreeWebhookSignature(signature, timestamp, rawBody) {
 
   const cashfree = getCashfreeClient();
 
-  return cashfree.PGVerifyWebhookSignature(
-    signature,
-    rawBody,
-    timestamp,
-  );
+  return cashfree.PGVerifyWebhookSignature(signature, rawBody, timestamp);
 }
 
 // ==========================================
@@ -115,6 +110,148 @@ export async function Viewallpayment(req, resp) {
     return resp.status(500).json({
       message: error.message,
     });
+  }
+}
+
+// ==========================================
+// 9. CONFIRM FREE PAYMENT (₹0)
+// ==========================================
+
+export async function ConfirmFreePayment(req, resp) {
+  const session = await mongoose.startSession();
+
+  try {
+    const userid = req.user.user_id;
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return resp.status(400).json({
+        success: false,
+        message: "Invalid payment ID",
+      });
+    }
+
+    let responseData = null;
+
+    await session.withTransaction(async () => {
+      // Find user's payment
+      const payment = await payment_model
+        .findOne({
+          _id: id,
+          User_ID: userid,
+        })
+        .session(session);
+
+      if (!payment) {
+        throw new Error("Payment not found");
+      }
+
+      // Already paid check
+      if (payment.Payment_Status === "Paid") {
+        throw new Error("Payment is already processed");
+      }
+
+      if (!["Pending", "Failed"].includes(payment.Payment_Status)) {
+        throw new Error("Payment cannot be processed");
+      }
+
+      // Do not convert an existing Cashfree session into free payment
+      if (payment.Cashfree_Order_ID) {
+        throw new Error(
+          "Cashfree payment session already exists. Please complete that payment.",
+        );
+      }
+
+      // Find order and verify ownership
+      const order = await order_model
+        .findOne({
+          _id: payment.Order_ID,
+          userId: userid,
+        })
+        .session(session);
+
+      if (!order) {
+        throw new Error("Order not found or unauthorized");
+      }
+
+      if (order.orderStatus === "Cancelled" || order.stockRestored) {
+        throw new Error("Cancelled order cannot be paid");
+      }
+
+      // Verify final amount from both database records
+      const orderAmount = Number(order.grandTotal);
+      const paymentAmount = Number(payment.Grand_Total);
+
+      if (
+        !Number.isFinite(orderAmount) ||
+        !Number.isFinite(paymentAmount) ||
+        orderAmount !== 0 ||
+        paymentAmount !== 0
+      ) {
+        throw new Error(
+          "Free payment is allowed only when final payable amount is ₹0",
+        );
+      }
+
+      // Require an applied coupon for this free-order flow
+      if (!order.couponCode) {
+        throw new Error("Valid free coupon is required");
+      }
+
+      // Confirm payment
+      payment.Payment_Status = "Paid";
+      payment.Payment_Date = new Date();
+      payment.Payment_Method = "Other";
+      payment.Amount = 0;
+      payment.Grand_Total = 0;
+      payment.Transaction_ID = `FREE-${order._id}`;
+      payment.Failure_Reason = "";
+
+      await payment.save({ session });
+
+      // Keep order status consistent with existing Cashfree webhook
+      if (order.orderStatus !== "Pending") {
+        order.orderStatus = "Pending";
+        await order.save({ session });
+      }
+
+      responseData = {
+        payment_id: payment._id,
+        order_id: order._id,
+        order_number: order.orderNumber,
+        payment_status: payment.Payment_Status,
+        order_status: order.orderStatus,
+        grand_total: 0,
+      };
+    });
+
+
+    const couponResult = await UpdateCoupanUsage(responseData.order_id);
+
+    if (couponResult?.success === false) {
+      console.error("Free Payment Coupon Usage Error:", couponResult);
+      return resp.status(500).json({
+        success: false,
+        message:
+          "Payment confirmed, but coupon usage update failed. Please contact support.",
+        data: responseData,
+      });
+    }
+
+    return resp.status(200).json({
+      success: true,
+      message: "Free order confirmed successfully",
+      data: responseData,
+    });
+  } catch (error) {
+    console.error("Confirm Free Payment Error:", error);
+
+    return resp.status(400).json({
+      success: false,
+      message: error.message || "Free payment confirmation failed",
+    });
+  } finally {
+    await session.endSession();
   }
 }
 
@@ -566,13 +703,9 @@ export async function CashfreeWebhook(req, res) {
     console.log("Received Amount:", paymentData.payment_amount);
 
     // Verify amount in paise
-    const expectedAmount = Math.round(
-      Number(payment.Grand_Total) * 100,
-    );
+    const expectedAmount = Math.round(Number(payment.Grand_Total) * 100);
 
-    const receivedAmount = Math.round(
-      Number(paymentData.payment_amount) * 100,
-    );
+    const receivedAmount = Math.round(Number(paymentData.payment_amount) * 100);
 
     console.log("Expected Amount (Paise):", expectedAmount);
     console.log("Received Amount (Paise):", receivedAmount);
@@ -648,9 +781,7 @@ export async function CashfreeWebhook(req, res) {
     console.log("Coupon Usage Result:", couponResult);
 
     if (couponResult?.success === false) {
-      throw new Error(
-        couponResult.message || "Coupon usage update failed",
-      );
+      throw new Error(couponResult.message || "Coupon usage update failed");
     }
 
     console.log("========== CASHFREE WEBHOOK END ==========");

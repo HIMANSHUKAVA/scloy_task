@@ -209,7 +209,9 @@ export async function GstSingleOrder(orderid, userid) {
 // 4. Update Order Status (Admin)
 export async function updateorderstatus(orderid, status, adminId) {
   const allowedStatuses = [
+    
     "Pending",
+    "Confirmed",
     "Processing",
     "Shipped",
     "Out for Delivery",
@@ -275,19 +277,10 @@ export async function updateorderstatus(orderid, status, adminId) {
 }
 
 // 5. Get All Paid Orders (Admin)
+// 5. Get All Orders (Admin)
 export async function GetAllOderByadmin() {
-  const paidPayments = await payment_model
-    .find({
-      Payment_Status: "Paid",
-    })
-    .select("Order_ID");
-
-  const orderIds = paidPayments.map((item) => item.Order_ID);
-
   return await order_model
-    .find({
-      _id: { $in: orderIds },
-    })
+    .find({})
     .populate("userId", "username")
     .sort({ createdAt: -1 });
 }

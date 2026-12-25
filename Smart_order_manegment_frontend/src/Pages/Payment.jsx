@@ -16,7 +16,7 @@ import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
 import Stack from "@mui/material/Stack";
 import Alert from "@mui/material/Alert";
-import api from "../axiosInstance";
+
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
 import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
@@ -28,6 +28,7 @@ import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
 
+import api from "../axiosInstance";
 import Drawers1 from "../Component/Drawers1";
 import PageHeader from "../ReuseComponent/PageHeader";
 
@@ -67,15 +68,37 @@ export default function Payment() {
 
   const [couponCode, setCouponCode] = useState("");
   const [couponLoading, setCouponLoading] = useState(false);
+
   const location = useLocation();
+  const navigate = useNavigate();
+  const { id } = useParams();
+
+  const api_url = import.meta.env.VITE_API_URL;
 
   const isFromOrder = location.state?.from === "single view";
-  const isFromMyOrder = location.state?.from === "myorder";
   const isFromCart = location.state?.from === "cart";
 
-  const { id } = useParams();
-  const navigate = useNavigate();
-  const api_url = import.meta.env.VITE_API_URL;
+  // --------------------------------------------------
+  // FETCH ORDER AND PAYMENT DETAILS
+  // --------------------------------------------------
+
+  const fetchOrderDetails = async (signal) => {
+    const response = await api.get(
+      `/order/user/single-order/${id.trim()}`,
+      signal ? { signal } : {},
+    );
+
+    const fetchedOrder = response.data?.deta || null;
+    const fetchedPayment = response.data?.payment || null;
+
+    setOrder(fetchedOrder);
+    setPayment(fetchedPayment);
+
+    return {
+      order: fetchedOrder,
+      payment: fetchedPayment,
+    };
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -91,16 +114,12 @@ export default function Payment() {
       try {
         setLoading(true);
 
-        const res = await api.get(`/order/user/single-order/${id.trim()}`, {
-          signal: controller.signal,
-        });
-
-        if (!controller.signal.aborted) {
-          setOrder(res.data?.deta || null);
-          setPayment(res.data?.payment || null);
-        }
+        await fetchOrderDetails(controller.signal);
       } catch (error) {
-        if (error.code !== "ERR_CANCELED" && !controller.signal.aborted) {
+        if (
+          error.code !== "ERR_CANCELED" &&
+          !controller.signal.aborted
+        ) {
           await Swal.fire({
             icon: "error",
             title: "Unable to Load Order",
@@ -126,6 +145,10 @@ export default function Payment() {
     };
   }, [id, api_url, navigate]);
 
+  // --------------------------------------------------
+  // COMMON HELPERS
+  // --------------------------------------------------
+
   const formatPrice = (amount) => {
     const value = Number(amount) || 0;
 
@@ -135,20 +158,93 @@ export default function Payment() {
     });
   };
 
+  const payableAmount = Number(order?.grandTotal ?? 0);
+
+  const isFreeOrder =
+    Number.isFinite(payableAmount) && payableAmount === 0;
+
   const isPaid = payment?.Payment_Status === "Paid";
   const isFailed = payment?.Payment_Status === "Failed";
 
+  // --------------------------------------------------
+  // OPEN INVOICE
+  // --------------------------------------------------
+
+  const openInvoice = async () => {
+    try {
+      const invoiceRes = await api.get(`/pdf/user/${order._id}`, {
+        responseType: "blob",
+      });
+
+      const pdfBlob = new Blob([invoiceRes.data], {
+        type: "application/pdf",
+      });
+
+      const pdfUrl = window.URL.createObjectURL(pdfBlob);
+      const invoiceWindow = window.open(pdfUrl, "_blank");
+
+      if (!invoiceWindow) {
+        window.URL.revokeObjectURL(pdfUrl);
+
+        await Swal.fire({
+          icon: "warning",
+          title: "Popup Blocked",
+          text: "Please allow popups to open your invoice.",
+        });
+      } else {
+        window.setTimeout(() => {
+          window.URL.revokeObjectURL(pdfUrl);
+        }, 60000);
+      }
+    } catch (error) {
+      console.error("Invoice Error:", error);
+
+      await Swal.fire({
+        icon: "error",
+        title: "Invoice Error",
+        text: "Your order is confirmed, but the invoice could not be opened.",
+      });
+    }
+  };
+
+  // --------------------------------------------------
+  // PAYMENT SUCCESS HANDLER
+  // ₹0 = DIRECT FREE ORDER CONFIRMATION
+  // ₹1+ = CASHFREE PAYMENT
+  // --------------------------------------------------
+
   const handlePaymentSuccess = async () => {
-    if (!payment?._id || !order?._id || paymentLoading) return;
+    if (!payment?._id || !order?._id || paymentLoading || isPaid) {
+      return;
+    }
+
+    const currentAmount = Number(order.grandTotal);
+
+    if (!Number.isFinite(currentAmount) || currentAmount < 0) {
+      await Swal.fire({
+        icon: "error",
+        title: "Invalid Amount",
+        text: "Order amount is invalid. Please refresh and try again.",
+        confirmButtonColor: "#dc2626",
+      });
+
+      return;
+    }
+
+    const freeOrder = currentAmount === 0;
 
     const confirmResult = await Swal.fire({
-      title: "Confirm Payment?",
-      html: `You are about to pay <b>₹${formatPrice(
-        order.grandTotal,
-      )}</b> through Cashfree.`,
+      title: freeOrder ? "Confirm Your Order?" : "Confirm Payment?",
+      html: freeOrder
+        ? "Your final payable amount is <b>₹0.00</b>.<br/>No online payment is required."
+        : `You are about to pay <b>₹${formatPrice(
+            currentAmount,
+          )}</b> through Cashfree.`,
       icon: "question",
       showCancelButton: true,
-      confirmButtonText: "Continue to Payment",
+      confirmButtonText: freeOrder
+        ? "Confirm Order"
+        : "Continue to Payment",
       cancelButtonText: "Go Back",
       confirmButtonColor: "#4f46e5",
       cancelButtonColor: "#64748b",
@@ -159,108 +255,139 @@ export default function Payment() {
     setPaymentLoading(true);
 
     try {
-      // 1. Create Cashfree order through backend
-      // Backend will fetch Phone from logged-in user's database record.
-      const createOrderResponse = await api.post(
-        `/payment/user/create-cashfree-order/${payment._id}`,
-        {},
-      );
-
-      const paymentSessionId =
-        createOrderResponse.data?.data?.payment_session_id;
-
-      if (!paymentSessionId) {
-        throw new Error("Cashfree payment session ID not received.");
-      }
-
-      // 2. Open Cashfree checkout
-      const cashfree = await load({ mode: "sandbox" });
-
-      const checkoutResult = await cashfree.checkout({
-        paymentSessionId,
-        redirectTarget: "_modal",
-      });
-
-      console.log("Cashfree Checkout Result:", checkoutResult);
-
-      if (checkoutResult?.redirect) {
-        await Swal.fire({
-          icon: "info",
-          title: "Continue Payment",
-          text: "Cashfree is redirecting you to its secure payment page.",
-          confirmButtonColor: "#4f46e5",
-        });
-        return;
-      }
-
-      // 3. Verify payment status from backend
       let latestPayment = null;
 
-      for (let attempt = 0; attempt < 8; attempt += 1) {
+      // ==============================================
+      // CASE 1: FINAL AMOUNT IS ₹0
+      // CASHFREE WILL NOT BE OPENED
+      // ==============================================
+
+      if (freeOrder) {
+        const freeResponse = await api.post(
+          `/payment/user/confirm-free-payment/${payment._id}`,
+          {},
+        );
+
+        if (!freeResponse.data?.success) {
+          throw new Error(
+            freeResponse.data?.message ||
+              "Free order confirmation failed.",
+          );
+        }
+
+        // Always verify the final status from backend.
         const statusResponse = await api.get(
           `/order/user/single-order/${id.trim()}`,
         );
 
         latestPayment = statusResponse.data?.payment || null;
 
-        if (
-          latestPayment?.Payment_Status === "Paid" ||
-          latestPayment?.Payment_Status === "Failed"
-        ) {
-          break;
+        const latestOrder = statusResponse.data?.deta || null;
+
+        if (latestOrder) {
+          setOrder(latestOrder);
         }
 
-        await new Promise((resolve) => window.setTimeout(resolve, 1500));
+        if (latestPayment) {
+          setPayment(latestPayment);
+        }
+
+        if (latestPayment?.Payment_Status !== "Paid") {
+          throw new Error(
+            "Backend has not confirmed this free order. Please try again or check My Orders.",
+          );
+        }
       }
 
-      if (latestPayment) {
-        setPayment(latestPayment);
+      // ==============================================
+      // CASE 2: FINAL AMOUNT IS GREATER THAN ₹0
+      // EXISTING CASHFREE FLOW
+      // ==============================================
+
+      else {
+        // Existing Cashfree order creation API.
+        const createOrderResponse = await api.post(
+          `/payment/user/create-cashfree-order/${payment._id}`,
+          {},
+        );
+
+        const paymentSessionId =
+          createOrderResponse.data?.data?.payment_session_id;
+
+        if (!paymentSessionId) {
+          throw new Error(
+            "Cashfree payment session ID not received.",
+          );
+        }
+
+        // Cashfree is loaded only when amount is greater than zero.
+        const cashfree = await load({
+          mode: "sandbox",
+        });
+
+        const checkoutResult = await cashfree.checkout({
+          paymentSessionId,
+          redirectTarget: "_modal",
+        });
+
+        console.log("Cashfree Checkout Result:", checkoutResult);
+
+        if (checkoutResult?.redirect) {
+          await Swal.fire({
+            icon: "info",
+            title: "Continue Payment",
+            text:
+              "Cashfree is redirecting you to its secure payment page.",
+            confirmButtonColor: "#4f46e5",
+          });
+
+          return;
+        }
+
+        // Verify payment status from backend.
+        for (let attempt = 0; attempt < 8; attempt += 1) {
+          const statusResponse = await api.get(
+            `/order/user/single-order/${id.trim()}`,
+          );
+
+          latestPayment = statusResponse.data?.payment || null;
+
+          if (
+            latestPayment?.Payment_Status === "Paid" ||
+            latestPayment?.Payment_Status === "Failed"
+          ) {
+            break;
+          }
+
+          await new Promise((resolve) =>
+            window.setTimeout(resolve, 1500),
+          );
+        }
+
+        if (latestPayment) {
+          setPayment(latestPayment);
+        }
       }
+
+      // ==============================================
+      // COMMON SUCCESS HANDLING
+      // ==============================================
 
       if (latestPayment?.Payment_Status === "Paid") {
         const successResult = await Swal.fire({
           icon: "success",
-          title: "Payment Successful!",
-          text: "Your payment has been verified successfully.",
+          title: freeOrder
+            ? "Order Confirmed!"
+            : "Payment Successful!",
+          text: freeOrder
+            ? "Your free order has been confirmed successfully."
+            : "Your payment has been verified successfully.",
           confirmButtonText: "Continue",
           confirmButtonColor: "#16a34a",
         });
 
         if (successResult.isConfirmed) {
-          try {
-            const invoiceRes = await api.get(`/pdf/user/${order._id}`, {
-              responseType: "blob",
-            });
-
-            const pdfBlob = new Blob([invoiceRes.data], {
-              type: "application/pdf",
-            });
-
-            const pdfUrl = window.URL.createObjectURL(pdfBlob);
-            const invoiceWindow = window.open(pdfUrl, "_blank");
-
-            if (!invoiceWindow) {
-              window.URL.revokeObjectURL(pdfUrl);
-
-              await Swal.fire({
-                icon: "warning",
-                title: "Popup Blocked",
-                text: "Please allow popups to open your invoice.",
-              });
-            } else {
-              window.setTimeout(() => {
-                window.URL.revokeObjectURL(pdfUrl);
-              }, 60000);
-            }
-          } catch (invoiceError) {
-            console.error("Invoice Error:", invoiceError);
-
-            await Swal.fire({
-              icon: "error",
-              title: "Invoice Error",
-              text: "Payment is successful, but the invoice could not be opened.",
-            });
-          }
+          await openInvoice();
         }
 
         navigate("/home");
@@ -270,27 +397,28 @@ export default function Payment() {
           title: "Payment Failed",
           text:
             latestPayment.Failure_Reason ||
-            "Cashfree could not complete this payment. You can retry.",
+            "Payment could not be completed. You can retry.",
           confirmButtonColor: "#dc2626",
         });
       } else {
         await Swal.fire({
           icon: "info",
           title: "Payment Processing",
-          text: "Cashfree has not confirmed the final status yet. Please check My Orders again.",
+          text:
+            "Final payment status is not available yet. Please check My Orders again.",
           confirmButtonColor: "#4f46e5",
         });
       }
     } catch (error) {
-      console.error("Cashfree Payment Error:", error);
+      console.error("Payment Error:", error);
 
       await Swal.fire({
         icon: "error",
-        title: "Unable to Start Payment",
+        title: "Unable to Complete Payment",
         text:
           error.response?.data?.message ||
           error.message ||
-          "Unable to start Cashfree checkout. Please try again.",
+          "Unable to complete payment. Please try again.",
         confirmButtonColor: "#dc2626",
       });
     } finally {
@@ -298,51 +426,9 @@ export default function Payment() {
     }
   };
 
-  if (loading) {
-    return (
-      <Drawers1>
-        <Box
-          sx={{
-            minHeight: "80vh",
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            flexDirection: "column",
-            gap: 2,
-          }}
-        >
-          <CircularProgress />
-
-          <Typography sx={{ color: "text.secondary" }}>
-            Loading payment details...
-          </Typography>
-        </Box>
-      </Drawers1>
-    );
-  }
-
-  if (!order || !payment) {
-    return (
-      <Drawers1>
-        <Box
-          sx={{
-            p: 4,
-            textAlign: "center",
-          }}
-        >
-          <Typography variant="h6">Payment details not found</Typography>
-
-          <Button
-            variant="contained"
-            sx={{ mt: 2 }}
-            onClick={() => navigate("/user/myorder")}
-          >
-            Back to My Orders
-          </Button>
-        </Box>
-      </Drawers1>
-    );
-  }
+  // --------------------------------------------------
+  // APPLY COUPON
+  // --------------------------------------------------
 
   const handleApplyCoupon = async () => {
     if (!couponCode.trim()) {
@@ -367,7 +453,8 @@ export default function Payment() {
 
       if (!response.data?.success || !result?.success) {
         throw new Error(
-          response.data?.message || "Coupon could not be applied",
+          response.data?.message ||
+            "Coupon could not be applied.",
         );
       }
 
@@ -385,14 +472,18 @@ export default function Payment() {
         icon: "success",
         title: "Coupon Applied!",
         html: `
-        <p>Coupon: <b>${result.couponCode}</b></p>
-        <p>You saved <b>₹${formatPrice(result.discountAmount)}</b></p>
-        <p>Final Amount: <b>₹${formatPrice(result.finalAmount)}</b></p>
-      `,
+          <p>Coupon: <b>${result.couponCode}</b></p>
+          <p>You saved <b>₹${formatPrice(
+            result.discountAmount,
+          )}</b></p>
+          <p>Final Amount: <b>₹${formatPrice(
+            result.finalAmount,
+          )}</b></p>
+        `,
         confirmButtonColor: "#4f46e5",
       });
     } catch (error) {
-      Swal.fire({
+      await Swal.fire({
         icon: "error",
         title: "Coupon Not Applied",
         text:
@@ -404,6 +495,10 @@ export default function Payment() {
       setCouponLoading(false);
     }
   };
+
+  // --------------------------------------------------
+  // REMOVE COUPON
+  // --------------------------------------------------
 
   const handleRemoveCoupon = async () => {
     if (isPaid || !order?.couponCode) return;
@@ -423,13 +518,16 @@ export default function Payment() {
     setCouponLoading(true);
 
     try {
-      const response = await api.delete(`/coupan/remove/${order._id}`);
+      const response = await api.delete(
+        `/coupan/remove/${order._id}`,
+      );
 
       const result = response.data?.data;
 
       if (!response.data?.success || !result?.success) {
         throw new Error(
-          response.data?.message || "Coupon could not be removed",
+          response.data?.message ||
+            "Coupon could not be removed.",
         );
       }
 
@@ -450,7 +548,7 @@ export default function Payment() {
     } catch (error) {
       console.error("REMOVE COUPON ERROR:", error);
 
-      Swal.fire({
+      await Swal.fire({
         icon: "error",
         title: "Unable to Remove Coupon",
         text:
@@ -463,6 +561,66 @@ export default function Payment() {
     }
   };
 
+  // --------------------------------------------------
+  // LOADING SCREEN
+  // --------------------------------------------------
+
+  if (loading) {
+    return (
+      <Drawers1>
+        <Box
+          sx={{
+            minHeight: "80vh",
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            flexDirection: "column",
+            gap: 2,
+          }}
+        >
+          <CircularProgress />
+
+          <Typography sx={{ color: "text.secondary" }}>
+            Loading payment details...
+          </Typography>
+        </Box>
+      </Drawers1>
+    );
+  }
+
+  // --------------------------------------------------
+  // NOT FOUND SCREEN
+  // --------------------------------------------------
+
+  if (!order || !payment) {
+    return (
+      <Drawers1>
+        <Box
+          sx={{
+            p: 4,
+            textAlign: "center",
+          }}
+        >
+          <Typography variant="h6">
+            Payment details not found
+          </Typography>
+
+          <Button
+            variant="contained"
+            sx={{ mt: 2 }}
+            onClick={() => navigate("/user/myorder")}
+          >
+            Back to My Orders
+          </Button>
+        </Box>
+      </Drawers1>
+    );
+  }
+
+  // --------------------------------------------------
+  // MAIN UI
+  // --------------------------------------------------
+
   return (
     <Drawers1>
       <Box
@@ -472,25 +630,13 @@ export default function Payment() {
           p: { xs: 2, sm: 3, md: 4 },
         }}
       >
-        {/* <PageHeader
-          backPath={isFromOrder ? "/home" : "/user/myorder"}
-          breadcrumbs={
-            isFromOrder
-              ? [
-                  { label: "Dashboard", path: "/home" },
-                  { label: "Payment Gateway" },
-                ]
-              : [
-                  { label: "Dashboard", path: "/home" },
-                  { label: "My Orders", path: "/user/myorder" },
-                  { label: "Payment Gateway" },
-                ]
-          }
-        /> */}
-
         <PageHeader
           backPath={
-            isFromOrder ? "/home" : isFromCart ? "/cart" : "/user/myorder"
+            isFromOrder
+              ? "/home"
+              : isFromCart
+                ? "/cart"
+                : "/user/myorder"
           }
           breadcrumbs={
             isFromOrder
@@ -512,6 +658,7 @@ export default function Payment() {
                   ]
           }
         />
+
         {/* HEADER */}
 
         <Box sx={{ mb: 4 }}>
@@ -557,7 +704,9 @@ export default function Payment() {
                   fontSize: 14,
                 }}
               >
-                Complete your payment to process your order.
+                {isFreeOrder
+                  ? "Confirm your order without making an online payment."
+                  : "Complete your payment to process your order."}
               </Typography>
             </Box>
           </Stack>
@@ -570,10 +719,17 @@ export default function Payment() {
               alignItems: "center",
             }}
           >
-            <LockIcon sx={{ fontSize: 16, color: "#16a34a" }} />
+            <LockIcon
+              sx={{
+                fontSize: 16,
+                color: "#16a34a",
+              }}
+            />
 
             <Typography variant="caption" sx={{ color: "text.secondary" }}>
-              Secure Cashfree Payment Gateway
+              {isFreeOrder
+                ? "No payment gateway required for this order."
+                : "Secure Cashfree Payment Gateway"}
             </Typography>
           </Stack>
         </Box>
@@ -602,7 +758,7 @@ export default function Payment() {
                 <ShoppingBagOutlinedIcon sx={{ color: "#4f46e5" }} />
 
                 <Typography variant="h6" fontWeight={800}>
-                  Payment Method
+                  {isFreeOrder ? "Order Confirmation" : "Payment Method"}
                 </Typography>
               </Stack>
 
@@ -613,190 +769,244 @@ export default function Payment() {
                   mb: 3,
                 }}
               >
-                Choose a preferred option. You can select the final payment
-                method in Cashfree checkout.
+                {isFreeOrder
+                  ? "Your coupon covers the complete order amount. You can confirm your order directly."
+                  : "Choose a preferred option. You can select the final payment method in Cashfree checkout."}
               </Typography>
 
               <Alert
-                severity={isPaid ? "success" : isFailed ? "error" : "warning"}
-                sx={{ mb: 3, borderRadius: 2 }}
+                severity={
+                  isPaid
+                    ? "success"
+                    : isFailed
+                      ? "error"
+                      : isFreeOrder
+                        ? "success"
+                        : "warning"
+                }
+                sx={{
+                  mb: 3,
+                  borderRadius: 2,
+                }}
               >
                 Payment Status: {payment.Payment_Status}
               </Alert>
 
-              <RadioGroup
-                value={paymentMethod}
-                onChange={(event) => setPaymentMethod(event.target.value)}
-              >
-                <Stack spacing={2}>
-                  {paymentOptions.map((option) => {
-                    const selected = paymentMethod === option.value;
+              {/* SHOW PAYMENT OPTIONS ONLY FOR AMOUNT > 0 */}
 
-                    return (
-                      <Paper
-                        key={option.value}
-                        variant="outlined"
-                        sx={{
-                          borderRadius: 2.5,
-                          border: selected
-                            ? "1.5px solid #4f46e5"
-                            : "1px solid #e5e7eb",
-                          bgcolor: selected ? "#f5f7ff" : "#fff",
-                          transition: "all 0.2s ease",
-                          "&:hover": {
-                            borderColor: "#818cf8",
-                          },
-                        }}
-                      >
-                        <FormControlLabel
-                          value={option.value}
-                          disabled={isPaid || paymentLoading}
-                          control={
-                            <Radio
+              {!isFreeOrder && (
+                <>
+                  <RadioGroup
+                    value={paymentMethod}
+                    onChange={(event) =>
+                      setPaymentMethod(event.target.value)
+                    }
+                  >
+                    <Stack spacing={2}>
+                      {paymentOptions.map((option) => {
+                        const selected =
+                          paymentMethod === option.value;
+
+                        return (
+                          <Paper
+                            key={option.value}
+                            variant="outlined"
+                            sx={{
+                              borderRadius: 2.5,
+                              border: selected
+                                ? "1.5px solid #4f46e5"
+                                : "1px solid #e5e7eb",
+                              bgcolor: selected ? "#f5f7ff" : "#fff",
+                              transition: "all 0.2s ease",
+                              "&:hover": {
+                                borderColor: "#818cf8",
+                              },
+                            }}
+                          >
+                            <FormControlLabel
+                              value={option.value}
+                              disabled={isPaid || paymentLoading}
+                              control={
+                                <Radio
+                                  sx={{
+                                    color: "#94a3b8",
+                                    "&.Mui-checked": {
+                                      color: "#4f46e5",
+                                    },
+                                  }}
+                                />
+                              }
                               sx={{
-                                color: "#94a3b8",
-                                "&.Mui-checked": {
-                                  color: "#4f46e5",
-                                },
-                              }}
-                            />
-                          }
-                          sx={{
-                            m: 0,
-                            p: 2,
-                            width: "100%",
-                            alignItems: "center",
-                          }}
-                          label={
-                            <Stack
-                              direction="row"
-                              spacing={2}
-                              sx={{
+                                m: 0,
+                                p: 2,
+                                width: "100%",
                                 alignItems: "center",
                               }}
-                            >
-                              <Box
-                                sx={{
-                                  width: 46,
-                                  height: 46,
-                                  borderRadius: 2,
-                                  bgcolor: "#eef2ff",
-                                  color: "#4f46e5",
-                                  display: "flex",
-                                  alignItems: "center",
-                                  justifyContent: "center",
-                                  flexShrink: 0,
-                                }}
-                              >
-                                {option.icon}
-                              </Box>
-
-                              <Box>
-                                <Typography fontWeight={700} color="#1e293b">
-                                  {option.label}
-                                </Typography>
-
-                                <Typography
-                                  variant="caption"
-                                  sx={{ color: "text.secondary" }}
+                              label={
+                                <Stack
+                                  direction="row"
+                                  spacing={2}
+                                  sx={{
+                                    alignItems: "center",
+                                  }}
                                 >
-                                  {option.description}
-                                </Typography>
-                              </Box>
-                            </Stack>
-                          }
-                        />
-                      </Paper>
-                    );
-                  })}
-                </Stack>
-              </RadioGroup>
+                                  <Box
+                                    sx={{
+                                      width: 46,
+                                      height: 46,
+                                      borderRadius: 2,
+                                      bgcolor: "#eef2ff",
+                                      color: "#4f46e5",
+                                      display: "flex",
+                                      alignItems: "center",
+                                      justifyContent: "center",
+                                      flexShrink: 0,
+                                    }}
+                                  >
+                                    {option.icon}
+                                  </Box>
 
-              <Divider sx={{ my: 3 }} />
+                                  <Box>
+                                    <Typography
+                                      fontWeight={700}
+                                      color="#1e293b"
+                                    >
+                                      {option.label}
+                                    </Typography>
 
-              <Typography fontWeight={800} sx={{ mb: 2 }}>
-                Preferred Payment Option
-              </Typography>
+                                    <Typography
+                                      variant="caption"
+                                      sx={{
+                                        color: "text.secondary",
+                                      }}
+                                    >
+                                      {option.description}
+                                    </Typography>
+                                  </Box>
+                                </Stack>
+                              }
+                            />
+                          </Paper>
+                        );
+                      })}
+                    </Stack>
+                  </RadioGroup>
 
-              <Box
-                sx={{
-                  p: 2.5,
-                  bgcolor: "#f8fafc",
-                  borderRadius: 2.5,
-                  border: "1px solid #e5e7eb",
-                }}
-              >
-                <Stack
-                  direction={{ xs: "column", sm: "row" }}
-                  spacing={1}
+                  <Divider sx={{ my: 3 }} />
+
+                  <Typography fontWeight={800} sx={{ mb: 2 }}>
+                    Preferred Payment Option
+                  </Typography>
+
+                  <Box
+                    sx={{
+                      p: 2.5,
+                      bgcolor: "#f8fafc",
+                      borderRadius: 2.5,
+                      border: "1px solid #e5e7eb",
+                    }}
+                  >
+                    <Stack
+                      direction={{ xs: "column", sm: "row" }}
+                      spacing={1}
+                      sx={{
+                        justifyContent: "space-between",
+                        alignItems: {
+                          xs: "flex-start",
+                          sm: "center",
+                        },
+                      }}
+                    >
+                      <Box>
+                        <Typography fontWeight={700}>
+                          {paymentMethod}
+                        </Typography>
+
+                        <Typography
+                          variant="caption"
+                          sx={{ color: "text.secondary" }}
+                        >
+                          Payment will be completed securely through Cashfree.
+                        </Typography>
+                      </Box>
+
+                      <Chip
+                        label="Selected"
+                        color="primary"
+                        size="small"
+                        variant="outlined"
+                      />
+                    </Stack>
+                  </Box>
+                </>
+              )}
+
+              {/* FREE ORDER INFORMATION */}
+
+              {isFreeOrder && (
+                <Alert
+                  severity="success"
+                  icon={<CheckCircleOutlineIcon />}
                   sx={{
-                    justifyContent: "space-between",
-                    alignItems: {
-                      xs: "flex-start",
-                      sm: "center",
-                    },
+                    borderRadius: 2.5,
+                    py: 2,
                   }}
                 >
-                  <Box>
-                    <Typography fontWeight={700}>{paymentMethod}</Typography>
+                  <Typography fontWeight={800}>
+                    No Payment Required
+                  </Typography>
 
-                    <Typography
-                      variant="caption"
-                      sx={{ color: "text.secondary" }}
-                    >
-                      Payment will be completed securely through Cashfree
-                    </Typography>
-                  </Box>
+                  <Typography variant="body2">
+                    Your final payable amount is ₹0.00. Click Confirm Order
+                    to complete your order directly.
+                  </Typography>
+                </Alert>
+              )}
 
-                  <Chip
-                    label="Selected"
-                    color="primary"
-                    size="small"
-                    variant="outlined"
-                  />
-                </Stack>
-              </Box>
+              {/* PAYMENT BUTTON */}
 
               {isPaid ? (
                 <Alert severity="success" sx={{ mt: 3 }}>
-                  Your payment is already completed successfully.
+                  Your order is already confirmed successfully.
                 </Alert>
               ) : (
-                <>
-                  <Button
-                    fullWidth
-                    variant="contained"
-                    size="large"
-                    onClick={handlePaymentSuccess}
-                    disabled={paymentLoading}
-                    endIcon={
-                      paymentLoading ? (
-                        <CircularProgress size={18} color="inherit" />
-                      ) : (
-                        <ArrowForwardIcon />
-                      )
-                    }
-                    sx={{
-                      mt: 3,
-                      py: 1.7,
-                      borderRadius: 2,
-                      textTransform: "none",
-                      fontWeight: 800,
-                      fontSize: 15,
-                      bgcolor: "#4f46e5",
-                      boxShadow: "0 5px 14px rgba(79,70,229,0.2)",
-                      "&:hover": {
-                        bgcolor: "#4338ca",
-                      },
-                    }}
-                  >
-                    {paymentLoading
-                      ? "Processing Payment..."
+                <Button
+                  fullWidth
+                  variant="contained"
+                  size="large"
+                  onClick={handlePaymentSuccess}
+                  disabled={paymentLoading}
+                  endIcon={
+                    paymentLoading ? (
+                      <CircularProgress size={18} color="inherit" />
+                    ) : (
+                      <ArrowForwardIcon />
+                    )
+                  }
+                  sx={{
+                    mt: 3,
+                    py: 1.7,
+                    borderRadius: 2,
+                    textTransform: "none",
+                    fontWeight: 800,
+                    fontSize: 15,
+                    bgcolor: "#4f46e5",
+                    boxShadow: "0 5px 14px rgba(79,70,229,0.2)",
+                    "&:hover": {
+                      bgcolor: "#4338ca",
+                    },
+                  }}
+                >
+                  {paymentLoading
+                    ? "Processing..."
+                    : isFreeOrder
+                      ? "Confirm Order ₹0.00"
                       : isFailed
-                        ? `Retry Payment ₹${formatPrice(order.grandTotal)}`
+                        ? `Retry Payment ₹${formatPrice(
+                            order.grandTotal,
+                          )}`
                         : `Pay Now ₹${formatPrice(order.grandTotal)}`}
-                  </Button>
-                </>
+                </Button>
               )}
 
               <Stack
@@ -808,7 +1018,12 @@ export default function Payment() {
                   justifyContent: "center",
                 }}
               >
-                <SecurityIcon sx={{ color: "#16a34a", fontSize: 18 }} />
+                <SecurityIcon
+                  sx={{
+                    color: "#16a34a",
+                    fontSize: 18,
+                  }}
+                />
 
                 <Typography
                   variant="caption"
@@ -817,8 +1032,9 @@ export default function Payment() {
                     textAlign: "center",
                   }}
                 >
-                  You will be redirected to Cashfree's secure checkout to
-                  complete payment.
+                  {isFreeOrder
+                    ? "No payment will be charged for this order."
+                    : "You will be redirected to Cashfree's secure checkout to complete payment."}
                 </Typography>
               </Stack>
             </Paper>
@@ -852,6 +1068,8 @@ export default function Payment() {
                   Order Summary
                 </Typography>
               </Stack>
+
+              {/* ORDER NUMBER AND STATUS */}
 
               <Box
                 sx={{
@@ -905,7 +1123,9 @@ export default function Payment() {
                   <Chip
                     label={payment.Payment_Status || "Pending"}
                     size="small"
-                    color={statusColor[payment.Payment_Status] || "default"}
+                    color={
+                      statusColor[payment.Payment_Status] || "default"
+                    }
                     icon={
                       payment.Payment_Status === "Paid" ? (
                         <CheckCircleOutlineIcon />
@@ -915,6 +1135,8 @@ export default function Payment() {
                   />
                 </Stack>
               </Box>
+
+              {/* ORDER PRODUCTS */}
 
               <Typography fontWeight={700} sx={{ mb: 2 }}>
                 Order Details
@@ -990,11 +1212,17 @@ export default function Payment() {
                       }}
                     >
                       <Box>
-                        <Typography fontWeight={800} color="#047857">
+                        <Typography
+                          fontWeight={800}
+                          color="#047857"
+                        >
                           {order.couponCode}
                         </Typography>
 
-                        <Typography variant="caption" color="#047857">
+                        <Typography
+                          variant="caption"
+                          color="#047857"
+                        >
                           Coupon applied successfully
                         </Typography>
                       </Box>
@@ -1004,13 +1232,20 @@ export default function Payment() {
                         color="error"
                         onClick={handleRemoveCoupon}
                         disabled={couponLoading || isPaid}
-                        sx={{ textTransform: "none", fontWeight: 700 }}
+                        sx={{
+                          textTransform: "none",
+                          fontWeight: 700,
+                        }}
                       >
                         Remove
                       </Button>
                     </Box>
 
-                    <Typography fontWeight={800} color="#059669" sx={{ mt: 1 }}>
+                    <Typography
+                      fontWeight={800}
+                      color="#059669"
+                      sx={{ mt: 1 }}
+                    >
                       You saved ₹{formatPrice(order.discountAmount)}
                     </Typography>
                   </Box>
@@ -1027,8 +1262,10 @@ export default function Payment() {
                         <input
                           type="text"
                           value={couponCode}
-                          onChange={(e) =>
-                            setCouponCode(e.target.value.toUpperCase())
+                          onChange={(event) =>
+                            setCouponCode(
+                              event.target.value.toUpperCase(),
+                            )
                           }
                           placeholder="Enter coupon code"
                           disabled={couponLoading || isPaid}
@@ -1048,7 +1285,11 @@ export default function Payment() {
                       <Button
                         variant="contained"
                         onClick={handleApplyCoupon}
-                        disabled={couponLoading || isPaid || !couponCode.trim()}
+                        disabled={
+                          couponLoading ||
+                          isPaid ||
+                          !couponCode.trim()
+                        }
                         sx={{
                           px: 2.5,
                           borderRadius: 2,
@@ -1061,7 +1302,10 @@ export default function Payment() {
                         }}
                       >
                         {couponLoading ? (
-                          <CircularProgress size={20} color="inherit" />
+                          <CircularProgress
+                            size={20}
+                            color="inherit"
+                          />
                         ) : (
                           "Apply"
                         )}
@@ -1071,7 +1315,10 @@ export default function Payment() {
                     <Typography
                       variant="caption"
                       color="text.secondary"
-                      sx={{ display: "block", mt: 1 }}
+                      sx={{
+                        display: "block",
+                        mt: 1,
+                      }}
                     >
                       Enter a valid coupon code to get a discount.
                     </Typography>
@@ -1079,9 +1326,19 @@ export default function Payment() {
                 )}
               </Box>
 
+              {/* PRICE SUMMARY */}
+
               <Stack spacing={2}>
-                <Stack direction="row" sx={{ justifyContent: "space-between" }}>
-                  <Typography sx={{ color: "text.secondary", fontSize: 14 }}>
+                <Stack
+                  direction="row"
+                  sx={{ justifyContent: "space-between" }}
+                >
+                  <Typography
+                    sx={{
+                      color: "text.secondary",
+                      fontSize: 14,
+                    }}
+                  >
                     Subtotal
                   </Typography>
 
@@ -1090,8 +1347,16 @@ export default function Payment() {
                   </Typography>
                 </Stack>
 
-                <Stack direction="row" sx={{ justifyContent: "space-between" }}>
-                  <Typography sx={{ color: "text.secondary", fontSize: 14 }}>
+                <Stack
+                  direction="row"
+                  sx={{ justifyContent: "space-between" }}
+                >
+                  <Typography
+                    sx={{
+                      color: "text.secondary",
+                      fontSize: 14,
+                    }}
+                  >
                     Tax
                   </Typography>
 
@@ -1103,8 +1368,16 @@ export default function Payment() {
 
               {order.couponCode && (
                 <>
-                  <Stack direction="row" justifyContent="space-between">
-                    <Typography color="text.secondary" fontSize={14}>
+                  <Divider sx={{ my: 2 }} />
+
+                  <Stack
+                    direction="row"
+                    justifyContent="space-between"
+                  >
+                    <Typography
+                      color="text.secondary"
+                      fontSize={14}
+                    >
                       Original Total
                     </Typography>
 
@@ -1113,12 +1386,22 @@ export default function Payment() {
                     </Typography>
                   </Stack>
 
-                  <Stack direction="row" justifyContent="space-between">
-                    <Typography color="success.main" fontSize={14}>
+                  <Stack
+                    direction="row"
+                    justifyContent="space-between"
+                    sx={{ mt: 2 }}
+                  >
+                    <Typography
+                      color="success.main"
+                      fontSize={14}
+                    >
                       Coupon Discount ({order.couponCode})
                     </Typography>
 
-                    <Typography fontWeight={700} color="success.main">
+                    <Typography
+                      fontWeight={700}
+                      color="success.main"
+                    >
                       - ₹{formatPrice(order.discountAmount)}
                     </Typography>
                   </Stack>
@@ -1126,6 +1409,8 @@ export default function Payment() {
               )}
 
               <Divider sx={{ my: 2.5 }} />
+
+              {/* FINAL PAYABLE AMOUNT */}
 
               <Stack
                 direction={{ xs: "column", sm: "row" }}
@@ -1142,10 +1427,16 @@ export default function Payment() {
                   Total Amount
                 </Typography>
 
-                <Typography variant="h5" fontWeight={900} color="#4f46e5">
+                <Typography
+                  variant="h5"
+                  fontWeight={900}
+                  color="#4f46e5"
+                >
                   ₹{formatPrice(order.grandTotal)}
                 </Typography>
               </Stack>
+
+              {/* CHECKOUT INFORMATION */}
 
               <Box
                 sx={{
@@ -1170,12 +1461,23 @@ export default function Payment() {
                   />
 
                   <Box>
-                    <Typography fontWeight={800} fontSize={14} color="#166534">
-                      Safe & Secure Checkout
+                    <Typography
+                      fontWeight={800}
+                      fontSize={14}
+                      color="#166534"
+                    >
+                      {isFreeOrder
+                        ? "No Payment Required"
+                        : "Safe & Secure Checkout"}
                     </Typography>
 
-                    <Typography variant="caption" sx={{ color: "#166534" }}>
-                      Your payment is securely handled by Cashfree.
+                    <Typography
+                      variant="caption"
+                      sx={{ color: "#166534" }}
+                    >
+                      {isFreeOrder
+                        ? "Your payable amount is zero. No money will be charged."
+                        : "Your payment is securely handled by Cashfree."}
                     </Typography>
                   </Box>
                 </Stack>

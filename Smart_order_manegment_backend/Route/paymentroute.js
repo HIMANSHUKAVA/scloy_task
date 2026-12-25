@@ -1,4 +1,3 @@
-
 import {
   CashfreeWebhook,
   create_cashfree_payment,
@@ -8,6 +7,7 @@ import {
   Viewallpayment,
   Viewpaymentbyid,
   Viewuserpayment,
+  ConfirmFreePayment,
 } from "../Controller/Paymentcontroller.js";
 
 import {
@@ -19,7 +19,6 @@ import express from "express";
 
 const payment_route = express.Router();
 
-
 payment_route.get("/cashfree/webhook", (req, res) => {
   res.status(200).send("Cashfree Webhook Endpoint Running");
 });
@@ -28,15 +27,22 @@ payment_route.post(
   "/user/createpayment",
   VarifyTokenMiddlware,
   HasRoleMiddlware("User"),
-  Insertpayment
+  Insertpayment,
 );
 
+// User: Confirm Free Order (₹0 payment)
+payment_route.post(
+  "/user/confirm-free-payment/:id",
+  VarifyTokenMiddlware,
+  HasRoleMiddlware("User"),
+  ConfirmFreePayment,
+);
 // Admin: View All Payments
 payment_route.get(
   "/admin/viewpayment",
   VarifyTokenMiddlware,
   HasRoleMiddlware("Admin"),
-  Viewallpayment
+  Viewallpayment,
 );
 
 // Admin: View Payment By ID
@@ -44,7 +50,7 @@ payment_route.get(
   "/admin/viewpayment/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("Admin"),
-  Viewpaymentbyid
+  Viewpaymentbyid,
 );
 
 // User: View Own Payments
@@ -52,7 +58,7 @@ payment_route.get(
   "/user/viewpayment",
   VarifyTokenMiddlware,
   HasRoleMiddlware("User"),
-  Viewuserpayment
+  Viewuserpayment,
 );
 
 // User: Dummy Payment Success
@@ -60,7 +66,7 @@ payment_route.put(
   "/user/updatepaymentstatus/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("User"),
-  Successpayment
+  Successpayment,
 );
 
 // User: Dummy Payment Failed
@@ -68,7 +74,7 @@ payment_route.put(
   "/user/updatepaymentstatusfailed/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("User"),
-  Failedpayment
+  Failedpayment,
 );
 
 // Create Cashfree Order
@@ -76,12 +82,9 @@ payment_route.post(
   "/user/create-cashfree-order/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("User"),
-  create_cashfree_payment
+  create_cashfree_payment,
 );
 
 // Cashfree Webhook (No JWT)
-payment_route.post(
-  "/cashfree/webhook",
-  CashfreeWebhook
-);
+payment_route.post("/cashfree/webhook", CashfreeWebhook);
 export default payment_route;

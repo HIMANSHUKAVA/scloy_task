@@ -83,7 +83,6 @@ export default function ViewOrder() {
     } catch (error) {
       // console.log(er.response?.data || er.message);
 
-
       if (error.response?.data?.code === "SESSION_REPLACED") {
         return;
       }
@@ -924,15 +923,19 @@ export default function ViewOrder() {
 
                           {/* ORDER STATUS */}
 
+                          {/* ORDER STATUS */}
+
                           <TableCell>
-                            {item.orderStatus === "Delivered" ? (
+                            {["Delivered", "Cancelled"].includes(
+                              item.orderStatus,
+                            ) ? (
                               <Chip
                                 size="small"
-                                label="Delivered"
+                                label={item.orderStatus}
                                 sx={{
                                   width: "fit-content",
-                                  bgcolor: "#dcfce7",
-                                  color: "#15803d",
+                                  bgcolor: orderColor.bg,
+                                  color: orderColor.color,
                                   fontWeight: 800,
                                   fontSize: 11,
                                   borderRadius: 1.5,
@@ -976,9 +979,6 @@ export default function ViewOrder() {
                                   </MenuItem>
                                   <MenuItem value="Delivered">
                                     Delivered
-                                  </MenuItem>
-                                  <MenuItem value="Cancelled" disabled>
-                                    Cancelled
                                   </MenuItem>
                                 </Select>
 

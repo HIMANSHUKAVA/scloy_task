@@ -40,6 +40,9 @@ export default function Cart() {
 
       const res = await api.get("/cart/user/cartlist");
 
+      console.log("FULL CART API RESPONSE:", res.data);
+      console.log("CART PRODUCTS:", res.data.data);
+
       const products = res.data.data?.flat() || [];
 
       const uniqueProducts = [

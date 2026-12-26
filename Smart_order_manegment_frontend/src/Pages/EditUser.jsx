@@ -43,6 +43,7 @@ export default function EditUser() {
         if (!active) return;
 
         setUser({
+          Id : res.data.data._id,
           username: res.data.data.username || "",
           email: res.data.data.email || "",
           Phone: res.data.data.Phone || "",
@@ -216,7 +217,7 @@ export default function EditUser() {
       }
 
       // Backend gets user ID from verified cookie
-      const res = await api.put("/auth/user/update", payload);
+      const res = await api.put(`/auth/user/update/${user.Id}`, payload);
 
       const updatedUser = res.data?.data || {};
 

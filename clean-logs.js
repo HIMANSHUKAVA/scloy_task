@@ -1,23 +1,23 @@
 
 const fs = require("fs");
 const path = require("path");
-const crypto = require("crypto");
+const parser = require(
+  require.resolve("@babel/parser", {
+    paths: [path.join(__dirname, "Smart_order_manegment_frontend")],
+  }),
+);
+const traverse = require(
+  require.resolve("@babel/traverse", {
+    paths: [path.join(__dirname, "Smart_order_manegment_frontend")],
+  }),
+).default;
 
-// Project folders
 const ROOT = __dirname;
 
 const PROJECTS = [
   "Smart_order_manegment_backend",
   "Smart_order_manegment_frontend",
 ];
-
-// Backup repository ke bahar banega
-const BACKUP_DIR = path.join(
-  path.dirname(ROOT),
-  `${path.basename(ROOT)}-console-logs-backup`
-);
-
-const MANIFEST_PATH = path.join(BACKUP_DIR, "manifest.json");
 
 const EXTENSIONS = [".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"];
 
@@ -29,42 +29,20 @@ const IGNORE_DIRS = [
   "coverage",
 ];
 
-// Babel packages frontend ke node_modules se load honge
-const frontendPath = path.join(
-  ROOT,
-  "Smart_order_manegment_frontend"
-);
-
-const parser = require(
-  require.resolve("@babel/parser", { paths: [frontendPath] })
-);
-
-const traverse = require(
-  require.resolve("@babel/traverse", { paths: [frontendPath] })
-).default;
-
-function hash(content) {
-  return crypto
-    .createHash("sha256")
-    .update(content)
-    .digest("hex");
-}
+const MARKER = "__CLEAN_LOGS_DISABLED_V1_";
 
 function getFiles(directory) {
   let files = [];
 
   if (!fs.existsSync(directory)) return files;
 
-  const entries = fs.readdirSync(directory, {
+  for (const entry of fs.readdirSync(directory, {
     withFileTypes: true,
-  });
-
-  for (const entry of entries) {
+  })) {
     const fullPath = path.join(directory, entry.name);
 
     if (entry.isDirectory()) {
       if (IGNORE_DIRS.includes(entry.name)) continue;
-
       files = files.concat(getFiles(fullPath));
     } else if (
       entry.isFile() &&
@@ -75,88 +53,6 @@ function getFiles(directory) {
   }
 
   return files;
-}
-
-function findConsoleLogs(filePath, source) {
-  const extension = path.extname(filePath);
-
-  const plugins = [
-    "decorators-legacy",
-    "classProperties",
-    "topLevelAwait",
-  ];
-
-  if ([".tsx", ".jsx"].includes(extension)) {
-    plugins.push("jsx");
-  }
-
-  if ([".ts", ".tsx"].includes(extension)) {
-    plugins.push("typescript");
-  }
-
-  const ast = parser.parse(source, {
-    sourceType: "unambiguous",
-    plugins,
-  });
-
-  const ranges = [];
-
-  traverse(ast, {
-    CallExpression(callPath) {
-      const callee = callPath.node.callee;
-
-      const isConsoleLog =
-        callee.type === "MemberExpression" &&
-        callee.computed === false &&
-        callee.object.type === "Identifier" &&
-        callee.object.name === "console" &&
-        callee.property.type === "Identifier" &&
-        callee.property.name === "log";
-
-      if (!isConsoleLog) return;
-
-      // Only standalone console.log statements
-      const parent = callPath.parentPath;
-
-      if (
-        parent.isExpressionStatement() &&
-        parent.node.expression === callPath.node
-      ) {
-        ranges.push({
-          start: parent.node.start,
-          end: parent.node.end,
-        });
-      }
-    },
-  });
-
-  return ranges;
-}
-
-function commentLogs(source, ranges) {
-  let updated = source;
-
-  // Reverse order so earlier source positions remain unchanged
-  ranges.sort((a, b) => b.start - a.start);
-
-  for (const range of ranges) {
-    const originalStatement = updated.slice(
-      range.start,
-      range.end
-    );
-
-    const commentedStatement = originalStatement
-      .split(/\r\n|\n|\r/)
-      .map((line) => `// ${line}`)
-      .join("\n");
-
-    updated =
-      updated.slice(0, range.start) +
-      commentedStatement +
-      updated.slice(range.end);
-  }
-
-  return updated;
 }
 
 function getProjectFiles() {
@@ -175,154 +71,267 @@ function getProjectFiles() {
   return files;
 }
 
-function turnOff() {
-  if (fs.existsSync(BACKUP_DIR)) {
-    console.log("Backup already exists. Restore it first using: node clean-logs.js on");
-    return;
+function parseCode(filePath, source) {
+  const extension = path.extname(filePath);
+
+  const plugins = [
+    "decorators-legacy",
+    "classProperties",
+    "topLevelAwait",
+  ];
+
+  if ([".jsx", ".tsx"].includes(extension)) {
+    plugins.push("jsx");
   }
 
+  if ([".ts", ".tsx"].includes(extension)) {
+    plugins.push("typescript");
+  }
+
+  return parser.parse(source, {
+    sourceType: "unambiguous",
+    plugins,
+  });
+}
+
+function isConsoleCall(node) {
+  if (!node) return false;
+
+  const callee = node.callee;
+
+  if (
+    !callee ||
+    !["MemberExpression", "OptionalMemberExpression"].includes(
+      callee.type,
+    )
+  ) {
+    return false;
+  }
+
+  return (
+    callee.object.type === "Identifier" &&
+    callee.object.name === "console" &&
+    (
+      callee.property.type === "Identifier" ||
+      callee.property.type === "StringLiteral"
+    )
+  );
+}
+
+function findConsoleCalls(filePath, source) {
+  const ast = parseCode(filePath, source);
+  const ranges = [];
+
+  function collect(path) {
+    const node = path.node;
+
+    if (!isConsoleCall(node)) return;
+
+    ranges.push({
+      start: node.start,
+      end: node.end,
+    });
+  }
+
+  traverse(ast, {
+    CallExpression: collect,
+    OptionalCallExpression: collect,
+  });
+
+  // Outer calls first, so nested calls are not replaced twice.
+  ranges.sort(
+    (a, b) => a.start - b.start || b.end - a.end,
+  );
+
+  const filtered = [];
+  let lastEnd = -1;
+
+  for (const range of ranges) {
+    if (range.start < lastEnd) continue;
+
+    filtered.push(range);
+    lastEnd = range.end;
+  }
+
+  return filtered;
+}
+
+function disableLogs(source, ranges) {
+  let updated = source;
+
+  // Replace from the end to preserve source positions.
+  for (const range of [...ranges].reverse()) {
+    const original = updated.slice(
+      range.start,
+      range.end,
+    );
+
+    const encoded = Buffer.from(
+      original,
+      "utf8",
+    ).toString("base64");
+
+    const replacement =
+      `void 0 /*${MARKER}${encoded}__*/`;
+
+    updated =
+      updated.slice(0, range.start) +
+      replacement +
+      updated.slice(range.end);
+  }
+
+  return updated;
+}
+
+function restoreLogs(source) {
+  const regex = new RegExp(
+    `void 0 /\\*${MARKER}([A-Za-z0-9+/=]+)__\\*/`,
+    "g",
+  );
+
+  let count = 0;
+
+  const updated = source.replace(regex, (match, encoded) => {
+    try {
+      const original = Buffer.from(
+        encoded,
+        "base64",
+      ).toString("utf8");
+
+      if (!original) return match;
+
+      count++;
+      return original;
+    } catch {
+      return match;
+    }
+  });
+
+  return { updated, count };
+}
+
+function countDisabled(source) {
+  const regex = new RegExp(
+    `void 0 /\\*${MARKER}[A-Za-z0-9+/=]+__\\*/`,
+    "g",
+  );
+
+  return (source.match(regex) || []).length;
+}
+
+function turnOff() {
   const files = getProjectFiles();
   const changes = [];
 
-  // Parse all files before modifying anything
+  // Parse every file before changing any file.
   for (const filePath of files) {
-    const original = fs.readFileSync(filePath, "utf8");
-
-    let ranges;
+    const source = fs.readFileSync(filePath, "utf8");
 
     try {
-      ranges = findConsoleLogs(filePath, original);
+      const ranges = findConsoleCalls(filePath, source);
+
+      if (ranges.length === 0) continue;
+
+      changes.push({
+        filePath,
+        updated: disableLogs(source, ranges),
+        count: ranges.length,
+      });
     } catch (error) {
       throw new Error(
-        `Cannot parse ${path.relative(ROOT, filePath)}: ${error.message}`
+        `Cannot parse ${path.relative(ROOT, filePath)}: ${error.message}`,
       );
     }
-
-    if (ranges.length === 0) continue;
-
-    const updated = commentLogs(original, ranges);
-
-    changes.push({
-      filePath,
-      original,
-      updated,
-      relativePath: path.relative(ROOT, filePath),
-      mode: fs.statSync(filePath).mode,
-    });
   }
 
   if (changes.length === 0) {
-    console.log("No active console.log statements found.");
+    console.log("No active console method calls found.");
     return;
   }
 
-  fs.mkdirSync(BACKUP_DIR, { recursive: true });
-
-  const manifest = [];
-
-  try {
-    // First save all original files
-    for (const item of changes) {
-      const backupPath = path.join(
-        BACKUP_DIR,
-        item.relativePath
-      );
-
-      fs.mkdirSync(path.dirname(backupPath), {
-        recursive: true,
-      });
-
-      fs.writeFileSync(backupPath, item.original, {
-        mode: item.mode,
-      });
-
-      manifest.push({
-        relativePath: item.relativePath,
-        updatedHash: hash(item.updated),
-        mode: item.mode,
-      });
-    }
-
-    // Save manifest
-    fs.writeFileSync(
-      MANIFEST_PATH,
-      JSON.stringify(manifest, null, 2)
-    );
-
-    // Now comment logs
-    for (const item of changes) {
-      fs.writeFileSync(item.filePath, item.updated);
-    }
-
-    console.log("Successfully commented console.log statements!");
-    console.log("Files changed:", changes.length);
-    console.log("Backup:", BACKUP_DIR);
-  } catch (error) {
-    // Roll back if something fails
-    for (const item of changes) {
-      fs.writeFileSync(item.filePath, item.original);
-    }
-
-    fs.rmSync(BACKUP_DIR, {
-      recursive: true,
-      force: true,
-    });
-
-    throw error;
+  for (const item of changes) {
+    fs.writeFileSync(item.filePath, item.updated);
   }
+
+  console.log("All console method calls disabled successfully!");
+  console.log("Files changed:", changes.length);
+  console.log(
+    "Calls disabled:",
+    changes.reduce((sum, item) => sum + item.count, 0),
+  );
 }
 
 function turnOn() {
-  if (!fs.existsSync(MANIFEST_PATH)) {
-    console.log("Backup not found. Nothing to restore.");
+  const files = getProjectFiles();
+  const changes = [];
+
+  for (const filePath of files) {
+    const source = fs.readFileSync(filePath, "utf8");
+
+    const result = restoreLogs(source);
+
+    if (result.count > 0) {
+      changes.push({
+        filePath,
+        updated: result.updated,
+        count: result.count,
+      });
+    }
+  }
+
+  if (changes.length === 0) {
+    console.log("No disabled console calls found.");
     return;
   }
 
-  const manifest = JSON.parse(
-    fs.readFileSync(MANIFEST_PATH, "utf8")
+  for (const item of changes) {
+    fs.writeFileSync(item.filePath, item.updated);
+  }
+
+  console.log("Console calls restored successfully!");
+  console.log("Files changed:", changes.length);
+  console.log(
+    "Calls restored:",
+    changes.reduce((sum, item) => sum + item.count, 0),
   );
+}
 
-  // Verify every file before restoring any file
-  for (const item of manifest) {
-    const filePath = path.join(ROOT, item.relativePath);
-    const backupPath = path.join(
-      BACKUP_DIR,
-      item.relativePath
-    );
+function checkStatus() {
+  const files = getProjectFiles();
 
-    if (!fs.existsSync(filePath) || !fs.existsSync(backupPath)) {
-      throw new Error(`File or backup missing: ${item.relativePath}`);
-    }
+  let active = 0;
+  let disabled = 0;
 
-    const current = fs.readFileSync(filePath, "utf8");
+  for (const filePath of files) {
+    const source = fs.readFileSync(filePath, "utf8");
 
-    if (hash(current) !== item.updatedHash) {
+    try {
+      active += findConsoleCalls(filePath, source).length;
+      disabled += countDisabled(source);
+    } catch (error) {
       throw new Error(
-        `File changed after commenting: ${item.relativePath}\n` +
-        "Restore cancelled to protect your changes."
+        `Cannot parse ${path.relative(ROOT, filePath)}: ${error.message}`,
       );
     }
   }
 
-  // Restore original files
-  for (const item of manifest) {
-    const filePath = path.join(ROOT, item.relativePath);
-    const backupPath = path.join(
-      BACKUP_DIR,
-      item.relativePath
-    );
+  console.log("--------------------------------");
+  console.log("Console Logs Status");
+  console.log("--------------------------------");
+  console.log("Active calls:", active);
+  console.log("Disabled calls:", disabled);
 
-    fs.copyFileSync(backupPath, filePath);
-    fs.chmodSync(filePath, item.mode);
+  if (active === 0 && disabled > 0) {
+    console.log("Status: OFF 🔴");
+  } else if (active > 0 && disabled === 0) {
+    console.log("Status: ON 🟢");
+  } else if (active > 0 && disabled > 0) {
+    console.log("Status: PARTIAL ⚠️");
+  } else {
+    console.log("Status: NO CONSOLE CALLS");
   }
 
-  fs.rmSync(BACKUP_DIR, {
-    recursive: true,
-    force: true,
-  });
-
-  console.log("Successfully restored original console.log statements!");
-  console.log("Restored files:", manifest.length);
+  console.log("--------------------------------");
 }
 
 const command = process.argv[2];
@@ -332,12 +341,15 @@ try {
     turnOff();
   } else if (command === "on") {
     turnOn();
+  } else if (command === "status") {
+    checkStatus();
   } else {
     console.log("Usage:");
     console.log("node clean-logs.js off");
     console.log("node clean-logs.js on");
+    console.log("node clean-logs.js status");
   }
 } catch (error) {
-  console.error("Error:", error.message);
+  console.error("ERROR:", error.message);
   process.exitCode = 1;
 }

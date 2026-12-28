@@ -115,7 +115,7 @@ export default function PriceSummary({
         state: { from: "single view" },
       });
     } catch (error) {
-      console.error("Create Order Error:", error);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiQ3JlYXRlIE9yZGVyIEVycm9yOiIsIGVycm9yKQ==__*/;
 
       Swal.fire({
         icon: "error",

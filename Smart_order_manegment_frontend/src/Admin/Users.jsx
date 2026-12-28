@@ -1,9 +1,11 @@
+
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import api from "../axiosInstance";
-import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 
 import AdminDrawer from "./AdminDrawer";
+import PageHeader from "../ReuseComponent/PageHeader";
+
 import Dialog from "@mui/material/Dialog";
 import DialogTitle from "@mui/material/DialogTitle";
 import DialogContent from "@mui/material/DialogContent";
@@ -35,17 +37,12 @@ import TableSortLabel from "@mui/material/TableSortLabel";
 import PeopleAltRoundedIcon from "@mui/icons-material/PeopleAltRounded";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import EmailRoundedIcon from "@mui/icons-material/EmailRounded";
+import PhoneIphoneRoundedIcon from "@mui/icons-material/PhoneIphoneRounded";
 import EditRoundedIcon from "@mui/icons-material/EditRounded";
 import DeleteRoundedIcon from "@mui/icons-material/DeleteRounded";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
-import PersonAddAlt1RoundedIcon from "@mui/icons-material/PersonAddAlt1Rounded";
-import PersonOffRoundedIcon from "@mui/icons-material/PersonOffRounded";
-import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function Users() {
-  const navigate = useNavigate();
-  const api_url = import.meta.env.VITE_API_URL;
-
   // STATES
   const [deta, setdeta] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -58,11 +55,15 @@ export default function Users() {
 
   const [editOpen, setEditOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
+
   const [editForm, setEditForm] = useState({
     username: "",
     email: "",
+    phone: "",
   });
+
   const [editLoading, setEditLoading] = useState(false);
+
   // SORTING STATES
   const [order, setOrder] = useState("asc");
   const [orderBy, setOrderBy] = useState("username");
@@ -72,16 +73,18 @@ export default function Users() {
     setLoading(true);
 
     try {
-      const res = await api.get(`/auth/admin/getdeta`);
-
+      const res = await api.get("/auth/admin/getdeta");
       setdeta(res.data.data || []);
     } catch (error) {
-      // console.log(error);
-
-      
       if (error.response?.data?.code === "SESSION_REPLACED") {
         return;
       }
+
+      Swal.fire(
+        "Error",
+        error.response?.data?.message || "Unable to fetch users",
+        "error",
+      );
     } finally {
       setLoading(false);
     }
@@ -93,21 +96,22 @@ export default function Users() {
 
   // TOTAL COUNTS
   const totalUsers = deta.length;
-
   const activeUsers = deta.filter((user) => Boolean(user.isActive)).length;
-
   const disabledUsers = totalUsers - activeUsers;
 
   // SEARCH AND STATUS FILTER
   const filteredUsers = useMemo(() => {
-    const searchText = search.toLowerCase();
+    const searchText = search.toLowerCase().trim();
 
     return deta.filter((user) => {
       const username = user.username?.toLowerCase() || "";
       const email = user.email?.toLowerCase() || "";
+      const phone = user.Phone?.toString() || "";
 
       const searchMatch =
-        username.includes(searchText) || email.includes(searchText);
+        username.includes(searchText) ||
+        email.includes(searchText) ||
+        phone.includes(searchText);
 
       const statusMatch =
         filterStatus === "All" ||
@@ -178,17 +182,19 @@ export default function Users() {
       const res = await api.delete(`/auth/admin/deletebyid/${id}`);
 
       const updated = deta.filter((user) => user._id !== id);
-
       setdeta(updated);
 
-      // Keep page within available pagination range
+      const searchText = search.toLowerCase().trim();
+
       const filteredCount = updated.filter((user) => {
         const username = user.username?.toLowerCase() || "";
         const email = user.email?.toLowerCase() || "";
-        const searchText = search.toLowerCase();
+        const phone = user.Phone?.toString() || "";
 
         const searchMatch =
-          username.includes(searchText) || email.includes(searchText);
+          username.includes(searchText) ||
+          email.includes(searchText) ||
+          phone.includes(searchText);
 
         const statusMatch =
           filterStatus === "All" ||
@@ -198,7 +204,10 @@ export default function Users() {
         return searchMatch && statusMatch;
       }).length;
 
-      const lastPage = Math.max(0, Math.ceil(filteredCount / rowperpage) - 1);
+      const lastPage = Math.max(
+        0,
+        Math.ceil(filteredCount / rowperpage) - 1,
+      );
 
       if (page > lastPage) {
         setpage(lastPage);
@@ -223,7 +232,9 @@ export default function Users() {
   // TOGGLE USER STATUS
   const handleToggle = async (id, isActive) => {
     try {
-      const res = await api.put(`/auth/admin/toggleroute/${id}`, { isActive });
+      const res = await api.put(`/auth/admin/toggleroute/${id}`, {
+        isActive,
+      });
 
       setdeta((prev) =>
         prev.map((user) =>
@@ -252,34 +263,60 @@ export default function Users() {
     }
   };
 
+  // OPEN EDIT DIALOG
   const handleEdit = (user) => {
     setSelectedUser(user);
 
     setEditForm({
       username: user.username || "",
       email: user.email || "",
+      phone: user.Phone?.toString() || "",
     });
 
     setEditOpen(true);
   };
 
+  // CLOSE EDIT DIALOG
   const handleCloseEdit = () => {
     if (editLoading) return;
 
     setEditOpen(false);
     setSelectedUser(null);
+
     setEditForm({
       username: "",
       email: "",
+      phone: "",
     });
   };
 
+  // EDIT FORM CHANGE
+  const handleEditChange = (e) => {
+    const { name } = e.target;
+    let { value } = e.target;
+
+    if (name === "phone") {
+      value = value.replace(/\D/g, "").slice(0, 10);
+    }
+
+    setEditForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  // UPDATE USER
   const handleUpdateUser = async () => {
     const username = editForm.username.trim();
-    const email = editForm.email.trim();
+    const email = editForm.email.trim().toLowerCase();
+    const phone = editForm.phone.trim();
 
-    if (!username || !email) {
-      Swal.fire("Validation Error", "All fields are required.", "warning");
+    if (!username || !email || !phone) {
+      Swal.fire(
+        "Validation Error",
+        "All fields are required.",
+        "warning",
+      );
       return;
     }
 
@@ -294,6 +331,15 @@ export default function Users() {
       return;
     }
 
+    if (!/^[6-9][0-9]{9}$/.test(phone)) {
+      Swal.fire(
+        "Invalid Phone Number",
+        "Enter a valid 10 digit Indian mobile number.",
+        "warning",
+      );
+      return;
+    }
+
     try {
       setEditLoading(true);
 
@@ -302,6 +348,7 @@ export default function Users() {
         {
           username,
           email,
+          phone,
         },
       );
 
@@ -312,6 +359,7 @@ export default function Users() {
                 ...user,
                 username,
                 email,
+                Phone: phone,
               }
             : user,
         ),
@@ -328,14 +376,20 @@ export default function Users() {
         showConfirmButton: false,
       });
     } catch (error) {
-
       if (error.response?.data?.code === "SESSION_REPLACED") {
         return;
       }
+
+      Swal.fire(
+        "Update Failed",
+        error.response?.data?.message || "Unable to update user details.",
+        "error",
+      );
     } finally {
       setEditLoading(false);
     }
   };
+
   return (
     <AdminDrawer>
       <Box
@@ -355,15 +409,13 @@ export default function Users() {
         }}
       >
         <PageHeader
-          // title="Wholesaler Management"
-          // subtitle="View, search and manage all your wholesalers."
           backPath="/admin/home"
           breadcrumbs={[
             { label: "Dashboard", path: "/admin/home" },
-
             { label: "view users" },
           ]}
         />
+
         {/* PAGE HEADER */}
         <Stack
           direction={{ xs: "column", sm: "row" }}
@@ -404,93 +456,6 @@ export default function Users() {
           </Button>
         </Stack>
 
-        {/* STATISTICS CARDS */}
-        {/* <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "minmax(0, 1fr)",
-              sm: "repeat(3, minmax(0, 1fr))",
-            },
-            gap: 2,
-            mb: 3,
-          }}
-        >
-          {[
-            {
-              title: "Total Users",
-              value: totalUsers,
-              subtitle: "All registered accounts",
-              icon: <PeopleAltRoundedIcon />,
-              color: "#4f46e5",
-              bg: "#eef2ff",
-            },
-            {
-              title: "Active Users",
-              value: activeUsers,
-              subtitle: "Currently enabled accounts",
-              icon: <PersonAddAlt1RoundedIcon />,
-              color: "#059669",
-              bg: "#d1fae5",
-            },
-            {
-              title: "Disabled Users",
-              value: disabledUsers,
-              subtitle: "Currently disabled accounts",
-              icon: <PersonOffRoundedIcon />,
-              color: "#dc2626",
-              bg: "#fee2e2",
-            },
-          ].map((item) => (
-            <Paper
-              key={item.title}
-              elevation={0}
-              sx={{
-                p: { xs: 2, sm: 2.5 },
-                border: "1px solid #e5e7eb",
-                borderRadius: 3,
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                minWidth: 0,
-              }}
-            >
-              <Box sx={{ minWidth: 0 }}>
-                <Typography fontSize={13} color="#64748b" fontWeight={600}>
-                  {item.title}
-                </Typography>
-
-                <Typography
-                  fontSize={28}
-                  fontWeight={800}
-                  color="#111827"
-                  sx={{ mt: 0.5 }}
-                >
-                  {item.value}
-                </Typography>
-
-                <Typography fontSize={11} color="#94a3b8" sx={{ mt: 0.5 }}>
-                  {item.subtitle}
-                </Typography>
-              </Box>
-
-              <Avatar
-                variant="rounded"
-                sx={{
-                  width: 48,
-                  height: 48,
-                  bgcolor: item.bg,
-                  color: item.color,
-                  borderRadius: 2.5,
-                  flexShrink: 0,
-                }}
-              >
-                {item.icon}
-              </Avatar>
-            </Paper>
-          ))}
-        </Box> */}
-
         {/* USERS TABLE */}
         <Paper
           elevation={0}
@@ -526,14 +491,14 @@ export default function Users() {
                 <TextField
                   size="small"
                   fullWidth
-                  placeholder="Search name or email..."
+                  placeholder="Search name, email or phone..."
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value);
                     setpage(0);
                   }}
                   sx={{
-                    width: { xs: "100%", sm: 235 },
+                    width: { xs: "100%", sm: 260 },
                     "& .MuiOutlinedInput-root": {
                       borderRadius: 2,
                       bgcolor: "#fff",
@@ -541,11 +506,13 @@ export default function Users() {
                     },
                   }}
                   slotProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <SearchRoundedIcon sx={{ color: "#94a3b8" }} />
-                      </InputAdornment>
-                    ),
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <SearchRoundedIcon sx={{ color: "#94a3b8" }} />
+                        </InputAdornment>
+                      ),
+                    },
                   }}
                 />
 
@@ -578,7 +545,7 @@ export default function Users() {
 
           {/* TABLE DATA */}
           <TableContainer sx={{ overflowX: "auto" }}>
-            <Table sx={{ minWidth: 750 }}>
+            <Table sx={{ minWidth: 950 }}>
               <TableHead>
                 <TableRow
                   sx={{
@@ -615,6 +582,17 @@ export default function Users() {
                     </TableSortLabel>
                   </TableCell>
 
+                  {/* PHONE NUMBER COLUMN */}
+                  <TableCell>
+                    <TableSortLabel
+                      active={orderBy === "Phone"}
+                      direction={orderBy === "Phone" ? order : "asc"}
+                      onClick={() => handleSort("Phone")}
+                    >
+                      PHONE NUMBER
+                    </TableSortLabel>
+                  </TableCell>
+
                   <TableCell>
                     <TableSortLabel
                       active={orderBy === "isActive"}
@@ -632,13 +610,13 @@ export default function Users() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={5} align="center">
+                    <TableCell colSpan={6} align="center">
                       <CircularProgress size={30} sx={{ my: 4 }} />
                     </TableCell>
                   </TableRow>
                 ) : sortedUsers.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5} align="center">
+                    <TableCell colSpan={6} align="center">
                       <Box sx={{ py: 6 }}>
                         <PeopleAltRoundedIcon
                           sx={{
@@ -727,9 +705,7 @@ export default function Users() {
                         <TableCell>
                           <Stack
                             direction="row"
-                            sx={{
-                              alignItems: "center",
-                            }}
+                            sx={{ alignItems: "center" }}
                             spacing={1}
                           >
                             <EmailRoundedIcon
@@ -745,6 +721,30 @@ export default function Users() {
                               sx={{ whiteSpace: "nowrap" }}
                             >
                               {user.email}
+                            </Typography>
+                          </Stack>
+                        </TableCell>
+
+                        {/* PHONE NUMBER */}
+                        <TableCell>
+                          <Stack
+                            direction="row"
+                            sx={{ alignItems: "center" }}
+                            spacing={1}
+                          >
+                            <PhoneIphoneRoundedIcon
+                              sx={{
+                                fontSize: 17,
+                                color: "#94a3b8",
+                              }}
+                            />
+
+                            <Typography
+                              fontSize={12}
+                              color={user.Phone ? "#475569" : "#94a3b8"}
+                              sx={{ whiteSpace: "nowrap" }}
+                            >
+                              {user.Phone || "Not Provided"}
                             </Typography>
                           </Stack>
                         </TableCell>
@@ -886,6 +886,7 @@ export default function Users() {
 
           <DialogContent sx={{ pt: 3 }}>
             <Stack spacing={2.5}>
+              {/* USERNAME */}
               <Box>
                 <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 1 }}>
                   Username
@@ -895,16 +896,13 @@ export default function Users() {
                   fullWidth
                   size="small"
                   placeholder="Enter username"
+                  name="username"
                   value={editForm.username}
-                  onChange={(e) =>
-                    setEditForm((prev) => ({
-                      ...prev,
-                      username: e.target.value,
-                    }))
-                  }
+                  onChange={handleEditChange}
                 />
               </Box>
 
+              {/* EMAIL */}
               <Box>
                 <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 1 }}>
                   Email Address
@@ -915,13 +913,42 @@ export default function Users() {
                   size="small"
                   type="email"
                   placeholder="Enter email address"
+                  name="email"
                   value={editForm.email}
-                  onChange={(e) =>
-                    setEditForm((prev) => ({
-                      ...prev,
-                      email: e.target.value,
-                    }))
-                  }
+                  onChange={handleEditChange}
+                />
+              </Box>
+
+              {/* PHONE NUMBER */}
+              <Box>
+                <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 1 }}>
+                  Phone Number
+                </Typography>
+
+                <TextField
+                  fullWidth
+                  size="small"
+                  type="tel"
+                  name="phone"
+                  placeholder="Enter 10 digit phone number"
+                  value={editForm.phone}
+                  onChange={handleEditChange}
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <PhoneIphoneRoundedIcon
+                            sx={{ color: "#64748b" }}
+                          />
+                        </InputAdornment>
+                      ),
+                    },
+                    htmlInput: {
+                      maxLength: 10,
+                      inputMode: "numeric",
+                    },
+                  }}
+                  helperText="Enter 10 digit Indian mobile number"
                 />
               </Box>
             </Stack>

@@ -86,7 +86,7 @@ export async function Insertpayment(req, resp) {
       data: result,
     });
   } catch (error) {
-    console.error("Insert Payment Error:", error);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiSW5zZXJ0IFBheW1lbnQgRXJyb3I6IiwgZXJyb3Ip__*/;
 
     return resp.status(500).json({
       message: error.message,
@@ -229,7 +229,7 @@ export async function ConfirmFreePayment(req, resp) {
     const couponResult = await UpdateCoupanUsage(responseData.order_id);
 
     if (couponResult?.success === false) {
-      console.error("Free Payment Coupon Usage Error:", couponResult);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiRnJlZSBQYXltZW50IENvdXBvbiBVc2FnZSBFcnJvcjoiLCBjb3Vwb25SZXN1bHQp__*/;
       return resp.status(500).json({
         success: false,
         message:
@@ -244,7 +244,7 @@ export async function ConfirmFreePayment(req, resp) {
       data: responseData,
     });
   } catch (error) {
-    console.error("Confirm Free Payment Error:", error);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiQ29uZmlybSBGcmVlIFBheW1lbnQgRXJyb3I6IiwgZXJyb3Ip__*/;
 
     return resp.status(400).json({
       success: false,
@@ -341,7 +341,7 @@ export async function Successpayment(req, resp) {
       data: result,
     });
   } catch (error) {
-    console.error("Success Payment Error:", error);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiU3VjY2VzcyBQYXltZW50IEVycm9yOiIsIGVycm9yKQ==__*/;
 
     return resp.status(500).json({
       message: error.message,
@@ -382,7 +382,7 @@ export async function Failedpayment(req, resp) {
       data: result,
     });
   } catch (error) {
-    console.error("Failed Payment Error:", error);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiRmFpbGVkIFBheW1lbnQgRXJyb3I6IiwgZXJyb3Ip__*/;
 
     return resp.status(500).json({
       message: error.message,
@@ -409,7 +409,7 @@ export async function Viewuserpayment(req, resp) {
       data: result,
     });
   } catch (error) {
-    console.error("View User Payment Error:", error);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiVmlldyBVc2VyIFBheW1lbnQgRXJyb3I6IiwgZXJyb3Ip__*/;
 
     return resp.status(500).json({
       message: error.message,
@@ -540,10 +540,10 @@ export async function create_cashfree_payment(req, resp) {
       },
     };
 
-    console.log("\n========== CASHFREE ORDER ==========");
-    console.log("Payment ID:", payment._id);
-    console.log("Cashfree Order ID:", cashfreeOrderId);
-    console.log("Amount:", amount);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlxuPT09PT09PT09PSBDQVNIRlJFRSBPUkRFUiA9PT09PT09PT09Iik=__*/;
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlBheW1lbnQgSUQ6IiwgcGF5bWVudC5faWQp__*/;
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkNhc2hmcmVlIE9yZGVyIElEOiIsIGNhc2hmcmVlT3JkZXJJZCk=__*/;
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkFtb3VudDoiLCBhbW91bnQp__*/;
 
     // Create Cashfree order
     const cashfree = getCashfreeClient();
@@ -572,9 +572,9 @@ export async function create_cashfree_payment(req, resp) {
       throw new Error("Local payment record update failed");
     }
 
-    console.log("Cashfree Order Created:", cashfreeData.order_id);
-    console.log("Payment Session Received:", true);
-    console.log("========== CASHFREE ORDER END ==========\n");
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkNhc2hmcmVlIE9yZGVyIENyZWF0ZWQ6IiwgY2FzaGZyZWVEYXRhLm9yZGVyX2lkKQ==__*/;
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlBheW1lbnQgU2Vzc2lvbiBSZWNlaXZlZDoiLCB0cnVlKQ==__*/;
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIj09PT09PT09PT0gQ0FTSEZSRUUgT1JERVIgRU5EID09PT09PT09PT1cbiIp__*/;
 
     return resp.status(200).json({
       message: "Cashfree Order Created Successfully",
@@ -588,7 +588,7 @@ export async function create_cashfree_payment(req, resp) {
       },
     });
   } catch (error) {
-    console.error("Cashfree Create Order Error:", error);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiQ2FzaGZyZWUgQ3JlYXRlIE9yZGVyIEVycm9yOiIsIGVycm9yKQ==__*/;
 
     return resp.status(500).json({
       message: "Cashfree order creation failed",
@@ -602,17 +602,17 @@ export async function create_cashfree_payment(req, resp) {
 // ==========================================
 
 export async function CashfreeWebhook(req, res) {
-  console.log("\n========== CASHFREE WEBHOOK START ==========");
+  void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlxuPT09PT09PT09PSBDQVNIRlJFRSBXRUJIT09LIFNUQVJUID09PT09PT09PT0iKQ==__*/;
 
   try {
     // Get webhook headers
     const signature = req.headers["x-webhook-signature"];
     const timestamp = req.headers["x-webhook-timestamp"];
 
-    console.log("Webhook URL HIT");
-    console.log("Signature Present:", Boolean(signature));
-    console.log("Timestamp Present:", Boolean(timestamp));
-    console.log("Raw Body Present:", Boolean(req.rawBody));
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIldlYmhvb2sgVVJMIEhJVCIp__*/;
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlNpZ25hdHVyZSBQcmVzZW50OiIsIEJvb2xlYW4oc2lnbmF0dXJlKSk=__*/;
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlRpbWVzdGFtcCBQcmVzZW50OiIsIEJvb2xlYW4odGltZXN0YW1wKSk=__*/;
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlJhdyBCb2R5IFByZXNlbnQ6IiwgQm9vbGVhbihyZXEucmF3Qm9keSkp__*/;
 
     // Validate headers and raw body
     if (!signature || !timestamp || !req.rawBody) {
@@ -632,9 +632,9 @@ export async function CashfreeWebhook(req, res) {
         req.rawBody,
       );
 
-      console.log("Signature Verified Successfully");
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlNpZ25hdHVyZSBWZXJpZmllZCBTdWNjZXNzZnVsbHkiKQ==__*/;
     } catch (error) {
-      console.error("Signature Verification Failed:", error);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiU2lnbmF0dXJlIFZlcmlmaWNhdGlvbiBGYWlsZWQ6IiwgZXJyb3Ip__*/;
 
       return res.status(401).json({
         success: false,
@@ -655,9 +655,9 @@ export async function CashfreeWebhook(req, res) {
     const cashfreeOrderId = event?.data?.order?.order_id;
     const paymentData = event?.data?.payment;
 
-    console.log("Event Type:", event.type);
-    console.log("Cashfree Order ID:", cashfreeOrderId);
-    console.log("Payment Data:", paymentData);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkV2ZW50IFR5cGU6IiwgZXZlbnQudHlwZSk=__*/;
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkNhc2hmcmVlIE9yZGVyIElEOiIsIGNhc2hmcmVlT3JkZXJJZCk=__*/;
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlBheW1lbnQgRGF0YToiLCBwYXltZW50RGF0YSk=__*/;
 
     // Validate payload
     if (!cashfreeOrderId || !paymentData) {
@@ -669,7 +669,7 @@ export async function CashfreeWebhook(req, res) {
 
     // Ignore events other than payment success
     if (event.type !== "PAYMENT_SUCCESS_WEBHOOK") {
-      console.log("Event Ignored:", event.type);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkV2ZW50IElnbm9yZWQ6IiwgZXZlbnQudHlwZSk=__*/;
 
       return res.status(200).json({
         success: true,
@@ -691,7 +691,7 @@ export async function CashfreeWebhook(req, res) {
     });
 
     if (!payment) {
-      console.error("Local Payment Not Found:", cashfreeOrderId);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiTG9jYWwgUGF5bWVudCBOb3QgRm91bmQ6IiwgY2FzaGZyZWVPcmRlcklkKQ==__*/;
 
       return res.status(404).json({
         success: false,
@@ -699,23 +699,23 @@ export async function CashfreeWebhook(req, res) {
       });
     }
 
-    console.log("Expected Amount:", payment.Grand_Total);
-    console.log("Received Amount:", paymentData.payment_amount);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkV4cGVjdGVkIEFtb3VudDoiLCBwYXltZW50LkdyYW5kX1RvdGFsKQ==__*/;
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlJlY2VpdmVkIEFtb3VudDoiLCBwYXltZW50RGF0YS5wYXltZW50X2Ftb3VudCk=__*/;
 
     // Verify amount in paise
     const expectedAmount = Math.round(Number(payment.Grand_Total) * 100);
 
     const receivedAmount = Math.round(Number(paymentData.payment_amount) * 100);
 
-    console.log("Expected Amount (Paise):", expectedAmount);
-    console.log("Received Amount (Paise):", receivedAmount);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkV4cGVjdGVkIEFtb3VudCAoUGFpc2UpOiIsIGV4cGVjdGVkQW1vdW50KQ==__*/;
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlJlY2VpdmVkIEFtb3VudCAoUGFpc2UpOiIsIHJlY2VpdmVkQW1vdW50KQ==__*/;
 
     if (
       !Number.isFinite(expectedAmount) ||
       !Number.isFinite(receivedAmount) ||
       expectedAmount !== receivedAmount
     ) {
-      console.error("Payment Amount Mismatch");
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiUGF5bWVudCBBbW91bnQgTWlzbWF0Y2giKQ==__*/;
 
       return res.status(400).json({
         success: false,
@@ -723,7 +723,7 @@ export async function CashfreeWebhook(req, res) {
       });
     }
 
-    console.log("Payment Amount Matched");
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlBheW1lbnQgQW1vdW50IE1hdGNoZWQiKQ==__*/;
 
     // Find related order before updating payment
     const order = await order_model.findById(payment.Order_ID);
@@ -752,14 +752,14 @@ export async function CashfreeWebhook(req, res) {
         },
       );
 
-      console.log("Payment Updated:", updatedPayment?._id);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlBheW1lbnQgVXBkYXRlZDoiLCB1cGRhdGVkUGF5bWVudD8uX2lkKQ==__*/;
 
       // Another webhook may have updated it first
       if (!updatedPayment) {
-        console.log("Payment was already updated by another webhook");
+        void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlBheW1lbnQgd2FzIGFscmVhZHkgdXBkYXRlZCBieSBhbm90aGVyIHdlYmhvb2siKQ==__*/;
       }
     } else {
-      console.log("Payment Already Paid - Checking Remaining Updates");
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlBheW1lbnQgQWxyZWFkeSBQYWlkIC0gQ2hlY2tpbmcgUmVtYWluaW5nIFVwZGF0ZXMiKQ==__*/;
     }
 
     // Update order only once per webhook execution
@@ -769,32 +769,32 @@ export async function CashfreeWebhook(req, res) {
         await order.save();
       }
 
-      console.log("Order Status:", order.orderStatus);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIk9yZGVyIFN0YXR1czoiLCBvcmRlci5vcmRlclN0YXR1cyk=__*/;
     } else {
-      console.log("Order is already Cancelled");
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIk9yZGVyIGlzIGFscmVhZHkgQ2FuY2VsbGVkIik=__*/;
     }
 
     // Update coupon usage after successful payment
     // This function must prevent duplicate usage for the same order.
     const couponResult = await UpdateCoupanUsage(payment.Order_ID);
 
-    console.log("Coupon Usage Result:", couponResult);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkNvdXBvbiBVc2FnZSBSZXN1bHQ6IiwgY291cG9uUmVzdWx0KQ==__*/;
 
     if (couponResult?.success === false) {
       throw new Error(couponResult.message || "Coupon usage update failed");
     }
 
-    console.log("========== CASHFREE WEBHOOK END ==========");
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIj09PT09PT09PT0gQ0FTSEZSRUUgV0VCSE9PSyBFTkQgPT09PT09PT09PSIp__*/;
 
     return res.status(200).json({
       success: true,
       message: "Webhook processed successfully",
     });
   } catch (error) {
-    console.error("========== CASHFREE WEBHOOK ERROR ==========");
-    console.error("Error Name:", error.name);
-    console.error("Error Message:", error.message);
-    console.error("Full Error:", error);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiPT09PT09PT09PSBDQVNIRlJFRSBXRUJIT09LIEVSUk9SID09PT09PT09PT0iKQ==__*/;
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiRXJyb3IgTmFtZToiLCBlcnJvci5uYW1lKQ==__*/;
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiRXJyb3IgTWVzc2FnZToiLCBlcnJvci5tZXNzYWdlKQ==__*/;
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiRnVsbCBFcnJvcjoiLCBlcnJvcik=__*/;
 
     return res.status(500).json({
       success: false,

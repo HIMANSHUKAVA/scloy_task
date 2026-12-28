@@ -163,7 +163,7 @@ export default function AdminDrawer({ children }) {
           showConfirmButton: false,
         });
       } catch (error) {
-        console.error("Logout Error:", error);
+        void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiTG9nb3V0IEVycm9yOiIsIGVycm9yKQ==__*/;
 
         Swal.fire({
           title: "Logout Failed",

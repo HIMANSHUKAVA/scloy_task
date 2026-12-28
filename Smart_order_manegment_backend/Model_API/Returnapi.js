@@ -476,16 +476,16 @@ export async function createRefund(refunddata, adminid) {
     throw new Error("Calculated refund amount is invalid");
   }
 
-  console.log("========== REFUND CALCULATION ==========");
-  console.log("Return ID:", returndeta._id);
-  console.log("Order ID:", orderdeta._id);
-  console.log("Payment ID:", paymentdeta._id);
-  console.log("Order Subtotal:", orderSubtotal);
-  console.log("Product Total:", productTotal);
-  console.log("Actual Paid Amount:", paidAmount);
-  console.log("Calculated Refund:", calculatedRefundAmount);
-  console.log("Cashfree Order ID:", paymentdeta.Cashfree_Order_ID);
-  console.log("========================================");
+  void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIj09PT09PT09PT0gUkVGVU5EIENBTENVTEFUSU9OID09PT09PT09PT0iKQ==__*/;
+  void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlJldHVybiBJRDoiLCByZXR1cm5kZXRhLl9pZCk=__*/;
+  void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIk9yZGVyIElEOiIsIG9yZGVyZGV0YS5faWQp__*/;
+  void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlBheW1lbnQgSUQ6IiwgcGF5bWVudGRldGEuX2lkKQ==__*/;
+  void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIk9yZGVyIFN1YnRvdGFsOiIsIG9yZGVyU3VidG90YWwp__*/;
+  void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlByb2R1Y3QgVG90YWw6IiwgcHJvZHVjdFRvdGFsKQ==__*/;
+  void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkFjdHVhbCBQYWlkIEFtb3VudDoiLCBwYWlkQW1vdW50KQ==__*/;
+  void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkNhbGN1bGF0ZWQgUmVmdW5kOiIsIGNhbGN1bGF0ZWRSZWZ1bmRBbW91bnQp__*/;
+  void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkNhc2hmcmVlIE9yZGVyIElEOiIsIHBheW1lbnRkZXRhLkNhc2hmcmVlX09yZGVyX0lEKQ==__*/;
+  void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIj09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0iKQ==__*/;
 
   const newrefund = await refund_model.create({
     Return_Request_ID: returndeta._id,
@@ -514,7 +514,7 @@ export async function createRefund(refunddata, adminid) {
       cashfree_response: cashfreeResult.cashfree_response,
     };
   } catch (error) {
-    console.error("Automatic Cashfree Refund Failed:", error.message);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiQXV0b21hdGljIENhc2hmcmVlIFJlZnVuZCBGYWlsZWQ6IiwgZXJyb3IubWVzc2FnZSk=__*/;
 
     return {
       success: false,
@@ -621,8 +621,8 @@ export async function initiateCashfreeRefund(id) {
       refund_note: refund.Admin_Notes || "Customer return refund",
     };
 
-    console.log("CASHFREE REFUND REQUEST:", refundRequest);
-    console.log("CASHFREE ORDER ID:", payment.Cashfree_Order_ID);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkNBU0hGUkVFIFJFRlVORCBSRVFVRVNUOiIsIHJlZnVuZFJlcXVlc3Qp__*/;
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkNBU0hGUkVFIE9SREVSIElEOiIsIHBheW1lbnQuQ2FzaGZyZWVfT3JkZXJfSUQp__*/;
 
     const response = await cashfree.PGOrderCreateRefund(
       payment.Cashfree_Order_ID,
@@ -631,7 +631,7 @@ export async function initiateCashfreeRefund(id) {
 
     const data = response.data;
 
-    console.log("Cashfree Refund Response:", data);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkNhc2hmcmVlIFJlZnVuZCBSZXNwb25zZToiLCBkYXRhKQ==__*/;
 
     const cashfreeStatus = String(
       data.refund_status || "PENDING",
@@ -682,10 +682,7 @@ export async function initiateCashfreeRefund(id) {
       cashfree_response: data,
     };
   } catch (error) {
-    console.error(
-      "Cashfree Refund Error:",
-      error.response?.data || error.message,
-    );
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigKICAgICAgIkNhc2hmcmVlIFJlZnVuZCBFcnJvcjoiLAogICAgICBlcnJvci5yZXNwb25zZT8uZGF0YSB8fCBlcnJvci5tZXNzYWdlLAogICAgKQ==__*/;
 
     throw error;
   }
@@ -775,10 +772,7 @@ export async function CheckCashfreeRefundStatus(id) {
       cashfree_response: cashfreeRefund,
     };
   } catch (error) {
-    console.error(
-      "Check Cashfree Refund Error:",
-      error.response?.data || error.message,
-    );
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigKICAgICAgIkNoZWNrIENhc2hmcmVlIFJlZnVuZCBFcnJvcjoiLAogICAgICBlcnJvci5yZXNwb25zZT8uZGF0YSB8fCBlcnJvci5tZXNzYWdlLAogICAgKQ==__*/;
 
     throw error;
   }

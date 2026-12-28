@@ -131,7 +131,7 @@ export default function Returnform() {
           setSelectedProduct(getProductId(orderProducts[0]));
         }
       } catch (error) {
-        console.log("Fetch Order Error:", error);
+        void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkZldGNoIE9yZGVyIEVycm9yOiIsIGVycm9yKQ==__*/;
 
         Swal.fire({
           icon: "error",
@@ -355,10 +355,7 @@ export default function Returnform() {
 
       navigate("/user/myorder");
     } catch (error) {
-      console.log(
-        "Return Request Error:",
-        error.response?.data || error
-      );
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coCiAgICAgICAgIlJldHVybiBSZXF1ZXN0IEVycm9yOiIsCiAgICAgICAgZXJyb3IucmVzcG9uc2U/LmRhdGEgfHwgZXJyb3IKICAgICAgKQ==__*/;
 
       Swal.fire({
         icon: "error",

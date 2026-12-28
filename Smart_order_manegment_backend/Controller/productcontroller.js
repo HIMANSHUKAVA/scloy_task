@@ -30,7 +30,7 @@ async function deleteImage(imagePath) {
     await fs.unlink(fullPath);
   } catch (error) {
     if (error.code !== "ENOENT") {
-      console.error("Image deletion failed:", error.message);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiSW1hZ2UgZGVsZXRpb24gZmFpbGVkOiIsIGVycm9yLm1lc3NhZ2Up__*/;
     }
   }
 }

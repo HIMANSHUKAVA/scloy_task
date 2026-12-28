@@ -78,7 +78,7 @@ export default function Viewcoupan() {
         setcoupan(res.data.data || []);
       })
       .catch((er) => {
-        console.log(er);
+        void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coZXIp__*/;
       })
       .finally(() => {
         setloading(false);

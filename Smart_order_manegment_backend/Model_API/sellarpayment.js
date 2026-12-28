@@ -378,10 +378,7 @@ export async function createpayment(payment) {
         }
       );
     } catch (error) {
-      console.error(
-        "Cashgram network error:",
-        error.message
-      );
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigKICAgICAgICAiQ2FzaGdyYW0gbmV0d29yayBlcnJvcjoiLAogICAgICAgIGVycm9yLm1lc3NhZ2UKICAgICAgKQ==__*/;
 
       return {
         payment: savedPayment,
@@ -493,7 +490,7 @@ export async function createpayment(payment) {
     };
 
   } catch (error) {
-    console.error("Create Payment Error:", error.message);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiQ3JlYXRlIFBheW1lbnQgRXJyb3I6IiwgZXJyb3IubWVzc2FnZSk=__*/;
     throw new Error(error.message);
   }
 }
@@ -611,10 +608,7 @@ export async function verifyCashfreePayout(paymentId) {
     };
 
   } catch (error) {
-    console.error(
-      "Verify Cashgram Error:",
-      error.message
-    );
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigKICAgICAgIlZlcmlmeSBDYXNoZ3JhbSBFcnJvcjoiLAogICAgICBlcnJvci5tZXNzYWdlCiAgICAp__*/;
 
     throw new Error(error.message);
   }

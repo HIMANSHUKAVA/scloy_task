@@ -122,7 +122,7 @@ export default function Viewrefund() {
 
       const records = Array.isArray(res.data.data) ? res.data.data : [];
 
-      console.log("REFUND RECORDS:", records);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlJFRlVORCBSRUNPUkRTOiIsIHJlY29yZHMp__*/;
 
       setdeta(records);
 
@@ -136,7 +136,7 @@ export default function Viewrefund() {
 
       return records;
     } catch (error) {
-      console.error("Fetch Refund Error:", error);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiRmV0Y2ggUmVmdW5kIEVycm9yOiIsIGVycm9yKQ==__*/;
 
       Swal.fire({
         icon: "error",
@@ -277,7 +277,7 @@ export default function Viewrefund() {
           res.data.message || "Cashfree refund status checked successfully.",
       });
     } catch (error) {
-      console.error("Check Cashfree Status Error:", error);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiQ2hlY2sgQ2FzaGZyZWUgU3RhdHVzIEVycm9yOiIsIGVycm9yKQ==__*/;
 
       Swal.fire({
         icon: "error",

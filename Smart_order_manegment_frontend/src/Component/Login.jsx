@@ -56,7 +56,7 @@ export default function Login() {
     try {
       const res = await api.post(`/auth/login-check`, deta);
 
-      console.log(res);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2cocmVzKQ==__*/;
       
 
       localStorage.setItem("username", res.data.data.username);

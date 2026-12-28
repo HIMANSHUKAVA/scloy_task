@@ -63,7 +63,7 @@ export default function Viewsinglecoupan() {
           : usageData?.usageDetails || []
       );
     } catch (error) {
-      console.log(error);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coZXJyb3Ip__*/;
 
       Swal.fire({
         icon: "error",

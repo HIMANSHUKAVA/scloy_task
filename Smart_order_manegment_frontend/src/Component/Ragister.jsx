@@ -15,7 +15,7 @@ import EmailIcon from "@mui/icons-material/Email";
 import LockIcon from "@mui/icons-material/Lock";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
-import api from "../axiosInstance"
+import api from "../axiosInstance";
 // import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
@@ -25,6 +25,7 @@ export default function Ragister() {
     username: "",
     email: "",
     password: "",
+    Phone: "",
   });
 
   const [errors, setErrors] = useState({});
@@ -90,6 +91,16 @@ export default function Ragister() {
 
         return "";
 
+      case "Phone":
+        if (!value.trim()) {
+          return "Phone number is required";
+        }
+
+        if (!/^[6-9][0-9]{9}$/.test(value.trim())) {
+          return "Enter a valid Indian mobile number";
+        }
+
+        return "";
       default:
         return "";
     }
@@ -97,7 +108,12 @@ export default function Ragister() {
 
   // Handle input changes
   const handlchaneevent = (e) => {
-    const { name, value } = e.target;
+    const { name } = e.target;
+    let { value } = e.target;
+
+    if (name === "Phone") {
+      value = value.replace(/\D/g, "").slice(0, 10);
+    }
 
     setdeta((prev) => ({
       ...prev,
@@ -124,6 +140,7 @@ export default function Ragister() {
 
     return Object.values(newErrors).every((item) => item === "");
   };
+
   const api_url = import.meta.env.VITE_API_URL;
   // Submit form
   const handleSubmit = async (e) => {
@@ -141,6 +158,7 @@ export default function Ragister() {
         username: deta.username.trim(),
         email: deta.email.trim().toLowerCase(),
         password: deta.password,
+        phone: deta.Phone.trim(),
       };
 
       const res = await api.post(`/auth/ragister`, payload);
@@ -148,11 +166,12 @@ export default function Ragister() {
       localStorage.setItem("role", res.data.data.role);
       localStorage.setItem("username", res.data.data.username);
       localStorage.setItem("email", res.data.data.email);
-      localStorage.setItem("userId", res.data.data._id);
+      localStorage.setItem("userId", res.data.data.id);
       setdeta({
         username: "",
         email: "",
         password: "",
+        Phone: "",
       });
 
       setErrors({});
@@ -289,6 +308,35 @@ export default function Ragister() {
               sx={{ mb: 2.5 }}
             />
 
+            <Typography fontWeight={600} sx={{ mb: 1 }}>
+              Phone Number
+            </Typography>
+
+            <TextField
+              fullWidth
+              type="tel"
+              name="Phone"
+              placeholder="Enter your 10 digit phone number"
+              value={deta.Phone}
+              onChange={handlchaneevent}
+              error={Boolean(errors.Phone)}
+              helperText={errors.Phone || "Enter 10 digit Indian mobile number"}
+              required
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <PersonIcon sx={{ color: "#64748b" }} />
+                    </InputAdornment>
+                  ),
+                },
+                htmlInput: {
+                  maxLength: 10,
+                  inputMode: "numeric",
+                },
+              }}
+              sx={{ mb: 2.5 }}
+            />
             {/* Password */}
 
             <Typography fontWeight={600} sx={{ mb: 1 }}>

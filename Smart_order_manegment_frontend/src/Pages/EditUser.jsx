@@ -9,11 +9,15 @@ import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
 import Grid from "@mui/material/Grid";
 import Paper from "@mui/material/Paper";
-import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import InputAdornment from "@mui/material/InputAdornment";
+import IconButton from "@mui/material/IconButton";
 
 import EditIcon from "@mui/icons-material/Edit";
+import Visibility from "@mui/icons-material/Visibility";
+import VisibilityOff from "@mui/icons-material/VisibilityOff";
+
 import Swal from "sweetalert2";
 import PageHeader from "../ReuseComponent/PageHeader";
 
@@ -30,6 +34,9 @@ export default function EditUser() {
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
 
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
   // Fetch logged-in user's latest profile
   useEffect(() => {
     let active = true;
@@ -43,7 +50,7 @@ export default function EditUser() {
         if (!active) return;
 
         setUser({
-          Id : res.data.data._id,
+          Id: res.data.data._id,
           username: res.data.data.username || "",
           email: res.data.data.email || "",
           Phone: res.data.data.Phone || "",
@@ -52,16 +59,11 @@ export default function EditUser() {
       } catch (error) {
         if (!active) return;
 
-        console.error(
-          "Profile fetch error:",
-          error.response?.data || error.message
-        );
+        void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigKICAgICAgICAgICJQcm9maWxlIGZldGNoIGVycm9yOiIsCiAgICAgICAgICBlcnJvci5yZXNwb25zZT8uZGF0YSB8fCBlcnJvci5tZXNzYWdlCiAgICAgICAgKQ==__*/;
 
         Swal.fire({
           title: "Unable to Load Profile",
-          text:
-            error.response?.data?.message ||
-            "Please login again and try.",
+          text: error.response?.data?.message || "Please login again and try.",
           icon: "error",
           confirmButtonColor: "#6366f1",
         });
@@ -209,14 +211,13 @@ export default function EditUser() {
       const payload = {
         username: user.username.trim(),
         email: user.email.trim(),
-        Phone: user.Phone.trim(),
+        phone: user.Phone.trim(),
       };
 
       if (user.password) {
         payload.password = user.password;
       }
 
-      // Backend gets user ID from verified cookie
       const res = await api.put(`/auth/user/update/${user.Id}`, payload);
 
       const updatedUser = res.data?.data || {};
@@ -225,27 +226,26 @@ export default function EditUser() {
         ...prev,
         username: updatedUser.username ?? payload.username,
         email: updatedUser.email ?? payload.email,
-        Phone: updatedUser.Phone ?? payload.Phone,
+        Phone: updatedUser.Phone ?? payload.phone,
         password: "",
       }));
 
       setConfirmPass("");
+      setShowPassword(false);
+      setShowConfirmPassword(false);
       setErrors({});
 
       await Swal.fire({
         title: "Profile Updated!",
         text:
-          res.data?.message ||
-          "Your profile has been updated successfully.",
+          res.data?.message || "Your profile has been updated successfully.",
         icon: "success",
         confirmButtonColor: "#6366f1",
       });
     } catch (error) {
       Swal.fire({
         title: "Update Failed",
-        text:
-          error.response?.data?.message ||
-          "Something went wrong.",
+        text: error.response?.data?.message || "Something went wrong.",
         icon: "error",
         confirmButtonColor: "#6366f1",
       });
@@ -298,11 +298,15 @@ export default function EditUser() {
               boxShadow: "0 8px 30px rgba(15,23,42,0.05)",
             }}
           >
-            <Stack
-              direction="row"
-              spacing={2}
-              alignItems="center"
-              sx={{ mb: 4 }}
+            {/* Profile Header */}
+            <Box
+              sx={{
+                display: "flex",
+                flexDirection: "row",
+                gap: 2,
+                alignItems: "center",
+                mb: 4,
+              }}
             >
               <Avatar
                 sx={{
@@ -324,7 +328,7 @@ export default function EditUser() {
                   Manage your profile information
                 </Typography>
               </Box>
-            </Stack>
+            </Box>
 
             {fetching ? (
               <Box
@@ -340,6 +344,7 @@ export default function EditUser() {
             ) : (
               <Box component="form" onSubmit={handleSubmit}>
                 <Grid container spacing={2.5}>
+                  {/* Username */}
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <TextField
                       fullWidth
@@ -352,6 +357,7 @@ export default function EditUser() {
                     />
                   </Grid>
 
+                  {/* Email */}
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <TextField
                       fullWidth
@@ -365,6 +371,7 @@ export default function EditUser() {
                     />
                   </Grid>
 
+                  {/* Phone */}
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <TextField
                       fullWidth
@@ -381,18 +388,14 @@ export default function EditUser() {
                       }}
                       error={Boolean(errors.Phone)}
                       helperText={
-                        errors.Phone ||
-                        "Enter 10 digit Indian mobile number"
+                        errors.Phone || "Enter 10 digit Indian mobile number"
                       }
                     />
                   </Grid>
 
+                  {/* Password Heading */}
                   <Grid size={{ xs: 12 }}>
-                    <Typography
-                      fontWeight={700}
-                      color="#111827"
-                      sx={{ mt: 1 }}
-                    >
+                    <Typography fontWeight={700} color="#111827" sx={{ mt: 1 }}>
                       Change Password (Optional)
                     </Typography>
 
@@ -405,24 +408,53 @@ export default function EditUser() {
                     </Typography>
                   </Grid>
 
+                  {/* New Password */}
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <TextField
                       fullWidth
                       label="New Password"
                       name="password"
-                      type="password"
+                      type={showPassword ? "text" : "password"}
                       value={user.password}
                       onChange={handleChange}
                       error={Boolean(errors.password)}
                       helperText={errors.password}
+                      autoComplete="new-password"
+                      slotProps={{
+                        input: {
+                          endAdornment: (
+                            <InputAdornment position="end">
+                              <IconButton
+                                edge="end"
+                                onClick={() =>
+                                  setShowPassword((prev) => !prev)
+                                }
+                                disabled={loading}
+                                aria-label={
+                                  showPassword
+                                    ? "Hide password"
+                                    : "Show password"
+                                }
+                              >
+                                {showPassword ? (
+                                  <VisibilityOff />
+                                ) : (
+                                  <Visibility />
+                                )}
+                              </IconButton>
+                            </InputAdornment>
+                          ),
+                        },
+                      }}
                     />
                   </Grid>
 
+                  {/* Confirm Password */}
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <TextField
                       fullWidth
                       label="Confirm New Password"
-                      type="password"
+                      type={showConfirmPassword ? "text" : "password"}
                       value={confirmPass}
                       onChange={(e) => {
                         const value = e.target.value;
@@ -439,15 +471,49 @@ export default function EditUser() {
                       }}
                       error={Boolean(errors.confirmpass)}
                       helperText={errors.confirmpass}
+                      autoComplete="new-password"
+                      slotProps={{
+                        input: {
+                          endAdornment: (
+                            <InputAdornment position="end">
+                              <IconButton
+                                edge="end"
+                                onClick={() =>
+                                  setShowConfirmPassword((prev) => !prev)
+                                }
+                                disabled={loading}
+                                aria-label={
+                                  showConfirmPassword
+                                    ? "Hide password"
+                                    : "Show password"
+                                }
+                              >
+                                {showConfirmPassword ? (
+                                  <VisibilityOff />
+                                ) : (
+                                  <Visibility />
+                                )}
+                              </IconButton>
+                            </InputAdornment>
+                          ),
+                        },
+                      }}
                     />
                   </Grid>
 
+                  {/* Action Buttons */}
                   <Grid size={{ xs: 12 }}>
-                    <Stack
-                      direction={{ xs: "column", sm: "row" }}
-                      spacing={2}
-                      justifyContent="flex-end"
-                      sx={{ mt: 2 }}
+                    <Box
+                      sx={{
+                        display: "flex",
+                        flexDirection: {
+                          xs: "column",
+                          sm: "row",
+                        },
+                        gap: 2,
+                        justifyContent: "flex-end",
+                        mt: 2,
+                      }}
                     >
                       <Button
                         variant="outlined"
@@ -486,7 +552,7 @@ export default function EditUser() {
                           "Update Profile"
                         )}
                       </Button>
-                    </Stack>
+                    </Box>
                   </Grid>
                 </Grid>
               </Box>

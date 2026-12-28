@@ -140,7 +140,7 @@ export default function Viewreturn() {
 
       return records;
     } catch (error) {
-      console.error("Fetch Return Error:", error);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiRmV0Y2ggUmV0dXJuIEVycm9yOiIsIGVycm9yKQ==__*/;
 
       fireSwal({
         icon: "error",
@@ -285,7 +285,7 @@ export default function Viewreturn() {
         text: res.data.message || "Action completed successfully.",
       });
     } catch (error) {
-      console.error("Return Action Error:", error);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiUmV0dXJuIEFjdGlvbiBFcnJvcjoiLCBlcnJvcik=__*/;
 
       fireSwal({
         icon: "error",
@@ -358,7 +358,7 @@ export default function Viewreturn() {
         text: res.data.message || "Return request rejected successfully.",
       });
     } catch (error) {
-      console.error("Reject Return Error:", error);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiUmVqZWN0IFJldHVybiBFcnJvcjoiLCBlcnJvcik=__*/;
 
       fireSwal({
         icon: "error",
@@ -469,7 +469,7 @@ export default function Viewreturn() {
           "Refund request has been sent to Cashfree successfully.",
       });
     } catch (error) {
-      console.error("Create Refund Error:", error);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiQ3JlYXRlIFJlZnVuZCBFcnJvcjoiLCBlcnJvcik=__*/;
 
       fireSwal({
         icon: "error",

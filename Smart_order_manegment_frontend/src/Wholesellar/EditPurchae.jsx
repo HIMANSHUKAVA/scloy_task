@@ -46,7 +46,7 @@ export default function EditPurchae() {
 
       setorder(res.data.data);
     } catch (er) {
-      console.error("Error fetching purchase order:", er);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiRXJyb3IgZmV0Y2hpbmcgcHVyY2hhc2Ugb3JkZXI6IiwgZXIp__*/;
       setorder(null);
     } finally {
       setloading(false);

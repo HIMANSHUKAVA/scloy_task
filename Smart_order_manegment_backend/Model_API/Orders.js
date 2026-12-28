@@ -18,7 +18,7 @@ async function SendNotification(type, message, title) {
   try {
     await generetnotification(type, message, title);
   } catch (error) {
-    console.error("Notification Error:", error.message);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiTm90aWZpY2F0aW9uIEVycm9yOiIsIGVycm9yLm1lc3NhZ2Up__*/;
   }
 }
 
@@ -269,7 +269,7 @@ export async function updateorderstatus(orderid, status, adminId) {
         await SendOrderStatusEmail(user.email, result, user, oldStatus);
       }
     } catch (error) {
-      console.error("Order Status Email Error:", error.message);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiT3JkZXIgU3RhdHVzIEVtYWlsIEVycm9yOiIsIGVycm9yLm1lc3NhZ2Up__*/;
     }
   }
 
@@ -380,7 +380,7 @@ export async function CancelRequest(userid, orderid, reason) {
         await SendCancellationEmail(user.email, result, user, reason);
       }
     } catch (error) {
-      console.error("Cancellation Email Error:", error.message);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiQ2FuY2VsbGF0aW9uIEVtYWlsIEVycm9yOiIsIGVycm9yLm1lc3NhZ2Up__*/;
     }
 
     return result;

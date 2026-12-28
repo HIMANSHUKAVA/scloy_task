@@ -51,12 +51,12 @@ export default function Drawers1({ children }) {
     try {
       const res = await api.get(`/cart/user/cartlist`);
       // cart detail
-      console.log("cart deta : ", res.data.data);
-      console.log("cart deta length ", res.data.data.length);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coImNhcnQgZGV0YSA6ICIsIHJlcy5kYXRhLmRhdGEp__*/;
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coImNhcnQgZGV0YSBsZW5ndGggIiwgcmVzLmRhdGEuZGF0YS5sZW5ndGgp__*/;
 
       setcart(res.data.data || []);
     } catch (er) {
-      console.log(er.message);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coZXIubWVzc2FnZSk=__*/;
     }
   }
 
@@ -64,10 +64,10 @@ export default function Drawers1({ children }) {
     try {
       const res = await api.get(`/wish/user/viewlist`);
       setwish(res.data.deta || []);
-      console.log("Wishlist Data:", res.data.deta);
-      console.log("Wishlist Data Length :", res.data.deta.length);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIldpc2hsaXN0IERhdGE6IiwgcmVzLmRhdGEuZGV0YSk=__*/;
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIldpc2hsaXN0IERhdGEgTGVuZ3RoIDoiLCByZXMuZGF0YS5kZXRhLmxlbmd0aCk=__*/;
     } catch (er) {
-      console.log(er.message);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coZXIubWVzc2FnZSk=__*/;
     }
   }
 
@@ -76,12 +76,12 @@ export default function Drawers1({ children }) {
     getwishlist();
 
     const handleCartUpdate = () => {
-      console.log("Cart Updated Event Received");
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkNhcnQgVXBkYXRlZCBFdmVudCBSZWNlaXZlZCIp__*/;
       getcardeta();
     };
 
     const handleWishUpdate = () => {
-      console.log("Wishlist Updated Event Received");
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIldpc2hsaXN0IFVwZGF0ZWQgRXZlbnQgUmVjZWl2ZWQiKQ==__*/;
       getwishlist();
     };
 
@@ -188,7 +188,7 @@ export default function Drawers1({ children }) {
       // Finally redirect
       navigate("/", { replace: true });
     } catch (error) {
-      console.error("Logout Error:", error);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiTG9nb3V0IEVycm9yOiIsIGVycm9yKQ==__*/;
 
       Swal.fire({
         icon: "error",

@@ -134,7 +134,7 @@ export default function ViewReturn() {
           setdeta(Array.isArray(res.data?.data) ? res.data.data : []);
         }
       } catch (err) {
-        console.error("Fetch Return Error:", err);
+        void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiRmV0Y2ggUmV0dXJuIEVycm9yOiIsIGVycik=__*/;
 
         if (mounted) {
           setError(

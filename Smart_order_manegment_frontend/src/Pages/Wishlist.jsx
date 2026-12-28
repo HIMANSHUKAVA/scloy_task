@@ -41,7 +41,7 @@ export default function Wishlist() {
           setwishlist(res.data.deta || []);
         }
       } catch (error) {
-        console.error("Wishlist Fetch Error:", error);
+        void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiV2lzaGxpc3QgRmV0Y2ggRXJyb3I6IiwgZXJyb3Ip__*/;
         if (error.response?.data?.code === "SESSION_REPLACED") {
           return;
         }

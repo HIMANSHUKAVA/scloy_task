@@ -8,12 +8,19 @@ import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
+import InputAdornment from "@mui/material/InputAdornment";
+import IconButton from "@mui/material/IconButton";
+import Visibility from "@mui/icons-material/Visibility";
+import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import Swal from "sweetalert2";
 import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function Editadmin() {
   const userId = localStorage.getItem("userId");
   const navigate = useNavigate();
+
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [deta, setdeta] = useState({
     username: "",
@@ -29,10 +36,8 @@ export default function Editadmin() {
 
   const fetchAdmin = useCallback(async () => {
     try {
-      const res = await api.get(`/auth/admin/finduserbyid`);
+      const res = await api.get("/auth/admin/finduserbyid");
 
-      console.log(res);
-      
       setdeta({
         username: res.data.data?.username || "",
         email: res.data.data?.email || "",
@@ -42,11 +47,12 @@ export default function Editadmin() {
       if (error.response?.data?.code === "SESSION_REPLACED") {
         return;
       }
-      console.log(error);
+
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coZXJyb3Ip__*/;
     } finally {
       setLoading(false);
     }
-  }, [userId]);
+  }, []);
 
   useEffect(() => {
     fetchAdmin();
@@ -56,7 +62,6 @@ export default function Editadmin() {
     const { name } = e.target;
     let { value } = e.target;
 
-    // Only 10 numeric digits for Indian mobile number
     if (name === "Phone") {
       value = value.replace(/\D/g, "").slice(0, 10);
     }
@@ -73,27 +78,29 @@ export default function Editadmin() {
   };
 
   const handleNewPassword = (e) => {
-    setnewpass(e.target.value);
+    const value = e.target.value;
+
+    setnewpass(value);
 
     setErrors((prev) => ({
       ...prev,
       password: "",
       confirmpass:
-        confirmpass && e.target.value !== confirmpass
+        confirmpass && value !== confirmpass
           ? "Passwords do not match"
           : "",
     }));
   };
 
   const handleConfirmPassword = (e) => {
-    setconfirmpass(e.target.value);
+    const value = e.target.value;
+
+    setconfirmpass(value);
 
     setErrors((prev) => ({
       ...prev,
       confirmpass:
-        e.target.value !== newpass
-          ? "Passwords do not match"
-          : "",
+        value !== newpass ? "Passwords do not match" : "",
     }));
   };
 
@@ -151,7 +158,9 @@ export default function Editadmin() {
 
     if (!deta.email.trim()) {
       newErrors.email = "Email is required";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(deta.email.trim())) {
+    } else if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(deta.email.trim())
+    ) {
       newErrors.email = "Please enter a valid email";
     }
 
@@ -193,7 +202,11 @@ export default function Editadmin() {
     e.preventDefault();
 
     if (!userId) {
-      Swal.fire("Error", "Admin ID not found. Please login again.", "error");
+      Swal.fire(
+        "Error",
+        "Admin ID not found. Please login again.",
+        "error"
+      );
       return;
     }
 
@@ -215,10 +228,9 @@ export default function Editadmin() {
     const updatedData = {
       username: deta.username.trim(),
       email: deta.email.trim(),
-      Phone: deta.Phone.trim(),
+      phone: deta.Phone.trim(),
     };
 
-    // Send password only when admin wants to change it
     if (newpass) {
       updatedData.password = newpass;
     }
@@ -242,7 +254,9 @@ export default function Editadmin() {
     } catch (error) {
       Swal.fire({
         title: "Update Failed!",
-        text: error.response?.data?.message || "Something went wrong.",
+        text:
+          error.response?.data?.message ||
+          "Something went wrong.",
         icon: "error",
         confirmButtonColor: "#6254e8",
       });
@@ -307,63 +321,117 @@ export default function Editadmin() {
                 width: "100%",
               }}
             >
-              {tablefields.map((item) => (
-                <TextField
-                  key={item.id}
-                  fullWidth
-                  label={item.label}
-                  name={item.name}
-                  id={item.name}
-                  type={item.type}
-                  value={item.value}
-                  error={Boolean(errors[item.name])}
-                  helperText={
-                    errors[item.name] ||
-                    (item.name === "Phone"
-                      ? "Enter 10 digit Indian mobile number"
-                      : "")
-                  }
-                  onChange={item.event}
-                  disabled={submitting}
-                  inputProps={
-                    item.name === "Phone"
-                      ? {
-                          maxLength: 10,
-                          inputMode: "numeric",
-                        }
-                      : {}
-                  }
-                  autoComplete={
-                    item.name === "password" || item.name === "confirmpass"
-                      ? "new-password"
-                      : "off"
-                  }
-                  sx={{
-                    "& .MuiOutlinedInput-root": {
-                      borderRadius: 2.5,
-                      backgroundColor: "#f8f9fc",
-                      transition: "all 0.3s ease",
-                      "& fieldset": {
-                        borderColor: "#e0e3eb",
+              {tablefields.map((item) => {
+                const isPassword = item.name === "password";
+                const isConfirmPassword =
+                  item.name === "confirmpass";
+
+                const isPasswordField =
+                  isPassword || isConfirmPassword;
+
+                const showCurrentPassword = isPassword
+                  ? showPassword
+                  : showConfirmPassword;
+
+                return (
+                  <TextField
+                    key={item.id}
+                    fullWidth
+                    label={item.label}
+                    name={item.name}
+                    id={item.name}
+                    type={
+                      isPasswordField
+                        ? showCurrentPassword
+                          ? "text"
+                          : "password"
+                        : item.type
+                    }
+                    value={item.value}
+                    error={Boolean(errors[item.name])}
+                    helperText={
+                      errors[item.name] ||
+                      (item.name === "Phone"
+                        ? "Enter 10 digit Indian mobile number"
+                        : "")
+                    }
+                    onChange={item.event}
+                    disabled={submitting}
+                    slotProps={{
+                      htmlInput:
+                        item.name === "Phone"
+                          ? {
+                              maxLength: 10,
+                              inputMode: "numeric",
+                            }
+                          : {},
+                      input: isPasswordField
+                        ? {
+                            endAdornment: (
+                              <InputAdornment position="end">
+                                <IconButton
+                                  edge="end"
+                                  onClick={() => {
+                                    if (isPassword) {
+                                      setShowPassword(
+                                        (prev) => !prev
+                                      );
+                                    } else {
+                                      setShowConfirmPassword(
+                                        (prev) => !prev
+                                      );
+                                    }
+                                  }}
+                                  disabled={submitting}
+                                  aria-label={
+                                    showCurrentPassword
+                                      ? "Hide password"
+                                      : "Show password"
+                                  }
+                                >
+                                  {showCurrentPassword ? (
+                                    <VisibilityOff />
+                                  ) : (
+                                    <Visibility />
+                                  )}
+                                </IconButton>
+                              </InputAdornment>
+                            ),
+                          }
+                        : {},
+                    }}
+                    autoComplete={
+                      isPasswordField
+                        ? "new-password"
+                        : "off"
+                    }
+                    sx={{
+                      "& .MuiOutlinedInput-root": {
+                        borderRadius: 2.5,
+                        backgroundColor: "#f8f9fc",
+                        transition: "all 0.3s ease",
+                        "& fieldset": {
+                          borderColor: "#e0e3eb",
+                        },
+                        "&:hover fieldset": {
+                          borderColor: "#6254e8",
+                        },
+                        "&.Mui-focused fieldset": {
+                          borderColor: "#6254e8",
+                          borderWidth: 2,
+                        },
                       },
-                      "&:hover fieldset": {
-                        borderColor: "#6254e8",
+                      "& .MuiInputLabel-root.Mui-focused": {
+                        color: "#6254e8",
                       },
-                      "&.Mui-focused fieldset": {
-                        borderColor: "#6254e8",
-                        borderWidth: 2,
+                      "& .MuiOutlinedInput-input": {
+                        py: 1.8,
+                        fontSize: "15px",
                       },
-                    },
-                    "& .MuiInputLabel-root.Mui-focused": {
-                      color: "#6254e8",
-                    },
-                    "& .MuiOutlinedInput-input": {
-                      py: 1.8,
-                      fontSize: "15px",
-                    },
-                  }}
-                />
-              ))}
+                    }}
+                  />
+                );
+              })}
 
               <Button
                 type="submit"

@@ -197,7 +197,7 @@ export default function Payment() {
         }, 60000);
       }
     } catch (error) {
-      console.error("Invoice Error:", error);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiSW52b2ljZSBFcnJvcjoiLCBlcnJvcik=__*/;
 
       await Swal.fire({
         icon: "error",
@@ -330,7 +330,7 @@ export default function Payment() {
           redirectTarget: "_modal",
         });
 
-        console.log("Cashfree Checkout Result:", checkoutResult);
+        void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkNhc2hmcmVlIENoZWNrb3V0IFJlc3VsdDoiLCBjaGVja291dFJlc3VsdCk=__*/;
 
         if (checkoutResult?.redirect) {
           await Swal.fire({
@@ -410,7 +410,7 @@ export default function Payment() {
         });
       }
     } catch (error) {
-      console.error("Payment Error:", error);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiUGF5bWVudCBFcnJvcjoiLCBlcnJvcik=__*/;
 
       await Swal.fire({
         icon: "error",
@@ -546,7 +546,7 @@ export default function Payment() {
         confirmButtonColor: "#4f46e5",
       });
     } catch (error) {
-      console.error("REMOVE COUPON ERROR:", error);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiUkVNT1ZFIENPVVBPTiBFUlJPUjoiLCBlcnJvcik=__*/;
 
       await Swal.fire({
         icon: "error",

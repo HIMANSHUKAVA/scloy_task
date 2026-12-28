@@ -40,8 +40,8 @@ export default function Cart() {
 
       const res = await api.get("/cart/user/cartlist");
 
-      console.log("FULL CART API RESPONSE:", res.data);
-      console.log("CART PRODUCTS:", res.data.data);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkZVTEwgQ0FSVCBBUEkgUkVTUE9OU0U6IiwgcmVzLmRhdGEp__*/;
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkNBUlQgUFJPRFVDVFM6IiwgcmVzLmRhdGEuZGF0YSk=__*/;
 
       const products = res.data.data?.flat() || [];
 

@@ -33,9 +33,10 @@ const clearTokenCookie = (resp) => {
   });
 };
 
+// REGISTER USER
 export async function ragisteruser(req, resp) {
   try {
-    const { username, email, password } = req.body;
+    const { username, email, password, phone } = req.body;
 
     const existingUser = await loginmodel.findOne({
       email: email.trim().toLowerCase(),
@@ -53,6 +54,7 @@ export async function ragisteruser(req, resp) {
       username,
       email: email.trim().toLowerCase(),
       password: newpass,
+      Phone: phone,
       role: "User",
     };
 
@@ -73,6 +75,7 @@ export async function ragisteruser(req, resp) {
         username: result.username,
         email: result.email,
         role: result.role,
+        phone: result.Phone,
       },
     });
   } catch (error) {
@@ -88,6 +91,7 @@ export async function ragisteruser(req, resp) {
   }
 }
 
+// LOGIN USER
 export async function loginuser(req, resp) {
   try {
     const { email, password } = req.body;
@@ -129,7 +133,7 @@ export async function loginuser(req, resp) {
         username: result.username,
         email: result.email,
         role: result.role,
-        number: result.Phone,
+        phone: result.Phone,
       },
     });
   } catch (error) {
@@ -139,21 +143,23 @@ export async function loginuser(req, resp) {
   }
 }
 
-export async function getdeta(req, resp) {
+// GET REGISTERED USERS
+export async function getdeta(req, res) {
   try {
     const result = await GetRagisterdUser();
 
-    return resp.status(200).json({
+    return res.status(200).json({
       message: "Users fetched successfully",
       data: result,
     });
   } catch (error) {
-    return resp.status(500).json({
-      message: "Something went wrong",
+    return res.status(500).json({
+      message: error.message,
     });
   }
 }
 
+// FIND LOGGED-IN USER
 export async function FindUser(req, res) {
   try {
     const userid = req.user.user_id;
@@ -177,12 +183,24 @@ export async function FindUser(req, res) {
   }
 }
 
+// ADMIN UPDATE USER
 export async function updatebyid(req, resp) {
   try {
     const id = req.params.id;
-    const { username, email, password, phone } = req.body;
+    const { username, email, phone, password } = req.body;
 
-    const result = await UpdateById(id, { username, email });
+    const updateData = {
+      username,
+      email,
+      Phone: phone,
+    };
+
+    // Update password only when a new password is provided
+    if (password && password.trim() !== "") {
+      updateData.password = await bcrypt.hash(password, 10);
+    }
+
+    const result = await UpdateById(id, updateData);
 
     if (!result) {
       return resp.status(404).json({
@@ -192,7 +210,6 @@ export async function updatebyid(req, resp) {
 
     return resp.status(200).json({
       message: "User updated successfully",
-      data: result,
     });
   } catch (error) {
     if (error.message.includes("Email already registered")) {
@@ -207,18 +224,26 @@ export async function updatebyid(req, resp) {
     });
   }
 }
+
+// USER PROFILE UPDATE
 
 export async function updateuser(req, resp) {
   try {
     const id = req.params.id;
     const { username, email, phone, password } = req.body;
 
-    const result = await UpdateByIdAndUser(id, {
+    const updateData = {
       username,
       email,
-      phone,
-      password,
-    });
+      Phone: phone,
+    };
+
+    // Update password only when user enters a new password
+    if (password && password.trim()) {
+      updateData.password = await bcrypt.hash(password, 10);
+    }
+
+    const result = await UpdateByIdAndUser(id, updateData);
 
     if (!result) {
       return resp.status(404).json({
@@ -244,6 +269,7 @@ export async function updateuser(req, resp) {
   }
 }
 
+// DELETE USER
 export async function deletebyid(req, resp) {
   try {
     const id = req.params.id;
@@ -260,6 +286,7 @@ export async function deletebyid(req, resp) {
   }
 }
 
+// TOGGLE USER ACTIVE STATUS
 export async function togglebutton(req, resp) {
   const id = req.params.id;
   const { isActive } = req.body;
@@ -286,6 +313,7 @@ export async function togglebutton(req, resp) {
   }
 }
 
+// VERIFY USER SESSION
 export async function VerifyUser(req, res) {
   try {
     res.set({
@@ -356,6 +384,7 @@ export async function VerifyUser(req, res) {
   }
 }
 
+// LOGOUT USER
 export async function logoutuser(req, resp) {
   try {
     const userid = req.user.user_id;

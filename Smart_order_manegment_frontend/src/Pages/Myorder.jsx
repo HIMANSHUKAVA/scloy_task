@@ -252,16 +252,16 @@ export default function Myorder() {
 
       const res = await api.get("/view/product/user/getdeta");
 
-      console.log("FULL API RESPONSE:", res.data);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkZVTEwgQVBJIFJFU1BPTlNFOiIsIHJlcy5kYXRhKQ==__*/;
 
       const products = Array.isArray(res.data?.data) ? res.data.data : [];
 
-      console.log("AVAILABLE PRODUCTS:", products);
-      console.log("TOTAL PRODUCTS:", products.length);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkFWQUlMQUJMRSBQUk9EVUNUUzoiLCBwcm9kdWN0cyk=__*/;
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlRPVEFMIFBST0RVQ1RTOiIsIHByb2R1Y3RzLmxlbmd0aCk=__*/;
 
       setAvailableProducts(products);
     } catch (error) {
-      console.log("PRODUCT API ERROR:", error.response?.data || error);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlBST0RVQ1QgQVBJIEVSUk9SOiIsIGVycm9yLnJlc3BvbnNlPy5kYXRhIHx8IGVycm9yKQ==__*/;
 
       setAvailableProducts([]);
 

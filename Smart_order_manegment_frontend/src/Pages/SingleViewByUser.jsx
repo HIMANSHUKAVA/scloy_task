@@ -75,7 +75,7 @@ export default function SingleViewByUser() {
         setInputQuantity("1");
       } catch (error) {
         if (error.code !== "ERR_CANCELED") {
-          console.error("Product Fetch Error:", error);
+          void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiUHJvZHVjdCBGZXRjaCBFcnJvcjoiLCBlcnJvcik=__*/;
           setProduct(null);
         }
       } finally {
@@ -115,7 +115,7 @@ export default function SingleViewByUser() {
         });
       } catch (error) {
         if (error.code !== "ERR_CANCELED") {
-          console.error("Product Rating Fetch Error:", error);
+          void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiUHJvZHVjdCBSYXRpbmcgRmV0Y2ggRXJyb3I6IiwgZXJyb3Ip__*/;
 
           setRatingData({
             averageRating: 0,

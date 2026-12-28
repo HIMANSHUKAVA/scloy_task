@@ -26,9 +26,9 @@ import refund_model from "../Model/Refundm.js";
 
 export async function AddReturnController(req, res) {
   try {
-    console.log("BODY:", req.body);
-    console.log("USER:", req.user);
-    console.log("FILES:", req.files);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkJPRFk6IiwgcmVxLmJvZHkp__*/;
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlVTRVI6IiwgcmVxLnVzZXIp__*/;
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkZJTEVTOiIsIHJlcS5maWxlcyk=__*/;
 
     const userid = req.user?.user_id;
 
@@ -49,7 +49,7 @@ export async function AddReturnController(req, res) {
 
     return res.status(201).json(result);
   } catch (error) {
-    console.log("Add Return Error:", error.message);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkFkZCBSZXR1cm4gRXJyb3I6IiwgZXJyb3IubWVzc2FnZSk=__*/;
 
     return res.status(400).json({
       success: false,
@@ -275,7 +275,7 @@ export async function InitiateCashfreeRefundController(req, res) {
 
     return res.status(200).json(result);
   } catch (error) {
-    console.error("Initiate Cashfree Refund:", error.message);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiSW5pdGlhdGUgQ2FzaGZyZWUgUmVmdW5kOiIsIGVycm9yLm1lc3NhZ2Up__*/;
 
     return res.status(400).json({
       success: false,
@@ -310,10 +310,7 @@ export async function CashfreeRefundWebhook(req, res) {
         timestamp,
       );
     } catch (verificationError) {
-      console.error(
-        "Cashfree Signature Verification Failed:",
-        verificationError.message,
-      );
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigKICAgICAgICAiQ2FzaGZyZWUgU2lnbmF0dXJlIFZlcmlmaWNhdGlvbiBGYWlsZWQ6IiwKICAgICAgICB2ZXJpZmljYXRpb25FcnJvci5tZXNzYWdlLAogICAgICAp__*/;
 
       return res.status(401).json({
         success: false,
@@ -331,10 +328,7 @@ export async function CashfreeRefundWebhook(req, res) {
       });
     }
 
-    console.log("Cashfree Refund Webhook Event:", {
-      type: event.type,
-      event_time: event.event_time,
-    });
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkNhc2hmcmVlIFJlZnVuZCBXZWJob29rIEV2ZW50OiIsIHsKICAgICAgdHlwZTogZXZlbnQudHlwZSwKICAgICAgZXZlbnRfdGltZTogZXZlbnQuZXZlbnRfdGltZSwKICAgIH0p__*/;
 
     // 5. Accept supported refund status events
     const supportedEvents = [
@@ -343,7 +337,7 @@ export async function CashfreeRefundWebhook(req, res) {
     ];
 
     if (!supportedEvents.includes(event.type)) {
-      console.log("Webhook event ignored:", event.type);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIldlYmhvb2sgZXZlbnQgaWdub3JlZDoiLCBldmVudC50eXBlKQ==__*/;
 
       return res.status(200).json({
         success: true,
@@ -381,7 +375,7 @@ export async function CashfreeRefundWebhook(req, res) {
     });
 
     if (!refund) {
-      console.log("Refund not found:", cfRefundId);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlJlZnVuZCBub3QgZm91bmQ6IiwgY2ZSZWZ1bmRJZCk=__*/;
 
       return res.status(404).json({
         success: false,
@@ -450,7 +444,7 @@ export async function CashfreeRefundWebhook(req, res) {
       refund.Refund_Status = "Processing";
     } else {
       // Unknown status: do not change database status
-      console.log("Unknown Cashfree refund status:", cashfreeStatus);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlVua25vd24gQ2FzaGZyZWUgcmVmdW5kIHN0YXR1czoiLCBjYXNoZnJlZVN0YXR1cyk=__*/;
 
       return res.status(200).json({
         success: true,
@@ -463,12 +457,7 @@ export async function CashfreeRefundWebhook(req, res) {
 
     await refund.save();
 
-    console.log("Refund Updated Successfully:", {
-      Refund_ID: refund._id,
-      Cashfree_Refund_ID: cfRefundId,
-      Refund_Status: refund.Refund_Status,
-      Cashfree_Status: refund.Cashfree_Refund_Status,
-    });
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlJlZnVuZCBVcGRhdGVkIFN1Y2Nlc3NmdWxseToiLCB7CiAgICAgIFJlZnVuZF9JRDogcmVmdW5kLl9pZCwKICAgICAgQ2FzaGZyZWVfUmVmdW5kX0lEOiBjZlJlZnVuZElkLAogICAgICBSZWZ1bmRfU3RhdHVzOiByZWZ1bmQuUmVmdW5kX1N0YXR1cywKICAgICAgQ2FzaGZyZWVfU3RhdHVzOiByZWZ1bmQuQ2FzaGZyZWVfUmVmdW5kX1N0YXR1cywKICAgIH0p__*/;
 
     // 13. Send response
     return res.status(200).json({
@@ -481,10 +470,7 @@ export async function CashfreeRefundWebhook(req, res) {
       },
     });
   } catch (error) {
-    console.error(
-      "Cashfree Refund Webhook Error:",
-      error.response?.data || error.message,
-    );
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigKICAgICAgIkNhc2hmcmVlIFJlZnVuZCBXZWJob29rIEVycm9yOiIsCiAgICAgIGVycm9yLnJlc3BvbnNlPy5kYXRhIHx8IGVycm9yLm1lc3NhZ2UsCiAgICAp__*/;
 
     return res.status(500).json({
       success: false,

@@ -37,7 +37,7 @@ export async function createpayments(req, res) {
     });
 
   } catch (error) {
-    console.error("Create Payment Error:", error);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiQ3JlYXRlIFBheW1lbnQgRXJyb3I6IiwgZXJyb3Ip__*/;
 
     return res.status(400).json({
       success: false,
@@ -60,7 +60,7 @@ export async function ViewAllSellarPayment(req, res) {
     });
 
   } catch (error) {
-    console.error("View Payment Error:", error);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiVmlldyBQYXltZW50IEVycm9yOiIsIGVycm9yKQ==__*/;
 
     return res.status(500).json({
       success: false,
@@ -96,7 +96,7 @@ export async function UpdateSellarPaymentStatus(req, res) {
     });
 
   } catch (error) {
-    console.error("Update Payment Error:", error);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiVXBkYXRlIFBheW1lbnQgRXJyb3I6IiwgZXJyb3Ip__*/;
 
     return res.status(400).json({
       success: false,
@@ -119,7 +119,7 @@ export async function GetPaymentByWholesaler(req, res) {
     });
 
   } catch (error) {
-    console.error("Wholesaler Payment Error:", error);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiV2hvbGVzYWxlciBQYXltZW50IEVycm9yOiIsIGVycm9yKQ==__*/;
 
     return res.status(400).json({
       success: false,
@@ -143,7 +143,7 @@ export async function InitialCashfree(req, res) {
     });
 
   } catch (error) {
-    console.error("Cashfree Verification Error:", error);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiQ2FzaGZyZWUgVmVyaWZpY2F0aW9uIEVycm9yOiIsIGVycm9yKQ==__*/;
 
     return res.status(400).json({
       success: false,

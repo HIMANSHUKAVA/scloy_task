@@ -282,7 +282,7 @@ export default function CreatePayment() {
         confirmButtonColor: "#4F46E5",
       });
     } catch (error) {
-      console.error("Cashgram Creation Error:", error);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiQ2FzaGdyYW0gQ3JlYXRpb24gRXJyb3I6IiwgZXJyb3Ip__*/;
       // console.log("Backend Response:", error.response?.data);
 
       Swal.fire({
@@ -352,7 +352,7 @@ export default function CreatePayment() {
         });
       }
     } catch (error) {
-      console.error("Cashgram Verification Error:", error);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiQ2FzaGdyYW0gVmVyaWZpY2F0aW9uIEVycm9yOiIsIGVycm9yKQ==__*/;
       // console.log("Backend Response:", error.response?.data);
 
       Swal.fire({
@@ -382,7 +382,7 @@ export default function CreatePayment() {
         showConfirmButton: false,
       });
     } catch (error) {
-      console.error("Copy Error:", error);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiQ29weSBFcnJvcjoiLCBlcnJvcik=__*/;
 
       Swal.fire({
         title: "Copy Failed",

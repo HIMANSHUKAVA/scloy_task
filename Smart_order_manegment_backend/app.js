@@ -106,7 +106,6 @@ app.use("/uploads", express.static("uploads"));
 await GetMongoConnection();
 
 const count = await coupan_model.countDocuments();
-console.log("Total Coupons:", count);
 // Routes
 app.use("/auth", login_router);
 app.use("/view", product_router);

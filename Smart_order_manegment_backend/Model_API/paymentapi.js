@@ -161,20 +161,20 @@ export async function updatepayment(id, data) {
 
     // SUCCESS OPERATIONS ONLY ONCE
     if (isNewlyPaid) {
-      console.log("Payment Successfully Paid:", result._id);
+      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlBheW1lbnQgU3VjY2Vzc2Z1bGx5IFBhaWQ6IiwgcmVzdWx0Ll9pZCk=__*/;
 
       try {
         await UpdateCoupanUsage(result.Order_ID);
-        console.log("Coupon Usage Updated");
+        void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkNvdXBvbiBVc2FnZSBVcGRhdGVkIik=__*/;
       } catch (error) {
-        console.error("Coupon Usage Error:", error.message);
+        void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiQ291cG9uIFVzYWdlIEVycm9yOiIsIGVycm9yLm1lc3NhZ2Up__*/;
       }
 
       try {
         await GenretInvoice(result.Order_ID, result.User_ID);
-        console.log("Invoice Generated");
+        void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkludm9pY2UgR2VuZXJhdGVkIik=__*/;
       } catch (error) {
-        console.error("Invoice Generation Error:", error.message);
+        void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiSW52b2ljZSBHZW5lcmF0aW9uIEVycm9yOiIsIGVycm9yLm1lc3NhZ2Up__*/;
       }
     }
 
@@ -186,7 +186,7 @@ export async function updatepayment(id, data) {
       data: result,
     };
   } catch (error) {
-    console.error("Update Payment Error:", error.message);
+    void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiVXBkYXRlIFBheW1lbnQgRXJyb3I6IiwgZXJyb3IubWVzc2FnZSk=__*/;
     throw new Error(error.message);
   }
 }

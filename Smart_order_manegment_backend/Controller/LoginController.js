@@ -1,3 +1,4 @@
+
 import {
   DeleteById,
   Generettoke,
@@ -16,6 +17,7 @@ import loginmodel from "../Model/LoginModel.js";
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
 
+// COOKIE OPTIONS
 const cookieOptions = {
   httpOnly: true,
   secure: false,
@@ -33,13 +35,59 @@ const clearTokenCookie = (resp) => {
   });
 };
 
+// COMMON DUPLICATE ERROR HANDLER
+const handleDuplicateError = (error, resp) => {
+  if (error.code === 11000) {
+    const field = Object.keys(error.keyPattern || {})[0];
+
+    return resp.status(409).json({
+      message:
+        field === "Phone"
+          ? "Mobile number already registered"
+          : "Email already registered",
+    });
+  }
+
+  return null;
+};
+
+// COMMON VALIDATION ERROR HANDLER
+const handleValidationError = (error, resp) => {
+  const message = error.message || "";
+
+  if (
+    message.includes("Mobile number") ||
+    message.includes("mobile number")
+  ) {
+    return resp.status(400).json({
+      message,
+    });
+  }
+
+  if (message.includes("Email already registered")) {
+    return resp.status(409).json({
+      message,
+    });
+  }
+
+  return null;
+};
+
 // REGISTER USER
 export async function ragisteruser(req, resp) {
   try {
     const { username, email, password, phone } = req.body;
 
+    if (!username || !email || !password || !phone) {
+      return resp.status(400).json({
+        message: "All fields are required",
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
     const existingUser = await loginmodel.findOne({
-      email: email.trim().toLowerCase(),
+      email: normalizedEmail,
     });
 
     if (existingUser) {
@@ -51,8 +99,8 @@ export async function ragisteruser(req, resp) {
     const newpass = await bcrypt.hash(password, 10);
 
     const user = {
-      username,
-      email: email.trim().toLowerCase(),
+      username: username.trim(),
+      email: normalizedEmail,
       password: newpass,
       Phone: phone,
       role: "User",
@@ -79,14 +127,14 @@ export async function ragisteruser(req, resp) {
       },
     });
   } catch (error) {
-    if (error.code === 11000) {
-      return resp.status(409).json({
-        message: "Email already registered",
-      });
-    }
+    const duplicateResponse = handleDuplicateError(error, resp);
+    if (duplicateResponse) return duplicateResponse;
+
+    const validationResponse = handleValidationError(error, resp);
+    if (validationResponse) return validationResponse;
 
     return resp.status(500).json({
-      message: error.message,
+      message: error.message || "Registration failed",
     });
   }
 }
@@ -96,7 +144,13 @@ export async function loginuser(req, resp) {
   try {
     const { email, password } = req.body;
 
-    const result = await LoginApi(email);
+    if (!email || !password) {
+      return resp.status(400).json({
+        message: "Email and password are required",
+      });
+    }
+
+    const result = await LoginApi(email.trim().toLowerCase());
 
     if (!result) {
       return resp.status(401).json({
@@ -138,7 +192,7 @@ export async function loginuser(req, resp) {
     });
   } catch (error) {
     return resp.status(500).json({
-      message: error.message,
+      message: error.message || "Login failed",
     });
   }
 }
@@ -187,15 +241,22 @@ export async function FindUser(req, res) {
 export async function updatebyid(req, resp) {
   try {
     const id = req.params.id;
-    const { username, email, phone, password } = req.body;
+
+    const { username, email, password } = req.body;
+    const phone = req.body.phone ?? req.body.Phone;
+
+    if (!username || !email || !phone) {
+      return resp.status(400).json({
+        message: "Username, email and mobile number are required",
+      });
+    }
 
     const updateData = {
-      username,
-      email,
+      username: username.trim(),
+      email: email.trim().toLowerCase(),
       Phone: phone,
     };
 
-    // Update password only when a new password is provided
     if (password && password.trim() !== "") {
       updateData.password = await bcrypt.hash(password, 10);
     }
@@ -212,11 +273,11 @@ export async function updatebyid(req, resp) {
       message: "User updated successfully",
     });
   } catch (error) {
-    if (error.message.includes("Email already registered")) {
-      return resp.status(409).json({
-        message: error.message,
-      });
-    }
+    const duplicateResponse = handleDuplicateError(error, resp);
+    if (duplicateResponse) return duplicateResponse;
+
+    const validationResponse = handleValidationError(error, resp);
+    if (validationResponse) return validationResponse;
 
     return resp.status(500).json({
       message: "Update method failed",
@@ -226,19 +287,26 @@ export async function updatebyid(req, resp) {
 }
 
 // USER PROFILE UPDATE
-
 export async function updateuser(req, resp) {
   try {
-    const id = req.params.id;
-    const { username, email, phone, password } = req.body;
+    // Logged-in user ID from JWT middleware
+    const id = req.user.user_id;
+
+    const { username, email, password } = req.body;
+    const phone = req.body.phone ?? req.body.Phone;
+
+    if (!username || !email || !phone) {
+      return resp.status(400).json({
+        message: "Username, email and mobile number are required",
+      });
+    }
 
     const updateData = {
-      username,
-      email,
+      username: username.trim(),
+      email: email.trim().toLowerCase(),
       Phone: phone,
     };
 
-    // Update password only when user enters a new password
     if (password && password.trim()) {
       updateData.password = await bcrypt.hash(password, 10);
     }
@@ -253,18 +321,22 @@ export async function updateuser(req, resp) {
 
     return resp.status(200).json({
       message: "User updated successfully",
-      data: result,
+      data: {
+        id: result._id,
+        username: result.username,
+        email: result.email,
+        phone: result.Phone,
+      },
     });
   } catch (error) {
-    if (error.message.includes("Email already registered")) {
-      return resp.status(409).json({
-        message: error.message,
-      });
-    }
+    const duplicateResponse = handleDuplicateError(error, resp);
+    if (duplicateResponse) return duplicateResponse;
+
+    const validationResponse = handleValidationError(error, resp);
+    if (validationResponse) return validationResponse;
 
     return resp.status(500).json({
-      message: "Update method failed",
-      error: error.message,
+      message: error.message || "Update method failed",
     });
   }
 }
@@ -274,7 +346,13 @@ export async function deletebyid(req, resp) {
   try {
     const id = req.params.id;
 
-    await DeleteById(id);
+    const result = await DeleteById(id);
+
+    if (!result) {
+      return resp.status(404).json({
+        message: "User not found",
+      });
+    }
 
     return resp.status(200).json({
       message: "User Deleted",

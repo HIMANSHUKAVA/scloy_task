@@ -16,6 +16,8 @@ const loginschema = mongoose.Schema({
     required: false,
     trim: true,
   },
+
+  
   isActive: {
     type: Boolean,
     default: true,

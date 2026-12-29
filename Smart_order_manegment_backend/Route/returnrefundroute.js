@@ -1,4 +1,3 @@
-
 import express from "express";
 
 import {
@@ -18,12 +17,15 @@ import {
   ViewMyReturnsController,
   ViewRefundsController,
   CashfreeRefundWebhook,
-  CheckCashfreeRefundController
+  CheckCashfreeRefundController,
 } from "../Controller/Returnrefundcontroler.js";
-import sp from "../config/upload.js"
+
+import sp from "../config/upload.js";
+
 import {
   HasRoleMiddlware,
   VarifyTokenMiddlware,
+  ActivityAuditMiddleware,
 } from "../MiddleWare/loginMiddlware.js";
 
 const er_route = express.Router();
@@ -38,8 +40,13 @@ er_route.post(
   VarifyTokenMiddlware,
   HasRoleMiddlware("User"),
   sp.array("images", 5),
+  ActivityAuditMiddleware({
+    activity: "RETURN_CREATE",
+    description: "User submitted a return request",
+  }),
   AddReturnController
 );
+
 // View My Returns
 er_route.get(
   "/api/my-returns",
@@ -61,9 +68,12 @@ er_route.put(
   "/api/cancel/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("User"),
+  ActivityAuditMiddleware({
+    activity: "RETURN_CANCEL",
+    description: "User cancelled a return request",
+  }),
   CancelReturnController
 );
-
 
 // =====================================
 // ADMIN RETURN ROUTES
@@ -90,6 +100,10 @@ er_route.put(
   "/api/admin/return/approve/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("Admin"),
+  ActivityAuditMiddleware({
+    activity: "RETURN_APPROVE",
+    description: "Admin approved a return request",
+  }),
   ApproveReturnController
 );
 
@@ -98,6 +112,10 @@ er_route.put(
   "/api/admin/return/reject/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("Admin"),
+  ActivityAuditMiddleware({
+    activity: "RETURN_REJECT",
+    description: "Admin rejected a return request",
+  }),
   RejectReturnController
 );
 
@@ -106,6 +124,10 @@ er_route.put(
   "/api/admin/return/received/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("Admin"),
+  ActivityAuditMiddleware({
+    activity: "RETURN_PRODUCT_RECEIVED",
+    description: "Admin marked returned product as received",
+  }),
   ProductReceivedController
 );
 
@@ -114,9 +136,12 @@ er_route.put(
   "/api/admin/return/complete/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("Admin"),
+  ActivityAuditMiddleware({
+    activity: "RETURN_REPLACEMENT_COMPLETE",
+    description: "Admin completed product replacement",
+  }),
   CompleteReplacementController
 );
-
 
 // =====================================
 // ADMIN REFUND ROUTES
@@ -127,6 +152,10 @@ er_route.post(
   "/api/admin/refund/create",
   VarifyTokenMiddlware,
   HasRoleMiddlware("Admin"),
+  ActivityAuditMiddleware({
+    activity: "REFUND_CREATE",
+    description: "Admin created a refund record",
+  }),
   CreateRefundController
 );
 
@@ -151,6 +180,10 @@ er_route.put(
   "/api/admin/refund/manual-complete/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("Admin"),
+  ActivityAuditMiddleware({
+    activity: "REFUND_MANUAL_COMPLETE",
+    description: "Admin completed a manual refund",
+  }),
   CompleteManualRefundController
 );
 
@@ -159,6 +192,10 @@ er_route.post(
   "/api/admin/refund/cashfree/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("Admin"),
+  ActivityAuditMiddleware({
+    activity: "REFUND_CASHFREE_INITIATE",
+    description: "Admin initiated a Cashfree refund",
+  }),
   InitiateCashfreeRefundController
 );
 
@@ -168,10 +205,12 @@ er_route.post(
   CashfreeRefundWebhook
 );
 
+// Check Cashfree Refund Status
 er_route.get(
   "/api/admin/refund/check-status/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("Admin"),
   CheckCashfreeRefundController
 );
+
 export default er_route;

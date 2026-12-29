@@ -13,6 +13,7 @@ import sp from "../config/upload.js";
 import {
   VarifyTokenMiddlware,
   HasRoleMiddlware,
+  ActivityAuditMiddleware,
 } from "../MiddleWare/loginMiddlware.js";
 
 const product_router = express.Router();
@@ -29,16 +30,18 @@ product_router.get(
   "/product/user/single-view/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("User"),
-  FindByuserid
+  FindByuserid,
 );
-
 
 // ADMIN: Add Product
 product_router.post(
   "/addproduct",
   VarifyTokenMiddlware,
   HasRoleMiddlware("Admin"),
-
+  ActivityAuditMiddleware({
+    activity: "PRODUCT_CREATE",
+    description: "Admin created a new product",
+  }),
   sp.single("productImage"),
   saveproduct,
 );
@@ -48,7 +51,10 @@ product_router.put(
   "/updateproductbyid/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("Admin"),
-
+  ActivityAuditMiddleware({
+    activity: "PRODUCT_UPDATE",
+    description: "Admin updated product details",
+  }),
   sp.single("productImage"),
   updateproduct,
 );
@@ -58,6 +64,10 @@ product_router.delete(
   "/delete-product/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("Admin"),
+  ActivityAuditMiddleware({
+    activity: "PRODUCT_DELETE",
+    description: "Admin deleted a product",
+  }),
   deleteproduct,
 );
 
@@ -77,6 +87,11 @@ product_router.get(
   FindByuserid,
 );
 
-product_router.get("/admin/productchart" ,  VarifyTokenMiddlware , HasRoleMiddlware("Admin")  , productchart);
+product_router.get(
+  "/admin/productchart",
+  VarifyTokenMiddlware,
+  HasRoleMiddlware("Admin"),
+  productchart,
+);
 
 export default product_router;

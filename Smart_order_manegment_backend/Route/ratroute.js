@@ -1,4 +1,3 @@
-
 import express from "express";
 
 import {
@@ -16,6 +15,7 @@ import {
 import {
   HasRoleMiddlware,
   VarifyTokenMiddlware,
+  ActivityAuditMiddleware,
 } from "../MiddleWare/loginMiddlware.js";
 
 const rating_route = express.Router();
@@ -27,6 +27,10 @@ rating_route.post(
   "/add/rating",
   VarifyTokenMiddlware,
   HasRoleMiddlware("User"),
+  ActivityAuditMiddleware({
+    activity: "REVIEW_CREATE",
+    description: "User submitted a product review",
+  }),
   AddReviewController
 );
 
@@ -49,6 +53,10 @@ rating_route.put(
   "/update/review/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("User"),
+  ActivityAuditMiddleware({
+    activity: "REVIEW_UPDATE",
+    description: "User updated their product review",
+  }),
   UpdateReviewController
 );
 
@@ -57,9 +65,12 @@ rating_route.delete(
   "/delete/review/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("User"),
+  ActivityAuditMiddleware({
+    activity: "REVIEW_DELETE",
+    description: "User deleted their product review",
+  }),
   DeleteReviewController
 );
-
 
 // ================= ADMIN ROUTES =================
 
@@ -84,6 +95,10 @@ rating_route.put(
   "/admin/updatestatus/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("Admin"),
+  ActivityAuditMiddleware({
+    activity: "REVIEW_STATUS_UPDATE",
+    description: "Admin changed product review visibility status",
+  }),
   UpdateReviewStatusAdminController
 );
 
@@ -91,8 +106,11 @@ rating_route.put(
 rating_route.delete(
   "/admin/deletereview/:id",
   VarifyTokenMiddlware,
-  
   HasRoleMiddlware("Admin"),
+  ActivityAuditMiddleware({
+    activity: "ADMIN_REVIEW_DELETE",
+    description: "Admin deleted a product review",
+  }),
   DeleteReviewAdminController
 );
 

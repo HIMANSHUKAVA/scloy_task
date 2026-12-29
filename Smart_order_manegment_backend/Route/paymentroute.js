@@ -13,20 +13,27 @@ import {
 import {
   HasRoleMiddlware,
   VarifyTokenMiddlware,
+  ActivityAuditMiddleware,
 } from "../MiddleWare/loginMiddlware.js";
 
 import express from "express";
 
 const payment_route = express.Router();
 
+// Cashfree Webhook Health Check
 payment_route.get("/cashfree/webhook", (req, res) => {
   res.status(200).send("Cashfree Webhook Endpoint Running");
 });
+
 // User: Create Payment
 payment_route.post(
   "/user/createpayment",
   VarifyTokenMiddlware,
   HasRoleMiddlware("User"),
+  ActivityAuditMiddleware({
+    activity: "PAYMENT_CREATE",
+    description: "User created a payment record",
+  }),
   Insertpayment,
 );
 
@@ -35,8 +42,13 @@ payment_route.post(
   "/user/confirm-free-payment/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("User"),
+  ActivityAuditMiddleware({
+    activity: "FREE_PAYMENT_CONFIRM",
+    description: "User confirmed a zero-amount order",
+  }),
   ConfirmFreePayment,
 );
+
 // Admin: View All Payments
 payment_route.get(
   "/admin/viewpayment",
@@ -66,6 +78,10 @@ payment_route.put(
   "/user/updatepaymentstatus/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("User"),
+  ActivityAuditMiddleware({
+    activity: "PAYMENT_SUCCESS",
+    description: "User payment marked as successful",
+  }),
   Successpayment,
 );
 
@@ -74,6 +90,10 @@ payment_route.put(
   "/user/updatepaymentstatusfailed/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("User"),
+  ActivityAuditMiddleware({
+    activity: "PAYMENT_FAILED",
+    description: "User payment marked as failed",
+  }),
   Failedpayment,
 );
 
@@ -82,9 +102,14 @@ payment_route.post(
   "/user/create-cashfree-order/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("User"),
+  ActivityAuditMiddleware({
+    activity: "CASHFREE_ORDER_CREATE",
+    description: "User initiated Cashfree payment",
+  }),
   create_cashfree_payment,
 );
 
 // Cashfree Webhook (No JWT)
 payment_route.post("/cashfree/webhook", CashfreeWebhook);
+
 export default payment_route;

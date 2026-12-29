@@ -24,7 +24,9 @@ import expense_router from "./Route/expenseroute.js";
 import f_router from "./Route/forgetroute.js";
 import coupan_route from "./Route/coupanroute.js";
 import coupan_model from "./Model/Coupanm.js";
-import er_route from "./Route/returnrefundroute.js"
+import er_route from "./Route/returnrefundroute.js";
+
+import { loggermidllware } from "./MiddleWare/loginMiddlware.js";
 dotenv.config({ quiet: true });
 
 const app = express();
@@ -89,6 +91,7 @@ app.use(
   }),
 );
 
+app.use(loggermidllware);
 // Middleware
 app.use(
   express.json({
@@ -124,7 +127,7 @@ app.use("/expense", expense_router);
 app.use("/rating", rating_route);
 app.use("/editauth", f_router);
 app.use("/coupan", coupan_route);
-app.use("/r" , er_route)
+app.use("/r", er_route);
 // Start Server
 app.get("/", (req, res) => {
   res.status(200).send("Smart Order Backend Running");

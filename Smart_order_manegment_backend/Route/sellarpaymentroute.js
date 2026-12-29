@@ -1,9 +1,9 @@
-
 import express from "express";
 
 import {
   HasRoleMiddlware,
   VarifyTokenMiddlware,
+  ActivityAuditMiddleware,
 } from "../MiddleWare/loginMiddlware.js";
 
 import {
@@ -16,15 +16,19 @@ import {
 
 const pay_route = express.Router();
 
-// Create supplier Cashgram payment
+// Create Supplier Cashgram Payment
 pay_route.post(
   "/admin/createsellarpayment",
   VarifyTokenMiddlware,
   HasRoleMiddlware("Admin"),
+  ActivityAuditMiddleware({
+    activity: "SELLER_PAYMENT_CREATE",
+    description: "Admin created a supplier payment",
+  }),
   createpayments
 );
 
-// View all supplier payment history
+// View All Supplier Payment History
 pay_route.get(
   "/admin/viewpaymenthistory",
   VarifyTokenMiddlware,
@@ -32,15 +36,19 @@ pay_route.get(
   ViewAllSellarPayment
 );
 
-// Update payment status
+// Update Payment Status
 pay_route.put(
   "/admin/sellarupdatestatus/:id",
   VarifyTokenMiddlware,
   HasRoleMiddlware("Admin"),
+  ActivityAuditMiddleware({
+    activity: "SELLER_PAYMENT_STATUS_UPDATE",
+    description: "Admin updated supplier payment status",
+  }),
   UpdateSellarPaymentStatus
 );
 
-// Get payment details by wholesaler ID
+// Get Payment Details By Wholesaler ID
 pay_route.get(
   "/admin/fetchdeta/:id",
   VarifyTokenMiddlware,
@@ -48,7 +56,7 @@ pay_route.get(
   GetPaymentByWholesaler
 );
 
-// Verify Cashfree Cashgram payment
+// Verify Cashfree Cashgram Payment
 pay_route.get(
   "/admin/verifycashfree/:id",
   VarifyTokenMiddlware,

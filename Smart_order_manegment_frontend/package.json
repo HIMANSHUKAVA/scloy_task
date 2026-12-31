@@ -19,9 +19,11 @@
     "axios": "^1.21.1",
     "cashfree-pg": "^6.0.6",
     "framer-motion": "^14.14.0",
+    "i18next": "^27.2.17",
     "motion": "^14.14.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.5",
     "react-router-dom": "^7.18.5",
     "socket.io-client": "^4.8.4",
     "sweetalert2": "^11.26.25"

@@ -1,7 +1,9 @@
+
 import React, { useCallback, useEffect, useState } from "react";
 import api from "../axiosInstance";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -31,27 +33,37 @@ import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import AdminDrawer from "./AdminDrawer";
 import PageHeader from "../ReuseComponent/PageHeader";
 
-const formatCurrency = (amount) =>
-  `₹${Number(amount || 0).toLocaleString("en-IN", {
-    maximumFractionDigits: 2,
-  })}`;
-
 export default function ViewSellarPayment() {
+  const { t, i18n } = useTranslation();
+
+  const locale = i18n.language?.startsWith("hi")
+    ? "hi-IN"
+    : i18n.language?.startsWith("gu")
+      ? "gu-IN"
+      : "en-IN";
+
+  const formatCurrency = (amount) =>
+    `₹${Number(amount || 0).toLocaleString(locale, {
+      maximumFractionDigits: 2,
+    })}`;
+
   const [wholsellardetail, setwholsellardetail] = useState([]);
   const [selectedWholesaler, setSelectedWholesaler] = useState("");
   const [orders, setOrders] = useState([]);
   const [loading, setloading] = useState(true);
   const [fetchingOrders, setFetchingOrders] = useState(false);
 
-  const api_url = import.meta.env.VITE_API_URL;
   const navigate = useNavigate();
 
-  // Fetch Wholesaler Data
+  // =====================================
+  // FETCH WHOLESALER DATA
+  // =====================================
+
   const fetchdata = useCallback(async () => {
     try {
       setloading(true);
 
-      const res = await api.get(`/sellar/viewsellar`);
+      const res = await api.get("/sellar/viewsellar");
 
       setwholsellardetail(Array.isArray(res.data.data) ? res.data.data : []);
     } catch (error) {
@@ -69,13 +81,16 @@ export default function ViewSellarPayment() {
     fetchdata();
   }, [fetchdata]);
 
-  // Fetch Pending Orders
+  // =====================================
+  // FETCH PENDING ORDERS
+  // =====================================
+
   const fetchPendingOrders = async () => {
     if (!selectedWholesaler) {
       return Swal.fire({
         icon: "warning",
-        title: "Select Wholesaler",
-        text: "Please select a wholesaler first.",
+        title: t("viewSellerPaymentSelectWholesaler"),
+        text: t("viewSellerPaymentSelectWholesalerFirst"),
         confirmButtonColor: "#4F46E5",
       });
     }
@@ -95,9 +110,10 @@ export default function ViewSellarPayment() {
 
       Swal.fire({
         icon: "error",
-        title: "Failed to Fetch Orders",
+        title: t("viewSellerPaymentFetchFailed"),
         text:
-          error.response?.data?.message || "Unable to fetch pending orders.",
+          error.response?.data?.message ||
+          t("viewSellerPaymentUnableToFetch"),
         confirmButtonColor: "#3730A3",
       });
     } finally {
@@ -105,7 +121,24 @@ export default function ViewSellarPayment() {
     }
   };
 
-  // Summary Calculations
+  // =====================================
+  // PAYMENT STATUS LABEL
+  // =====================================
+
+  const getPaymentStatusLabel = (value) => {
+    const statusLabels = {
+      "Partially Paid": "viewSellerPaymentPartiallyPaid",
+      Unpaid: "viewSellerPaymentUnpaid",
+      Paid: "viewSellerPaymentPaid",
+    };
+
+    return statusLabels[value] ? t(statusLabels[value]) : value || t("notAvailable");
+  };
+
+  // =====================================
+  // SUMMARY CALCULATIONS
+  // =====================================
+
   const totalOutstanding = orders.reduce(
     (sum, order) => sum + Number(order.Remaining_Amount || 0),
     0,
@@ -115,6 +148,10 @@ export default function ViewSellarPayment() {
     (sum, order) => sum + Number(order.Total_Paid || 0),
     0,
   );
+
+  // =====================================
+  // UI
+  // =====================================
 
   return (
     <AdminDrawer>
@@ -126,51 +163,21 @@ export default function ViewSellarPayment() {
         }}
       >
         <PageHeader
-          title="view suplier vise payment"
-          subtitle="manage supliers payment"
+          title={t("viewSellerPaymentTitle")}
+          subtitle={t("viewSellerPaymentSubtitle")}
           backPath="/admin/viewpurchaseorder"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
+            { label: t("dashboard"), path: "/admin/home" },
             {
-              label: "Purchase Order",
+              label: t("purchaseOrder"),
               path: "/admin/viewpurchaseorder",
             },
-            { label: "view suplier wise payment" },
+            { label: t("viewSellerPaymentBreadcrumb") },
           ]}
         />
-        {/* Header */}
-        {/* <Stack
-          direction="row"
-          spacing={1.5}
-          sx={{
-            alignItems: "center",
-            mb: 1,
-          }}
-        >
-          <Box
-            sx={{
-              bgcolor: "#EEF2FF",
-              color: "#4F46E5",
-              p: 1.3,
-              borderRadius: 2,
-              display: "flex",
-            }}
-          >
-            <PaymentsIcon />
-          </Box>
 
-          <Box>
-            <Typography variant="h5" fontWeight={700} color="#1E293B">
-              Wholesaler Payments
-            </Typography>
+        {/* WHOLESALER SELECTION */}
 
-            <Typography variant="body2" color="text.secondary">
-              Manage supplier payments and outstanding purchase orders
-            </Typography>
-          </Box>
-        </Stack> */}
-
-        {/* Wholesaler Selection */}
         <Paper
           elevation={0}
           sx={{
@@ -183,11 +190,11 @@ export default function ViewSellarPayment() {
           <Grid container spacing={2} sx={{ alignItems: "center" }}>
             <Grid size={{ xs: 12, md: 8 }}>
               <FormControl fullWidth size="small" disabled={loading}>
-                <InputLabel>Select Wholesaler</InputLabel>
+                <InputLabel>{t("selectWholesaler")}</InputLabel>
 
                 <Select
                   value={selectedWholesaler}
-                  label="Select Wholesaler"
+                  label={t("selectWholesaler")}
                   onChange={(e) => {
                     setSelectedWholesaler(e.target.value);
                     setOrders([]);
@@ -226,13 +233,16 @@ export default function ViewSellarPayment() {
                   },
                 }}
               >
-                {fetchingOrders ? "Fetching..." : "Fetch Pending Orders"}
+                {fetchingOrders
+                  ? t("viewSellerPaymentFetching")
+                  : t("viewSellerPaymentFetchPendingOrders")}
               </Button>
             </Grid>
           </Grid>
         </Paper>
 
-        {/* Summary Cards */}
+        {/* SUMMARY CARDS */}
+
         <Grid container spacing={2} sx={{ mt: 3 }}>
           <Grid size={{ xs: 12, md: 4 }}>
             <Card
@@ -246,7 +256,7 @@ export default function ViewSellarPayment() {
                 <Stack direction="row" sx={{ justifyContent: "space-between" }}>
                   <Box>
                     <Typography color="text.secondary" variant="body2">
-                      Pending Orders
+                      {t("viewSellerPaymentPendingOrders")}
                     </Typography>
 
                     <Typography variant="h4" fontWeight={700} sx={{ mt: 1 }}>
@@ -272,7 +282,7 @@ export default function ViewSellarPayment() {
                 <Stack direction="row" sx={{ justifyContent: "space-between" }}>
                   <Box>
                     <Typography color="text.secondary" variant="body2">
-                      Total Outstanding
+                      {t("viewSellerPaymentTotalOutstanding")}
                     </Typography>
 
                     <Typography variant="h5" fontWeight={700} sx={{ mt: 1 }}>
@@ -300,7 +310,7 @@ export default function ViewSellarPayment() {
                 <Stack direction="row" sx={{ justifyContent: "space-between" }}>
                   <Box>
                     <Typography color="text.secondary" variant="body2">
-                      Total Already Paid
+                      {t("viewSellerPaymentTotalAlreadyPaid")}
                     </Typography>
 
                     <Typography variant="h5" fontWeight={700} sx={{ mt: 1 }}>
@@ -315,7 +325,8 @@ export default function ViewSellarPayment() {
           </Grid>
         </Grid>
 
-        {/* Pending Purchase Orders */}
+        {/* PENDING PURCHASE ORDERS */}
+
         <Paper
           elevation={0}
           sx={{
@@ -332,11 +343,11 @@ export default function ViewSellarPayment() {
             }}
           >
             <Typography fontWeight={700} color="#1E293B">
-              Pending Purchase Orders
+              {t("viewSellerPaymentPendingPurchaseOrders")}
             </Typography>
 
             <Typography variant="body2" color="text.secondary">
-              Purchase orders with outstanding payment amounts
+              {t("viewSellerPaymentPendingPurchaseOrdersSubtitle")}
             </Typography>
           </Box>
 
@@ -345,7 +356,7 @@ export default function ViewSellarPayment() {
               <CircularProgress />
 
               <Typography sx={{ mt: 2 }} color="text.secondary">
-                Fetching purchase orders...
+                {t("viewSellerPaymentFetchingPurchaseOrders")}
               </Typography>
             </Box>
           ) : orders.length === 0 ? (
@@ -355,11 +366,11 @@ export default function ViewSellarPayment() {
               />
 
               <Typography fontWeight={600} sx={{ mt: 1 }}>
-                No Pending Orders
+                {t("viewSellerPaymentNoPendingOrders")}
               </Typography>
 
               <Typography variant="body2" color="text.secondary">
-                Select a wholesaler and fetch their pending purchase orders.
+                {t("viewSellerPaymentSelectWholesalerToFetch")}
               </Typography>
             </Box>
           ) : (
@@ -367,20 +378,28 @@ export default function ViewSellarPayment() {
               <Table sx={{ minWidth: 750 }}>
                 <TableHead sx={{ bgcolor: "#F8FAFC" }}>
                   <TableRow>
-                    <TableCell sx={{ fontWeight: 700 }}>PO Number</TableCell>
-
-                    <TableCell sx={{ fontWeight: 700 }}>Grand Total</TableCell>
-
-                    <TableCell sx={{ fontWeight: 700 }}>Total Paid</TableCell>
-
-                    <TableCell sx={{ fontWeight: 700 }}>Remaining</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>
+                      {t("viewSellerPaymentPoNumber")}
+                    </TableCell>
 
                     <TableCell sx={{ fontWeight: 700 }}>
-                      Payment Status
+                      {t("grandTotal")}
+                    </TableCell>
+
+                    <TableCell sx={{ fontWeight: 700 }}>
+                      {t("viewSellerPaymentTotalPaid")}
+                    </TableCell>
+
+                    <TableCell sx={{ fontWeight: 700 }}>
+                      {t("viewSellerPaymentRemaining")}
+                    </TableCell>
+
+                    <TableCell sx={{ fontWeight: 700 }}>
+                      {t("paymentStatus")}
                     </TableCell>
 
                     <TableCell align="center" sx={{ fontWeight: 700 }}>
-                      Action
+                      {t("action")}
                     </TableCell>
                   </TableRow>
                 </TableHead>
@@ -406,7 +425,7 @@ export default function ViewSellarPayment() {
 
                       <TableCell>
                         <Chip
-                          label={order.Payment_Status || "Unpaid"}
+                          label={getPaymentStatusLabel(order.Payment_Status)}
                           size="small"
                           color={
                             order.Payment_Status === "Partially Paid"
@@ -440,11 +459,11 @@ export default function ViewSellarPayment() {
                               },
                             }}
                           >
-                            Pay Now
+                            {t("viewSellerPaymentPayNow")}
                           </Button>
                         ) : (
                           <Chip
-                            label="Paid"
+                            label={t("viewSellerPaymentPaid")}
                             color="success"
                             size="small"
                             sx={{ fontWeight: 600 }}

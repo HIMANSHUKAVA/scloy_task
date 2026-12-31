@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import AdminDrawer from "./AdminDrawer";
 import api from "../axiosInstance";
 import Swal from "sweetalert2";
+import { useTranslation } from "react-i18next";
 
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
@@ -36,6 +37,15 @@ import CurrencyRupeeIcon from "@mui/icons-material/CurrencyRupee";
 import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function Viewrefund() {
+  const { t, i18n } = useTranslation();
+
+  const locale =
+    i18n.language === "hi"
+      ? "hi-IN"
+      : i18n.language === "gu"
+        ? "gu-IN"
+        : "en-IN";
+
   const [deta, setdeta] = useState([]);
   const [rowperpage, setrowperpage] = useState(5);
   const [page, setpage] = useState(0);
@@ -49,6 +59,33 @@ export default function Viewrefund() {
 
   const [selected, setselected] = useState(null);
   const [opendialog, setopendialog] = useState(false);
+
+  // =====================================
+  // TRANSLATE BACKEND DISPLAY VALUES
+  // =====================================
+
+  const translateStatus = (value) => {
+    const statusLabels = {
+      Pending: "viewRefundPending",
+      Initiated: "viewRefundInitiated",
+      Processing: "viewRefundProcessing",
+      Success: "viewRefundSuccess",
+      Completed: "viewRefundCompleted",
+      Failed: "viewRefundFailed",
+      Rejected: "viewRefundRejected",
+      Refunded: "viewRefundRefunded",
+    };
+
+    return statusLabels[value] ? t(statusLabels[value]) : value || "N/A";
+  };
+
+  const translateMethod = (value) => {
+    if (value === "Original Payment") {
+      return t("viewRefundOriginalPayment");
+    }
+
+    return value || "N/A";
+  };
 
   // =====================================
   // GET ID
@@ -122,8 +159,6 @@ export default function Viewrefund() {
 
       const records = Array.isArray(res.data.data) ? res.data.data : [];
 
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlJFRlVORCBSRUNPUkRTOiIsIHJlY29yZHMp__*/;
-
       setdeta(records);
 
       if (selected?._id) {
@@ -136,14 +171,12 @@ export default function Viewrefund() {
 
       return records;
     } catch (error) {
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiRmV0Y2ggUmVmdW5kIEVycm9yOiIsIGVycm9yKQ==__*/;
-
       Swal.fire({
         icon: "error",
-        title: "Unable to Load Refunds",
+        title: t("viewRefundUnableToLoad"),
         text:
           error.response?.data?.message ||
-          "Something went wrong while fetching refunds.",
+          t("viewRefundFetchError"),
       });
 
       return [];
@@ -190,7 +223,8 @@ export default function Viewrefund() {
             .includes(search),
         );
 
-      const statusmatch = status === "All" || item?.Refund_Status === status;
+      const statusmatch =
+        status === "All" || item?.Refund_Status === status;
 
       const methodmatch =
         refundmethod === "All" || item?.Refund_Method === refundmethod;
@@ -272,19 +306,17 @@ export default function Viewrefund() {
 
       Swal.fire({
         icon: "success",
-        title: "Status Checked",
+        title: t("viewRefundStatusChecked"),
         text:
-          res.data.message || "Cashfree refund status checked successfully.",
+          res.data.message || t("viewRefundCashfreeStatusSuccess"),
       });
     } catch (error) {
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiQ2hlY2sgQ2FzaGZyZWUgU3RhdHVzIEVycm9yOiIsIGVycm9yKQ==__*/;
-
       Swal.fire({
         icon: "error",
-        title: "Status Check Failed",
+        title: t("viewRefundStatusCheckFailed"),
         text:
           error.response?.data?.message ||
-          "Unable to check Cashfree refund status.",
+          t("viewRefundCashfreeStatusError"),
       });
     } finally {
       setactionloading(false);
@@ -299,7 +331,8 @@ export default function Viewrefund() {
 
   const pendingrefunds = deta.filter(
     (item) =>
-      item?.Refund_Status === "Pending" || item?.Refund_Status === "Initiated",
+      item?.Refund_Status === "Pending" ||
+      item?.Refund_Status === "Initiated",
   ).length;
 
   const processingrefunds = deta.filter(
@@ -326,6 +359,110 @@ export default function Viewrefund() {
   const selectedProduct = selected ? getrefundproduct(selected) : null;
 
   // =====================================
+  // REFUND DETAILS
+  // =====================================
+
+  const refundDetails = selected
+    ? [
+        {
+          label: t("viewRefundId"),
+          value: selected?.Refund_ID || selected?._id || "N/A",
+        },
+        {
+          label: t("viewRefundOrderNumber"),
+          value: getordernumber(selected),
+        },
+        {
+          label: t("viewRefundProductName"),
+          value:
+            selectedProduct?.name ||
+            selectedProduct?.productName ||
+            "N/A",
+        },
+        {
+          label: t("viewRefundProductId"),
+          value:
+            getid(selected?.Return_Request_ID?.Product_ID) || "N/A",
+        },
+        {
+          label: t("viewRefundProductPrice"),
+          value:
+            selectedProduct?.price != null
+              ? `₹${selectedProduct.price}`
+              : "N/A",
+        },
+        {
+          label: t("viewRefundProductQuantity"),
+          value: selectedProduct?.quantity ?? "N/A",
+        },
+        {
+          label: t("viewRefundProductTotal"),
+          value:
+            selectedProduct?.total != null
+              ? `₹${selectedProduct.total}`
+              : "N/A",
+        },
+        {
+          label: t("viewRefundAmount"),
+          value: `₹${selected?.Refund_Amount ?? 0}`,
+        },
+        {
+          label: t("viewRefundMethod"),
+          value: translateMethod(selected?.Refund_Method),
+        },
+        {
+          label: t("viewRefundCashfreeRefundId"),
+          value: selected?.Cashfree_Refund_ID || "N/A",
+        },
+        {
+          label: t("viewRefundCashfreeRefundStatus"),
+          value: selected?.Cashfree_Refund_Status
+            ? translateStatus(selected.Cashfree_Refund_Status)
+            : "N/A",
+        },
+        {
+          label: t("viewRefundPaymentId"),
+          value: paymentId || "N/A",
+        },
+        {
+          label: t("viewRefundCashfreeOrderId"),
+          value:
+            typeof payment === "object"
+              ? payment?.Cashfree_Order_ID || "N/A"
+              : "N/A",
+        },
+        {
+          label: t("viewRefundPaymentStatus"),
+          value:
+            typeof payment === "object"
+              ? translateStatus(payment?.Payment_Status)
+              : "N/A",
+        },
+        {
+          label: t("viewRefundPaymentMethod"),
+          value:
+            typeof payment === "object"
+              ? translateMethod(payment?.Payment_Method)
+              : "N/A",
+        },
+        {
+          label: t("viewRefundPaymentAmount"),
+          value:
+            typeof payment === "object" &&
+            payment?.Grand_Total != null
+              ? `₹${payment.Grand_Total}`
+              : "N/A",
+        },
+        {
+          label: t("viewRefundDate"),
+          value: selected?.Refund_Date
+            ? new Date(selected.Refund_Date).toLocaleString(locale)
+            : "N/A",
+        },
+      ]
+    : [];
+
+  // =====================================
   // UI
   // =====================================
 
@@ -343,14 +480,17 @@ export default function Viewrefund() {
         <PageHeader
           backPath="/admin/viewrequestbyadmin"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
-            { label: "user request", path: "/admin/viewrequestbyadmin" },
-
+            { label: t("dashboard"), path: "/admin/home" },
             {
-              label: "refund view",
+              label: t("viewRefundUserRequest"),
+              path: "/admin/viewrequestbyadmin",
+            },
+            {
+              label: t("viewRefundBreadcrumb"),
             },
           ]}
         />
+
         <Stack
           direction={{ xs: "column", sm: "row" }}
           spacing={2}
@@ -365,11 +505,11 @@ export default function Viewrefund() {
         >
           <Box>
             <Typography variant="h5" fontWeight={800} color="#111827">
-              Refund Management
+              {t("viewRefundTitle")}
             </Typography>
 
             <Typography variant="body2" color="text.secondary">
-              Manage refund requests and Cashfree transactions
+              {t("viewRefundSubtitle")}
             </Typography>
           </Box>
 
@@ -388,7 +528,7 @@ export default function Viewrefund() {
               px: 3,
             }}
           >
-            Refresh
+            {t("refresh")}
           </Button>
         </Stack>
 
@@ -397,27 +537,27 @@ export default function Viewrefund() {
         <Grid container spacing={2} sx={{ mb: 3 }}>
           {[
             {
-              label: "Total Refunds",
+              label: t("viewRefundTotalRefunds"),
               value: totalrefunds,
               color: "#4f46e5",
             },
             {
-              label: "Pending",
+              label: t("viewRefundPending"),
               value: pendingrefunds,
               color: "#d97706",
             },
             {
-              label: "Processing",
+              label: t("viewRefundProcessing"),
               value: processingrefunds,
               color: "#2563eb",
             },
             {
-              label: "Completed",
+              label: t("viewRefundCompleted"),
               value: successfulrefunds,
               color: "#16a34a",
             },
             {
-              label: "Rejected",
+              label: t("viewRefundRejected"),
               value: rejectedrefunds,
               color: "#dc2626",
             },
@@ -468,7 +608,7 @@ export default function Viewrefund() {
               <TextField
                 fullWidth
                 size="small"
-                placeholder="Search refund, product, order..."
+                placeholder={t("viewRefundSearchPlaceholder")}
                 value={serch}
                 onChange={(e) => setserch(e.target.value)}
                 slotProps={{
@@ -488,18 +628,22 @@ export default function Viewrefund() {
                 select
                 fullWidth
                 size="small"
-                label="Refund Status"
+                label={t("viewRefundStatusLabel")}
                 value={status}
                 onChange={(e) => setstatus(e.target.value)}
               >
-                <MenuItem value="All">All Status</MenuItem>
-                <MenuItem value="Pending">Pending</MenuItem>
-                <MenuItem value="Initiated">Initiated</MenuItem>
-                <MenuItem value="Processing">Processing</MenuItem>
-                <MenuItem value="Success">Success</MenuItem>
-                <MenuItem value="Completed">Completed</MenuItem>
-                <MenuItem value="Failed">Failed</MenuItem>
-                <MenuItem value="Rejected">Rejected</MenuItem>
+                <MenuItem value="All">{t("allStatus")}</MenuItem>
+                <MenuItem value="Pending">{t("viewRefundPending")}</MenuItem>
+                <MenuItem value="Initiated">{t("viewRefundInitiated")}</MenuItem>
+                <MenuItem value="Processing">
+                  {t("viewRefundProcessing")}
+                </MenuItem>
+                <MenuItem value="Success">{t("viewRefundSuccess")}</MenuItem>
+                <MenuItem value="Completed">
+                  {t("viewRefundCompleted")}
+                </MenuItem>
+                <MenuItem value="Failed">{t("viewRefundFailed")}</MenuItem>
+                <MenuItem value="Rejected">{t("viewRefundRejected")}</MenuItem>
               </TextField>
             </Grid>
 
@@ -508,13 +652,13 @@ export default function Viewrefund() {
                 select
                 fullWidth
                 size="small"
-                label="Refund Method"
+                label={t("viewRefundMethodLabel")}
                 value={refundmethod}
                 onChange={(e) => setrefundmethod(e.target.value)}
               >
-                <MenuItem value="All">All Methods</MenuItem>
+                <MenuItem value="All">{t("viewRefundAllMethods")}</MenuItem>
                 <MenuItem value="Original Payment">
-                  Original Payment (via Cashfree)
+                  {t("viewRefundOriginalPayment")}
                 </MenuItem>
               </TextField>
             </Grid>
@@ -534,11 +678,13 @@ export default function Viewrefund() {
         >
           <Box sx={{ p: 2.5 }}>
             <Typography variant="h6" fontWeight={800}>
-              Refund Transactions
+              {t("viewRefundTransactions")}
             </Typography>
 
             <Typography variant="body2" color="text.secondary">
-              {filterrefund.length} records found
+              {t("viewRefundRecordsFound", {
+                count: filterrefund.length,
+              })}
             </Typography>
           </Box>
 
@@ -556,7 +702,7 @@ export default function Viewrefund() {
               <CircularProgress />
 
               <Typography sx={{ mt: 2 }} color="text.secondary">
-                Loading refunds...
+                {t("viewRefundLoading")}
               </Typography>
             </Box>
           ) : (
@@ -564,20 +710,32 @@ export default function Viewrefund() {
               <Table sx={{ minWidth: 1000 }}>
                 <TableHead sx={{ bgcolor: "#f8fafc" }}>
                   <TableRow>
-                    <TableCell sx={{ fontWeight: 800 }}>Refund ID</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>
+                      {t("viewRefundId")}
+                    </TableCell>
 
-                    <TableCell sx={{ fontWeight: 800 }}>Order</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>
+                      {t("viewRefundOrder")}
+                    </TableCell>
 
-                    <TableCell sx={{ fontWeight: 800 }}>Product</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>
+                      {t("viewRefundProduct")}
+                    </TableCell>
 
-                    <TableCell sx={{ fontWeight: 800 }}>Amount</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>
+                      {t("viewRefundAmount")}
+                    </TableCell>
 
-                    <TableCell sx={{ fontWeight: 800 }}>Method</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>
+                      {t("viewRefundMethod")}
+                    </TableCell>
 
-                    <TableCell sx={{ fontWeight: 800 }}>Status</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>
+                      {t("status")}
+                    </TableCell>
 
                     <TableCell align="center" sx={{ fontWeight: 800 }}>
-                      Action
+                      {t("action")}
                     </TableCell>
                   </TableRow>
                 </TableHead>
@@ -595,11 +753,11 @@ export default function Viewrefund() {
                           />
 
                           <Typography fontWeight={700} sx={{ mt: 1 }}>
-                            No refunds found
+                            {t("viewRefundNoRefundsFound")}
                           </Typography>
 
                           <Typography variant="body2" color="text.secondary">
-                            Try changing your search or filters.
+                            {t("viewRefundChangeSearchOrFilters")}
                           </Typography>
                         </Box>
                       </TableCell>
@@ -624,7 +782,9 @@ export default function Viewrefund() {
 
                           <TableCell>
                             <Typography fontWeight={700}>
-                              {product?.name || product?.productName || "N/A"}
+                              {product?.name ||
+                                product?.productName ||
+                                "N/A"}
                             </Typography>
 
                             <Typography
@@ -644,7 +804,9 @@ export default function Viewrefund() {
                           <TableCell>
                             <Chip
                               size="small"
-                              label={item?.Refund_Method || "Original Payment"}
+                              label={translateMethod(
+                                item?.Refund_Method || "Original Payment",
+                              )}
                               color="info"
                               variant="outlined"
                             />
@@ -653,13 +815,13 @@ export default function Viewrefund() {
                           <TableCell>
                             <Chip
                               size="small"
-                              label={item?.Refund_Status || "N/A"}
+                              label={translateStatus(item?.Refund_Status)}
                               color={getstatuscolor(item?.Refund_Status)}
                             />
                           </TableCell>
 
                           <TableCell align="center">
-                            <Tooltip title="View Details">
+                            <Tooltip title={t("viewRefundViewDetails")}>
                               <IconButton
                                 color="primary"
                                 onClick={() => handleview(item)}
@@ -689,6 +851,14 @@ export default function Viewrefund() {
               setrowperpage(Number(event.target.value))
             }
             rowsPerPageOptions={[5, 10, 25, 50]}
+            labelRowsPerPage={t("rowsPerPage")}
+            labelDisplayedRows={({ from, to, count }) =>
+              t("paginationDisplayedRows", {
+                from,
+                to,
+                count: count !== -1 ? count : `more than ${to}`,
+              })
+            }
           />
         </Paper>
 
@@ -706,105 +876,13 @@ export default function Viewrefund() {
         >
           {selected && (
             <>
-              <DialogTitle sx={{ fontWeight: 800 }}>Refund Details</DialogTitle>
+              <DialogTitle sx={{ fontWeight: 800 }}>
+                {t("viewRefundDetails")}
+              </DialogTitle>
 
               <DialogContent dividers>
                 <Grid container spacing={3}>
-                  {[
-                    {
-                      label: "Refund ID",
-                      value: selected?.Refund_ID || selected?._id || "N/A",
-                    },
-                    {
-                      label: "Order Number",
-                      value: getordernumber(selected),
-                    },
-                    {
-                      label: "Product Name",
-                      value:
-                        selectedProduct?.name ||
-                        selectedProduct?.productName ||
-                        "N/A",
-                    },
-                    {
-                      label: "Product ID",
-                      value:
-                        getid(selected?.Return_Request_ID?.Product_ID) || "N/A",
-                    },
-                    {
-                      label: "Product Price",
-                      value:
-                        selectedProduct?.price != null
-                          ? `₹${selectedProduct.price}`
-                          : "N/A",
-                    },
-                    {
-                      label: "Product Quantity",
-                      value: selectedProduct?.quantity ?? "N/A",
-                    },
-                    {
-                      label: "Product Total",
-                      value:
-                        selectedProduct?.total != null
-                          ? `₹${selectedProduct.total}`
-                          : "N/A",
-                    },
-                    {
-                      label: "Refund Amount",
-                      value: `₹${selected?.Refund_Amount ?? 0}`,
-                    },
-                    {
-                      label: "Refund Method",
-                      value: selected?.Refund_Method || "N/A",
-                    },
-                    {
-                      label: "Cashfree Refund ID",
-                      value: selected?.Cashfree_Refund_ID || "N/A",
-                    },
-                    {
-                      label: "Cashfree Refund Status",
-                      value: selected?.Cashfree_Refund_Status || "N/A",
-                    },
-                    {
-                      label: "Payment ID",
-                      value: paymentId || "N/A",
-                    },
-                    {
-                      label: "Cashfree Order ID",
-                      value:
-                        typeof payment === "object"
-                          ? payment?.Cashfree_Order_ID || "N/A"
-                          : "N/A",
-                    },
-                    {
-                      label: "Payment Status",
-                      value:
-                        typeof payment === "object"
-                          ? payment?.Payment_Status || "N/A"
-                          : "N/A",
-                    },
-                    {
-                      label: "Payment Method",
-                      value:
-                        typeof payment === "object"
-                          ? payment?.Payment_Method || "N/A"
-                          : "N/A",
-                    },
-                    {
-                      label: "Payment Amount",
-                      value:
-                        typeof payment === "object" &&
-                        payment?.Grand_Total != null
-                          ? `₹${payment.Grand_Total}`
-                          : "N/A",
-                    },
-                    {
-                      label: "Refund Date",
-                      value: selected?.Refund_Date
-                        ? new Date(selected.Refund_Date).toLocaleString()
-                        : "N/A",
-                    },
-                  ].map((field) => (
+                  {refundDetails.map((field) => (
                     <Grid key={field.label} size={{ xs: 12, sm: 6 }}>
                       <Typography variant="caption" color="text.secondary">
                         {field.label}
@@ -823,12 +901,12 @@ export default function Viewrefund() {
 
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <Typography variant="caption" color="text.secondary">
-                      Refund Status
+                      {t("status")}
                     </Typography>
 
                     <Box sx={{ mt: 0.5 }}>
                       <Chip
-                        label={selected?.Refund_Status || "N/A"}
+                        label={translateStatus(selected?.Refund_Status)}
                         color={getstatuscolor(selected?.Refund_Status)}
                       />
                     </Box>
@@ -836,7 +914,7 @@ export default function Viewrefund() {
 
                   <Grid size={{ xs: 12 }}>
                     <Typography variant="caption" color="text.secondary">
-                      Admin Notes
+                      {t("viewRefundAdminNotes")}
                     </Typography>
 
                     <Typography fontWeight={600}>
@@ -846,17 +924,18 @@ export default function Viewrefund() {
 
                   <Grid size={{ xs: 12 }}>
                     <Typography variant="caption" color="text.secondary">
-                      Rejection Reason
+                      {t("viewRefundRejectionReason")}
                     </Typography>
 
                     <Typography fontWeight={600}>
-                      {selected?.Rejection_Reason || "No rejection reason"}
+                      {selected?.Rejection_Reason ||
+                        t("viewRefundNoRejectionReason")}
                     </Typography>
                   </Grid>
 
                   <Grid size={{ xs: 12 }}>
                     <Typography variant="caption" color="text.secondary">
-                      Status Reason
+                      {t("viewRefundStatusReason")}
                     </Typography>
 
                     <Typography fontWeight={600}>
@@ -865,8 +944,6 @@ export default function Viewrefund() {
                   </Grid>
                 </Grid>
               </DialogContent>
-
-              {/* ONLY CLOSE + CHECK CASHFREE STATUS */}
 
               <DialogActions
                 sx={{
@@ -880,7 +957,7 @@ export default function Viewrefund() {
                   onClick={() => setopendialog(false)}
                   disabled={actionloading}
                 >
-                  Close
+                  {t("close")}
                 </Button>
 
                 {selected?.Cashfree_Refund_ID &&
@@ -891,7 +968,7 @@ export default function Viewrefund() {
                       disabled={actionloading}
                       onClick={() => handlecheckrefund(selected._id)}
                     >
-                      Check Cashfree Status
+                      {t("viewRefundCheckCashfreeStatus")}
                     </Button>
                   )}
 
@@ -899,7 +976,9 @@ export default function Viewrefund() {
                   isfinalstatus(selected?.Refund_Status) && (
                     <Chip
                       color={getstatuscolor(selected?.Refund_Status)}
-                      label={`Refund ${selected?.Refund_Status}`}
+                      label={t("viewRefundFinalStatus", {
+                        status: translateStatus(selected?.Refund_Status),
+                      })}
                     />
                   )}
               </DialogActions>

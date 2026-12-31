@@ -1,4 +1,6 @@
+
 import React, { useEffect, useMemo, useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import api from "../axiosInstance";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
@@ -6,7 +8,6 @@ import Swal from "sweetalert2";
 import AdminDrawer from "./AdminDrawer";
 import PageHeader from "../ReuseComponent/PageHeader";
 
-// MUI
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
@@ -32,10 +33,9 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogActions from "@mui/material/DialogActions";
 import Divider from "@mui/material/Divider";
 import CircularProgress from "@mui/material/CircularProgress";
-// Icons
+
 import SearchIcon from "@mui/icons-material/Search";
 import WalletIcon from "@mui/icons-material/AccountBalanceWallet";
-import RupeeIcon from "@mui/icons-material/CurrencyRupee";
 import ReceiptIcon from "@mui/icons-material/ReceiptLong";
 import CalendarIcon from "@mui/icons-material/CalendarMonth";
 import VisibilityIcon from "@mui/icons-material/Visibility";
@@ -49,14 +49,21 @@ import BarChartIcon from "@mui/icons-material/BarChart";
 import RefreshIcon from "@mui/icons-material/Refresh";
 
 export default function Viewexpenses() {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const api_url = import.meta.env.VITE_API_URL;
 
   const primary = "#6366f1";
   const dark = "#111827";
   const muted = "#64748b";
 
   const currentDate = new Date();
+
+  const locale =
+    i18n.language?.startsWith("hi")
+      ? "hi-IN"
+      : i18n.language?.startsWith("gu")
+        ? "gu-IN"
+        : "en-IN";
 
   const initialSummary = {
     todayExpense: 0,
@@ -66,39 +73,41 @@ export default function Viewexpenses() {
   };
 
   const monthNames = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
+    t("viewExpensesJanuary"),
+    t("viewExpensesFebruary"),
+    t("viewExpensesMarch"),
+    t("viewExpensesApril"),
+    t("viewExpensesMay"),
+    t("viewExpensesJune"),
+    t("viewExpensesJuly"),
+    t("viewExpensesAugust"),
+    t("viewExpensesSeptember"),
+    t("viewExpensesOctober"),
+    t("viewExpensesNovember"),
+    t("viewExpensesDecember"),
   ];
 
   const expenseCategories = [
-    "Office Rent",
-    "Employee Salary",
-    "Electricity Bill",
-    "Internet Bill",
-    "Transportation",
-    "Packaging",
-    "Marketing",
-    "Maintenance",
-    "Miscellaneous",
-    "Other",
+    { value: "Office Rent", label: t("officeRent") },
+    { value: "Employee Salary", label: t("employeeSalary") },
+    { value: "Electricity Bill", label: t("electricityBill") },
+    { value: "Internet Bill", label: t("internetBill") },
+    { value: "Transportation", label: t("transportation") },
+    { value: "Packaging", label: t("packaging") },
+    { value: "Marketing", label: t("marketing") },
+    { value: "Maintenance", label: t("maintenance") },
+    { value: "Miscellaneous", label: t("miscellaneous") },
+    { value: "Other", label: t("other") },
   ];
+
+  const getCategoryLabel = (value) =>
+    expenseCategories.find((item) => item.value === value)?.label || value || "-";
 
   const yearOptions = Array.from(
     { length: 5 },
     (_, index) => currentDate.getFullYear() - index,
   );
 
-  // States
   const [deta, setdeta] = useState([]);
   const [loading, setloading] = useState(true);
 
@@ -109,7 +118,6 @@ export default function Viewexpenses() {
   const [selectedMonth, setselectedMonth] = useState(
     currentDate.getMonth() + 1,
   );
-
   const [selectedYear, setselectedYear] = useState(currentDate.getFullYear());
 
   const [monthlyReport, setmonthlyReport] = useState({});
@@ -123,63 +131,49 @@ export default function Viewexpenses() {
   const [category, setcategory] = useState("All");
 
   const [selectedExpense, setselectedExpense] = useState(null);
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
 
-  // Currency Format
   const formatCurrency = (amount) =>
-    new Intl.NumberFormat("en-IN", {
+    new Intl.NumberFormat(locale, {
       style: "currency",
       currency: "INR",
       maximumFractionDigits: 2,
     }).format(Number(amount) || 0);
 
-  // Date Format
   const formatDate = (date) => {
     if (!date) return "-";
 
     const parsedDate = new Date(date);
-
     if (Number.isNaN(parsedDate.getTime())) return "-";
 
-    return parsedDate.toLocaleDateString("en-IN", {
+    return parsedDate.toLocaleDateString(locale, {
       day: "2-digit",
       month: "short",
       year: "numeric",
     });
   };
 
-  // API response data helper
-  const getResponseData = (response) => {
-    return response?.data?.data ?? response?.data ?? {};
-  };
+  const getResponseData = (response) =>
+    response?.data?.data ?? response?.data ?? {};
 
-  // Fetch All Expenses
   const fetchExpenses = useCallback(async () => {
     try {
       setloading(true);
-
-      const res = await api.get(`/expense/admin/all`);
-
+      const res = await api.get("/expense/admin/all");
       const result = getResponseData(res);
       setdeta(Array.isArray(result) ? result : []);
     } catch (error) {
-      // console.log("Expense Fetch Error:", error.message);
-
-
-      if (error.response?.data?.code === "SESSION_REPLACED") {
-        return;
-      }
+      if (error.response?.data?.code === "SESSION_REPLACED") return;
     } finally {
       setloading(false);
     }
   }, []);
 
-  // Fetch Summary API
   const fetchSummary = useCallback(async () => {
     try {
       setsummaryLoading(true);
-
-      const res = await api.get(`/expense/admin/summary`);
-
+      const res = await api.get("/expense/admin/summary");
       const result = getResponseData(res);
 
       setsummary({
@@ -189,18 +183,17 @@ export default function Viewexpenses() {
         overallExpense: Number(result.overallExpense || 0),
       });
     } catch (error) {
-      // console.log("Summary Error:", error.message);
+      // Summary fetch error
     } finally {
       setsummaryLoading(false);
     }
   }, []);
 
-  // Fetch Monthly Report API
   const fetchMonthlyReport = useCallback(async () => {
     try {
       setreportLoading(true);
 
-      const res = await api.get(`/expense/admin/monthly-report`, {
+      const res = await api.get("/expense/admin/monthly-report", {
         params: {
           month: selectedMonth,
           year: selectedYear,
@@ -210,12 +203,11 @@ export default function Viewexpenses() {
       const result = getResponseData(res);
       setmonthlyReport(result || {});
     } catch (error) {
-      // console.log("Monthly Report Error:", error.message);
       setmonthlyReport({});
     } finally {
       setreportLoading(false);
     }
-  }, [ selectedMonth, selectedYear]);
+  }, [selectedMonth, selectedYear]);
 
   useEffect(() => {
     fetchExpenses();
@@ -226,9 +218,6 @@ export default function Viewexpenses() {
     fetchMonthlyReport();
   }, [fetchMonthlyReport]);
 
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-  // Search and Filter
   const filterorder = useMemo(() => {
     return deta.filter((item) => {
       const searchText = serchdeta.toLowerCase().trim();
@@ -247,10 +236,9 @@ export default function Viewexpenses() {
 
       const paidfilter =
         paidsorted === "All" || item.Payment_Method === paidsorted;
+
       const itemDate = new Date(item.Expense_Date);
-
       const start = startDate ? new Date(`${startDate}T00:00:00`) : null;
-
       const end = endDate ? new Date(`${endDate}T23:59:59.999`) : null;
 
       const dateMatch =
@@ -260,7 +248,6 @@ export default function Viewexpenses() {
     });
   }, [deta, serchdeta, category, paidsorted, startDate, endDate]);
 
-  // Sorting
   const sorteddata = useMemo(() => {
     const result = [...filterorder];
 
@@ -281,13 +268,11 @@ export default function Viewexpenses() {
     return result;
   }, [filterorder, sortby]);
 
-  // Pagination
   const paginatedata = useMemo(() => {
     const start = page * rowperpage;
     return sorteddata.slice(start, start + rowperpage);
   }, [sorteddata, page, rowperpage]);
 
-  // Keep current page valid after filtering/deleting
   useEffect(() => {
     const totalPages = Math.ceil(sorteddata.length / rowperpage);
 
@@ -298,7 +283,6 @@ export default function Viewexpenses() {
     }
   }, [sorteddata.length, rowperpage, page]);
 
-  // Monthly Report Data
   const reportEntries = Object.entries(monthlyReport || {})
     .filter(([, amount]) => Number(amount) > 0)
     .sort((a, b) => Number(b[1]) - Number(a[1]));
@@ -313,54 +297,52 @@ export default function Viewexpenses() {
     1,
   );
 
-  // Summary Cards
   const summaryCards = [
     {
-      title: "Today's Expense",
+      title: t("viewExpensesTodayExpense"),
       amount: summary.todayExpense,
-      subtitle: "Today's total spending",
+      subtitle: t("viewExpensesTodayTotalSpending"),
       icon: <CalendarIcon />,
       color: "#6366f1",
       bg: "#eef2ff",
       highlight: true,
     },
     {
-      title: "Monthly Expense",
+      title: t("viewExpensesMonthlyExpense"),
       amount: summary.monthlyExpense,
-      subtitle: "Current month",
+      subtitle: t("viewExpensesCurrentMonth"),
       icon: <TrendingUpIcon />,
       color: "#0891b2",
       bg: "#ecfeff",
     },
     {
-      title: "Yearly Expense",
+      title: t("viewExpensesYearlyExpense"),
       amount: summary.yearlyExpense,
-      subtitle: "Current year",
+      subtitle: t("viewExpensesCurrentYear"),
       icon: <ReceiptIcon />,
       color: "#059669",
       bg: "#ecfdf5",
     },
     {
-      title: "Overall Expense",
+      title: t("viewExpensesOverallExpense"),
       amount: summary.overallExpense,
-      subtitle: "All-time spending",
+      subtitle: t("viewExpensesAllTimeSpending"),
       icon: <WalletIcon />,
       color: "#d97706",
       bg: "#fffbeb",
     },
   ];
 
-  // Delete Expense
   const handleDelete = async (id) => {
     const confirm = await Swal.fire({
-      title: "Delete Expense?",
-      text: "This expense record will be permanently deleted.",
+      title: t("viewExpensesDeleteTitle"),
+      text: t("viewExpensesDeleteWarning"),
       icon: "warning",
       showCancelButton: true,
       confirmButtonColor: "#ef4444",
       cancelButtonColor: "#64748b",
-      confirmButtonText: "Yes, Delete",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("viewExpensesYesDelete"),
+      cancelButtonText: t("cancel"),
     });
 
     if (!confirm.isConfirmed) return;
@@ -378,23 +360,22 @@ export default function Viewexpenses() {
 
       Swal.fire({
         icon: "success",
-        title: "Deleted!",
-        text: res.data.message || "Expense deleted successfully.",
+        title: t("viewExpensesDeleted"),
+        text: res.data.message || t("viewExpensesDeletedSuccessfully"),
         confirmButtonColor: primary,
       });
     } catch (error) {
       Swal.fire({
         icon: "error",
-        title: "Delete Failed",
+        title: t("viewExpensesDeleteFailed"),
         text:
           error.response?.data?.message ||
-          "Unable to delete expense. Please try again.",
+          t("viewExpensesUnableToDelete"),
         confirmButtonColor: primary,
       });
     }
   };
 
-  // Handlers
   const handleView = (item) => setselectedExpense(item);
 
   const handleAddExpense = () => {
@@ -406,8 +387,23 @@ export default function Viewexpenses() {
   };
 
   const handleRefresh = async () => {
-    await Promise.all([fetchExpenses(), fetchSummary(), fetchMonthlyReport()]);
+    await Promise.all([
+      fetchExpenses(),
+      fetchSummary(),
+      fetchMonthlyReport(),
+    ]);
   };
+
+  const tableHeadings = [
+    t("viewExpensesNumber"),
+    t("viewExpensesExpenseDetails"),
+    t("viewExpensesCategory"),
+    t("amount"),
+    t("date"),
+    t("paymentMethod"),
+    t("viewExpensesReferenceId"),
+    t("action"),
+  ];
 
   return (
     <AdminDrawer>
@@ -421,12 +417,11 @@ export default function Viewexpenses() {
         <PageHeader
           backPath="/admin/home"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
-            { label: "Business Expenses" },
+            { label: t("dashboard"), path: "/admin/home" },
+            { label: t("viewExpensesBusinessExpenses") },
           ]}
         />
 
-        {/* Page Heading */}
         <Stack
           direction={{ xs: "column", sm: "row" }}
           spacing={2}
@@ -446,17 +441,17 @@ export default function Viewexpenses() {
                   color: dark,
                 }}
               >
-                Business Expenses
+                {t("viewExpensesBusinessExpenses")}
               </Typography>
             </Stack>
 
             <Typography sx={{ color: muted, fontSize: 13, mt: 0.5 }}>
-              Monitor and manage your business spending.
+              {t("viewExpensesManageSpendingDescription")}
             </Typography>
           </Box>
 
           <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-            <Tooltip title="Refresh Data">
+            <Tooltip title={t("viewExpensesRefreshData")}>
               <IconButton
                 onClick={handleRefresh}
                 sx={{
@@ -481,13 +476,10 @@ export default function Viewexpenses() {
                 textTransform: "none",
                 fontWeight: 700,
                 boxShadow: "none",
-                "&:hover": {
-                  bgcolor: "#4f46e5",
-                  boxShadow: "none",
-                },
+                "&:hover": { bgcolor: "#4f46e5", boxShadow: "none" },
               }}
             >
-              Add Expense
+              {t("viewExpensesAddExpense")}
             </Button>
           </Stack>
         </Stack>
@@ -515,7 +507,10 @@ export default function Viewexpenses() {
               >
                 <Stack
                   direction="row"
-                  sx={{ alignItems: "center", justifyContent: "space-between" }}
+                  sx={{
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                  }}
                   spacing={1}
                 >
                   <Box sx={{ minWidth: 0 }}>
@@ -587,7 +582,6 @@ export default function Viewexpenses() {
             mt: 5,
           }}
         >
-          {/* Report Header */}
           <Stack
             direction={{ xs: "column", md: "row" }}
             spacing={1.5}
@@ -615,10 +609,10 @@ export default function Viewexpenses() {
 
               <Box>
                 <Typography sx={{ fontSize: 17, fontWeight: 800, color: dark }}>
-                  Monthly Expense Report
+                  {t("viewExpensesMonthlyReport")}
                 </Typography>
                 <Typography sx={{ fontSize: 11, color: muted }}>
-                  Category-wise spending overview
+                  {t("viewExpensesCategoryWiseOverview")}
                 </Typography>
               </Box>
             </Stack>
@@ -627,7 +621,7 @@ export default function Viewexpenses() {
               <TextField
                 select
                 size="small"
-                label="Month"
+                label={t("viewExpensesMonth")}
                 value={String(selectedMonth)}
                 onChange={(e) => setselectedMonth(Number(e.target.value))}
                 sx={{
@@ -645,7 +639,7 @@ export default function Viewexpenses() {
               <TextField
                 select
                 size="small"
-                label="Year"
+                label={t("viewExpensesYear")}
                 value={String(selectedYear)}
                 onChange={(e) => setselectedYear(Number(e.target.value))}
                 sx={{
@@ -664,7 +658,6 @@ export default function Viewexpenses() {
 
           <Divider sx={{ mb: 2 }} />
 
-          {/* Report Totals */}
           <Grid container spacing={1.5} sx={{ mb: 2.5 }}>
             <Grid size={{ xs: 12, sm: 6 }}>
               <Box
@@ -676,7 +669,7 @@ export default function Viewexpenses() {
                 }}
               >
                 <Typography sx={{ fontSize: 11, color: muted }}>
-                  Total Expense
+                  {t("viewExpensesTotalExpense")}
                 </Typography>
 
                 <Typography
@@ -710,7 +703,7 @@ export default function Viewexpenses() {
                 }}
               >
                 <Typography sx={{ fontSize: 11, color: muted }}>
-                  Total Categories
+                  {t("viewExpensesTotalCategories")}
                 </Typography>
 
                 <Typography
@@ -729,13 +722,12 @@ export default function Viewexpenses() {
                 </Typography>
 
                 <Typography sx={{ fontSize: 11, color: muted, mt: 0.3 }}>
-                  Categories with expenses
+                  {t("viewExpensesCategoriesWithExpenses")}
                 </Typography>
               </Box>
             </Grid>
           </Grid>
 
-          {/* Category Breakdown */}
           <Stack
             direction="row"
             sx={{
@@ -745,12 +737,12 @@ export default function Viewexpenses() {
             }}
           >
             <Typography sx={{ fontSize: 14, fontWeight: 800, color: dark }}>
-              Category Breakdown
+              {t("viewExpensesCategoryBreakdown")}
             </Typography>
 
             <Chip
               size="small"
-              label={`${reportEntries.length} Categories`}
+              label={`${reportEntries.length} ${t("viewExpensesCategories")}`}
               sx={{
                 bgcolor: "#eef2ff",
                 color: primary,
@@ -764,7 +756,7 @@ export default function Viewexpenses() {
             <Box sx={{ py: 4, textAlign: "center" }}>
               <CircularProgress size={25} sx={{ color: primary }} />
               <Typography sx={{ color: muted, fontSize: 12, mt: 1 }}>
-                Loading report...
+                {t("viewExpensesLoadingReport")}
               </Typography>
             </Box>
           ) : reportEntries.length === 0 ? (
@@ -779,10 +771,13 @@ export default function Viewexpenses() {
             >
               <BarChartIcon sx={{ color: "#cbd5e1", fontSize: 32 }} />
               <Typography sx={{ fontSize: 13, fontWeight: 700, color: dark }}>
-                No Expense Found
+                {t("viewExpensesNoExpenseFound")}
               </Typography>
               <Typography sx={{ fontSize: 11, color: muted, mt: 0.4 }}>
-                No expenses for {monthNames[selectedMonth - 1]} {selectedYear}.
+                {t("viewExpensesNoExpensesForMonth", {
+                  month: monthNames[selectedMonth - 1],
+                  year: selectedYear,
+                })}
               </Typography>
             </Box>
           ) : (
@@ -815,7 +810,7 @@ export default function Viewexpenses() {
                             color: dark,
                           }}
                         >
-                          {categoryName}
+                          {getCategoryLabel(categoryName)}
                         </Typography>
 
                         <Typography
@@ -865,7 +860,6 @@ export default function Viewexpenses() {
             overflow: "hidden",
           }}
         >
-          {/* Table Heading */}
           <Box sx={{ p: { xs: 2, md: 2.5 } }}>
             <Stack
               direction={{ xs: "column", sm: "row" }}
@@ -877,39 +871,40 @@ export default function Viewexpenses() {
             >
               <Box>
                 <Typography sx={{ fontSize: 17, fontWeight: 800, color: dark }}>
-                  Expense Records
+                  {t("viewExpensesExpenseRecords")}
                 </Typography>
                 <Typography sx={{ fontSize: 11, color: muted, mt: 0.4 }}>
-                  View and manage all recorded expenses.
+                  {t("viewExpensesViewManageRecords")}
                 </Typography>
               </Box>
 
               <Chip
                 icon={<FilterIcon />}
-                label={`${sorteddata.length} Results`}
+                label={`${sorteddata.length} ${t("viewExpensesResults")}`}
                 variant="outlined"
                 sx={{ color: muted, fontWeight: 600 }}
               />
             </Stack>
 
-            {/* Search and Filters */}
             <Grid container spacing={1.5} sx={{ mt: 1 }}>
               <Grid size={{ xs: 12, md: 12 }}>
                 <TextField
                   fullWidth
                   size="small"
-                  placeholder="Search title, amount, category..."
+                  placeholder={t("viewExpensesSearchPlaceholder")}
                   value={serchdeta}
                   onChange={(e) => {
                     setserchdeta(e.target.value);
                     setpage(0);
                   }}
                   slotProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <SearchIcon sx={{ color: muted }} />
-                      </InputAdornment>
-                    ),
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <SearchIcon sx={{ color: muted }} />
+                        </InputAdornment>
+                      ),
+                    },
                   }}
                   sx={{
                     "& .MuiOutlinedInput-root": {
@@ -925,7 +920,7 @@ export default function Viewexpenses() {
                   select
                   fullWidth
                   size="small"
-                  label="Category"
+                  label={t("viewExpensesCategory")}
                   value={category}
                   onChange={(e) => {
                     setcategory(e.target.value);
@@ -933,10 +928,10 @@ export default function Viewexpenses() {
                   }}
                   sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2 } }}
                 >
-                  <MenuItem value="All">All Categories</MenuItem>
+                  <MenuItem value="All">{t("viewExpensesAllCategories")}</MenuItem>
                   {expenseCategories.map((item) => (
-                    <MenuItem key={item} value={item}>
-                      {item}
+                    <MenuItem key={item.value} value={item.value}>
+                      {item.label}
                     </MenuItem>
                   ))}
                 </TextField>
@@ -947,7 +942,7 @@ export default function Viewexpenses() {
                   select
                   fullWidth
                   size="small"
-                  label="Sort By"
+                  label={t("viewExpensesSortBy")}
                   value={sortby}
                   onChange={(e) => {
                     setsortby(e.target.value);
@@ -955,19 +950,19 @@ export default function Viewexpenses() {
                   }}
                   sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2 } }}
                 >
-                  <MenuItem value="newest">Latest Date</MenuItem>
-                  <MenuItem value="oldest">Oldest Date</MenuItem>
-                  <MenuItem value="high">Amount: High to Low</MenuItem>
-                  <MenuItem value="low">Amount: Low to High</MenuItem>
+                  <MenuItem value="newest">{t("viewExpensesLatestDate")}</MenuItem>
+                  <MenuItem value="oldest">{t("viewExpensesOldestDate")}</MenuItem>
+                  <MenuItem value="high">{t("viewExpensesAmountHighToLow")}</MenuItem>
+                  <MenuItem value="low">{t("viewExpensesAmountLowToHigh")}</MenuItem>
                 </TextField>
               </Grid>
-              {/* paid */}
+
               <Grid size={{ xs: 12, sm: 6, md: 2 }}>
                 <TextField
                   select
                   fullWidth
                   size="small"
-                  label="Payment Method"
+                  label={t("paymentMethod")}
                   value={paidsorted}
                   onChange={(e) => {
                     setpaidsorted(e.target.value);
@@ -975,11 +970,11 @@ export default function Viewexpenses() {
                   }}
                   sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2 } }}
                 >
-                  <MenuItem value="All">All paid methods</MenuItem>
-                  <MenuItem value="Cash">Cash</MenuItem>
-                  <MenuItem value="UPI">UPI</MenuItem>
-                  <MenuItem value="Bank Transfer">Bank Transfer</MenuItem>
-                  <MenuItem value="Card">Card</MenuItem>
+                  <MenuItem value="All">{t("viewExpensesAllPaymentMethods")}</MenuItem>
+                  <MenuItem value="Cash">{t("cash")}</MenuItem>
+                  <MenuItem value="UPI">{t("upi")}</MenuItem>
+                  <MenuItem value="Bank Transfer">{t("bankTransfer")}</MenuItem>
+                  <MenuItem value="Card">{t("card")}</MenuItem>
                 </TextField>
               </Grid>
 
@@ -988,7 +983,7 @@ export default function Viewexpenses() {
                   fullWidth
                   size="small"
                   type="date"
-                  label="From Date"
+                  label={t("viewExpensesFromDate")}
                   value={startDate}
                   onChange={(e) => {
                     setStartDate(e.target.value);
@@ -1008,7 +1003,7 @@ export default function Viewexpenses() {
                   fullWidth
                   size="small"
                   type="date"
-                  label="To Date"
+                  label={t("viewExpensesToDate")}
                   value={endDate}
                   onChange={(e) => {
                     setEndDate(e.target.value);
@@ -1028,21 +1023,11 @@ export default function Viewexpenses() {
 
           <Divider />
 
-          {/* Table */}
           <TableContainer sx={{ overflowX: "auto" }}>
             <Table sx={{ minWidth: 1000 }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: "#f8fafc" }}>
-                  {[
-                    "No.",
-                    "Expense Details",
-                    "Category",
-                    "Amount",
-                    "Date",
-                    "Payment Method",
-                    "Reference ID",
-                    "Action",
-                  ].map((heading) => (
+                  {tableHeadings.map((heading) => (
                     <TableCell
                       key={heading}
                       sx={{
@@ -1065,7 +1050,7 @@ export default function Viewexpenses() {
                     <TableCell colSpan={8} align="center" sx={{ py: 6 }}>
                       <CircularProgress size={27} sx={{ color: primary }} />
                       <Typography sx={{ mt: 1, color: muted, fontSize: 12 }}>
-                        Loading expenses...
+                        {t("viewExpensesLoadingExpenses")}
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -1076,10 +1061,10 @@ export default function Viewexpenses() {
                       <Typography
                         sx={{ fontWeight: 700, color: dark, mt: 0.5 }}
                       >
-                        No Expenses Found
+                        {t("viewExpensesNoExpensesFound")}
                       </Typography>
                       <Typography sx={{ color: muted, fontSize: 12, mt: 0.4 }}>
-                        Try changing your search or category filter.
+                        {t("viewExpensesChangeSearchOrFilter")}
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -1111,13 +1096,13 @@ export default function Viewexpenses() {
                             whiteSpace: "nowrap",
                           }}
                         >
-                          {item.Description || "No description"}
+                          {item.Description || t("viewExpensesNoDescription")}
                         </Typography>
                       </TableCell>
 
                       <TableCell>
                         <Chip
-                          label={item.Expense_Category || "-"}
+                          label={getCategoryLabel(item.Expense_Category)}
                           size="small"
                           sx={{
                             bgcolor: "#eef2ff",
@@ -1162,7 +1147,15 @@ export default function Viewexpenses() {
                       </TableCell>
 
                       <TableCell sx={{ fontSize: 11, color: dark }}>
-                        {item.Payment_Method || "-"}
+                        {item.Payment_Method === "Cash"
+                          ? t("cash")
+                          : item.Payment_Method === "UPI"
+                            ? t("upi")
+                            : item.Payment_Method === "Bank Transfer"
+                              ? t("bankTransfer")
+                              : item.Payment_Method === "Card"
+                                ? t("card")
+                                : item.Payment_Method || "-"}
                       </TableCell>
 
                       <TableCell>
@@ -1182,7 +1175,7 @@ export default function Viewexpenses() {
 
                       <TableCell>
                         <Stack direction="row" spacing={0.6}>
-                          <Tooltip title="View Expense">
+                          <Tooltip title={t("viewExpensesViewExpense")}>
                             <IconButton
                               size="small"
                               onClick={() => handleView(item)}
@@ -1196,7 +1189,7 @@ export default function Viewexpenses() {
                             </IconButton>
                           </Tooltip>
 
-                          <Tooltip title="Edit Expense">
+                          <Tooltip title={t("viewExpensesEditExpense")}>
                             <IconButton
                               size="small"
                               onClick={() => handleEdit(item._id)}
@@ -1210,7 +1203,7 @@ export default function Viewexpenses() {
                             </IconButton>
                           </Tooltip>
 
-                          <Tooltip title="Delete Expense">
+                          <Tooltip title={t("viewExpensesDeleteExpense")}>
                             <IconButton
                               size="small"
                               onClick={() => handleDelete(item._id)}
@@ -1245,6 +1238,10 @@ export default function Viewexpenses() {
               setpage(0);
             }}
             rowsPerPageOptions={[5, 10, 25, 50]}
+            labelRowsPerPage={t("rowsPerPage")}
+            labelDisplayedRows={({ from, to, count }) =>
+              t("paginationDisplayedRows", { from, to, count })
+            }
             sx={{
               "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows":
                 {
@@ -1273,7 +1270,7 @@ export default function Viewexpenses() {
                   color: dark,
                 }}
               >
-                Expense Details
+                {t("viewExpensesExpenseDetails")}
                 <IconButton
                   onClick={() => setselectedExpense(null)}
                   size="small"
@@ -1294,7 +1291,7 @@ export default function Viewexpenses() {
                   }}
                 >
                   <Typography sx={{ color: muted, fontSize: 11 }}>
-                    Expense Amount
+                    {t("viewExpensesExpenseAmount")}
                   </Typography>
 
                   <Typography
@@ -1311,12 +1308,38 @@ export default function Viewexpenses() {
 
                 <Grid container spacing={2}>
                   {[
-                    ["Expense Title", selectedExpense.Expense_Title],
-                    ["Category", selectedExpense.Expense_Category],
-                    ["Expense Date", formatDate(selectedExpense.Expense_Date)],
-                    ["Payment Method", selectedExpense.Payment_Method],
-                    ["Reference ID", selectedExpense.Reference_ID || "-"],
-                    ["Description", selectedExpense.Description || "-"],
+                    [
+                      t("viewExpensesExpenseTitle"),
+                      selectedExpense.Expense_Title,
+                    ],
+                    [
+                      t("viewExpensesCategory"),
+                      getCategoryLabel(selectedExpense.Expense_Category),
+                    ],
+                    [
+                      t("viewExpensesExpenseDate"),
+                      formatDate(selectedExpense.Expense_Date),
+                    ],
+                    [
+                      t("paymentMethod"),
+                      selectedExpense.Payment_Method === "Cash"
+                        ? t("cash")
+                        : selectedExpense.Payment_Method === "UPI"
+                          ? t("upi")
+                          : selectedExpense.Payment_Method === "Bank Transfer"
+                            ? t("bankTransfer")
+                            : selectedExpense.Payment_Method === "Card"
+                              ? t("card")
+                              : selectedExpense.Payment_Method,
+                    ],
+                    [
+                      t("viewExpensesReferenceId"),
+                      selectedExpense.Reference_ID || "-",
+                    ],
+                    [
+                      t("description"),
+                      selectedExpense.Description || "-",
+                    ],
                   ].map(([label, value]) => (
                     <Grid size={{ xs: 12, sm: 6 }} key={label}>
                       <Typography
@@ -1357,7 +1380,7 @@ export default function Viewexpenses() {
                     "&:hover": { bgcolor: "#4f46e5" },
                   }}
                 >
-                  Close
+                  {t("close")}
                 </Button>
               </DialogActions>
             </>

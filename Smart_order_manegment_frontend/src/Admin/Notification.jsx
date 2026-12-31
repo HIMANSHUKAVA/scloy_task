@@ -1,4 +1,7 @@
+
 import React, { useEffect, useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
+
 import api from "../axiosInstance";
 import AdminDrawer from "./AdminDrawer";
 
@@ -28,9 +31,12 @@ import MarkEmailReadIcon from "@mui/icons-material/MarkEmailRead";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import DeleteIcon from "@mui/icons-material/Delete";
+
 import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function Notification() {
+  const { t, i18n } = useTranslation();
+
   const [notifications, setNotifications] = useState([]);
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
@@ -64,14 +70,15 @@ export default function Notification() {
 
       setNotifications(Array.isArray(list) ? list : []);
     } catch (error) {
-      
       if (error.response?.data?.code === "SESSION_REPLACED") {
         return;
       }
+
+      showMessage(t("unableToLoadNotifications"), "error");
     } finally {
       setLoading(false);
     }
-  }, [showMessage]);
+  }, [showMessage, t]);
 
   useEffect(() => {
     FetchNotifications();
@@ -84,15 +91,15 @@ export default function Notification() {
 
       setNotifications((prev) =>
         prev.map((item) =>
-          item._id === id ? { ...item, isRead: true } : item,
-        ),
+          item._id === id ? { ...item, isRead: true } : item
+        )
       );
 
-      showMessage("Notification marked as read");
+      showMessage(t("notificationMarkedAsRead"));
     } catch (error) {
       showMessage(
-        error.response?.data?.message || "Unable to mark notification as read",
-        "error",
+        error.response?.data?.message || t("unableToMarkNotificationAsRead"),
+        "error"
       );
     }
   };
@@ -103,14 +110,14 @@ export default function Notification() {
       await api.put(`/read-all`, {});
 
       setNotifications((prev) =>
-        prev.map((item) => ({ ...item, isRead: true })),
+        prev.map((item) => ({ ...item, isRead: true }))
       );
 
-      showMessage("All notifications marked as read");
+      showMessage(t("allNotificationsMarkedAsRead"));
     } catch (error) {
       showMessage(
-        error.response?.data?.message || "Unable to mark all as read",
-        "error",
+        error.response?.data?.message || t("unableToMarkAllAsRead"),
+        "error"
       );
     }
   };
@@ -122,17 +129,16 @@ export default function Notification() {
 
       setNotifications((prev) => prev.filter((item) => item._id !== id));
 
-      showMessage("Notification deleted successfully");
+      showMessage(t("notificationDeletedSuccessfully"));
     } catch (error) {
       showMessage(
-        error.response?.data?.message || "Unable to delete notification",
-        "error",
+        error.response?.data?.message || t("unableToDeleteNotification"),
+        "error"
       );
     }
   };
 
   const unreadCount = notifications.filter((item) => !item.isRead).length;
-
   const readCount = notifications.length - unreadCount;
 
   const filteredNotifications = notifications.filter((item) => {
@@ -185,16 +191,39 @@ export default function Notification() {
     }
   };
 
+  // Translate notification type only for display
+  const GetNotificationType = (type) => {
+    const typeTranslations = {
+      order: "notificationTypeOrder",
+      lowstock: "notificationTypeLowStock",
+      stockout: "notificationTypeStockOut",
+      contact: "notificationTypeContact",
+      cancellation: "notificationTypeCancellation",
+    };
+
+    return typeTranslations[type] ? t(typeTranslations[type]) : type;
+  };
+
+  // Format date according to selected language
   const FormatDate = (date) => {
-    if (!date) return "Date unavailable";
+    if (!date) return t("dateUnavailable");
 
     const parsedDate = new Date(date);
 
     if (Number.isNaN(parsedDate.getTime())) {
-      return "Date unavailable";
+      return t("dateUnavailable");
     }
 
-    return parsedDate.toLocaleString("en-IN", {
+    const language = i18n.language?.split("-")[0];
+
+    const locale =
+      language === "hi"
+        ? "hi-IN"
+        : language === "gu"
+          ? "gu-IN"
+          : "en-IN";
+
+    return parsedDate.toLocaleString(locale, {
       day: "2-digit",
       month: "short",
       year: "numeric",
@@ -202,6 +231,30 @@ export default function Notification() {
       minute: "2-digit",
     });
   };
+
+  const statistics = [
+    {
+      title: t("totalNotifications"),
+      value: notifications.length,
+      icon: <NotificationsActiveIcon />,
+      color: "#4f46e5",
+      bg: "#eef2ff",
+    },
+    {
+      title: t("unreadNotifications"),
+      value: unreadCount,
+      icon: <MailIcon />,
+      color: "#ea580c",
+      bg: "#fff7ed",
+    },
+    {
+      title: t("readNotifications"),
+      value: readCount,
+      icon: <DoneAllIcon />,
+      color: "#059669",
+      bg: "#ecfdf5",
+    },
+  ];
 
   return (
     <AdminDrawer>
@@ -213,15 +266,13 @@ export default function Notification() {
         }}
       >
         <PageHeader
-          // title="Wholesaler Management"
-          // subtitle="View, search and manage all your wholesalers."
           backPath="/admin/home"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
-
-            { label: "notification" },
+            { label: t("dashboard"), path: "/admin/home" },
+            { label: t("notifications") },
           ]}
         />
+
         {/* Header */}
         <Stack
           direction={{ xs: "column", sm: "row" }}
@@ -234,11 +285,11 @@ export default function Notification() {
         >
           <Box>
             <Typography variant="h4" fontWeight={800} color="#0f172a">
-              Notifications
+              {t("notifications")}
             </Typography>
 
             <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-              Manage all your store activities and updates
+              {t("manageStoreActivitiesAndUpdates")}
             </Typography>
           </Box>
 
@@ -253,7 +304,7 @@ export default function Notification() {
                 textTransform: "none",
               }}
             >
-              Refresh
+              {t("refresh")}
             </Button>
 
             <Button
@@ -270,7 +321,7 @@ export default function Notification() {
                 },
               }}
             >
-              Mark all read
+              {t("markAllRead")}
             </Button>
           </Stack>
         </Stack>
@@ -288,29 +339,7 @@ export default function Notification() {
             mt: 6,
           }}
         >
-          {[
-            {
-              title: "Total Notifications",
-              value: notifications.length,
-              icon: <NotificationsActiveIcon />,
-              color: "#4f46e5",
-              bg: "#eef2ff",
-            },
-            {
-              title: "Unread Notifications",
-              value: unreadCount,
-              icon: <MailIcon />,
-              color: "#ea580c",
-              bg: "#fff7ed",
-            },
-            {
-              title: "Read Notifications",
-              value: readCount,
-              icon: <DoneAllIcon />,
-              color: "#059669",
-              bg: "#ecfdf5",
-            },
-          ].map((item) => (
+          {statistics.map((item) => (
             <Paper
               key={item.title}
               elevation={0}
@@ -370,11 +399,11 @@ export default function Notification() {
               }}
             >
               <Typography variant="h6" fontWeight={800}>
-                Recent Activity
+                {t("recentActivity")}
               </Typography>
 
               <Chip
-                label={`${unreadCount} Unread`}
+                label={`${unreadCount} ${t("unread")}`}
                 color="primary"
                 size="small"
                 variant="outlined"
@@ -392,9 +421,18 @@ export default function Notification() {
                 },
               }}
             >
-              <Tab label={`All (${notifications.length})`} value="all" />
-              <Tab label={`Unread (${unreadCount})`} value="unread" />
-              <Tab label={`Read (${readCount})`} value="read" />
+              <Tab
+                label={`${t("all")} (${notifications.length})`}
+                value="all"
+              />
+              <Tab
+                label={`${t("unread")} (${unreadCount})`}
+                value="unread"
+              />
+              <Tab
+                label={`${t("read")} (${readCount})`}
+                value="read"
+              />
             </Tabs>
           </Box>
 
@@ -405,7 +443,7 @@ export default function Notification() {
               <CircularProgress />
 
               <Typography color="text.secondary" sx={{ mt: 2 }}>
-                Loading notifications...
+                {t("loadingNotifications")}
               </Typography>
             </Box>
           ) : filteredNotifications.length === 0 ? (
@@ -424,11 +462,11 @@ export default function Notification() {
               </Avatar>
 
               <Typography fontWeight={700} sx={{ fontSize: 18 }}>
-                No notifications found
+                {t("noNotificationsFound")}
               </Typography>
 
               <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-                You're all caught up!
+                {t("youAreAllCaughtUp")}
               </Typography>
             </Box>
           ) : (
@@ -479,7 +517,7 @@ export default function Notification() {
 
                           {!item.isRead && (
                             <Chip
-                              label="New"
+                              label={t("new")}
                               size="small"
                               color="primary"
                               sx={{
@@ -526,7 +564,7 @@ export default function Notification() {
                           </Typography>
 
                           <Chip
-                            label={item.type}
+                            label={GetNotificationType(item.type)}
                             size="small"
                             sx={{
                               height: 21,
@@ -541,7 +579,7 @@ export default function Notification() {
 
                       <Stack direction="row" spacing={0.5}>
                         {!item.isRead && (
-                          <Tooltip title="Mark as read">
+                          <Tooltip title={t("markAsRead")}>
                             <IconButton
                               size="small"
                               onClick={() => MarkAsRead(item._id)}
@@ -552,7 +590,7 @@ export default function Notification() {
                           </Tooltip>
                         )}
 
-                        <Tooltip title="Delete">
+                        <Tooltip title={t("delete")}>
                           <IconButton
                             size="small"
                             onClick={() => DeleteNotification(item._id)}
@@ -579,7 +617,9 @@ export default function Notification() {
       <Snackbar
         open={snackbar.open}
         autoHideDuration={3000}
-        onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
+        onClose={() =>
+          setSnackbar((prev) => ({ ...prev, open: false }))
+        }
         anchorOrigin={{
           vertical: "bottom",
           horizontal: "right",
@@ -588,7 +628,9 @@ export default function Notification() {
         <Alert
           severity={snackbar.severity}
           variant="filled"
-          onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
+          onClose={() =>
+            setSnackbar((prev) => ({ ...prev, open: false }))
+          }
         >
           {snackbar.message}
         </Alert>

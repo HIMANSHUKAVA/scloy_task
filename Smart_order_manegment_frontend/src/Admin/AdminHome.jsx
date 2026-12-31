@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-
+import { useTranslation } from "react-i18next";
 
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -14,7 +14,8 @@ import PersonAddAlt1RoundedIcon from "@mui/icons-material/PersonAddAlt1Rounded";
 import PersonOffRoundedIcon from "@mui/icons-material/PersonOffRounded";
 import TrendingUpRoundedIcon from "@mui/icons-material/TrendingUpRounded";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
-import api from "../axiosInstance"
+
+import api from "../axiosInstance";
 import Swal from "sweetalert2";
 import AdminDrawer from "./AdminDrawer";
 
@@ -25,9 +26,10 @@ import OderCard from "../Component/OderCard";
 import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function AdminHome() {
+  const { t } = useTranslation();
+
   const [deta, setdeta] = useState([]);
   const [loading, setLoading] = useState(true);
-
 
   // FETCH USERS
   const fetchUsers = useCallback(async () => {
@@ -38,17 +40,15 @@ export default function AdminHome() {
 
       setdeta(res.data.data || []);
     } catch (er) {
-      // console.log(er);
-
       Swal.fire(
-        "Error",
-        er.response?.data?.message || "Unable to fetch users",
-        "error",
+        t("error"),
+        er.response?.data?.message || t("unableToFetchUsers"),
+        "error"
       );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     fetchUsers();
@@ -57,15 +57,26 @@ export default function AdminHome() {
   // STATISTICS
   const totalUsers = deta.length;
 
-  const activeUsers = deta.filter((user) => Boolean(user.isActive)).length;
+  const activeUsers = deta.filter((user) =>
+    Boolean(user.isActive)
+  ).length;
 
   const disabledUsers = totalUsers - activeUsers;
 
   const activePercentage =
-    totalUsers > 0 ? Math.round((activeUsers / totalUsers) * 100) : 0;
+    totalUsers > 0
+      ? Math.round((activeUsers / totalUsers) * 100)
+      : 0;
 
   // STATISTICS CARD
-  const StatCard = ({ title, value, subtitle, icon, color, background }) => (
+  const StatCard = ({
+    title,
+    value,
+    subtitle,
+    icon,
+    color,
+    background,
+  }) => (
     <Card
       elevation={0}
       sx={{
@@ -169,16 +180,16 @@ export default function AdminHome() {
         }}
       >
         <PageHeader
-          // title="Wholesaler Management"
-          // subtitle="View, search and manage all your wholesalers."
           backPath="/admin/home"
           breadcrumbs={[
-             { label: "User Managment" },
-            { label: "Dashboard", path: "/admin/home" },
-
-           
+            { label: t("userManagement") },
+            {
+              label: t("dashboard"),
+              path: "/admin/home",
+            },
           ]}
         />
+
         {/* PAGE HEADER */}
 
         <Stack
@@ -202,11 +213,15 @@ export default function AdminHome() {
               fontWeight={800}
               color="#111827"
             >
-              User Management
+              {t("userManagement")}
             </Typography>
 
-            <Typography color="#94a3b8" fontSize={12} sx={{ mt: 0.7 }}>
-              Dashboard / Users / Manage Users
+            <Typography
+              color="#94a3b8"
+              fontSize={12}
+              sx={{ mt: 0.7 }}
+            >
+              {t("dashboard")} / {t("users")} / {t("manageUsers")}
             </Typography>
           </Box>
 
@@ -231,7 +246,7 @@ export default function AdminHome() {
               whiteSpace: "nowrap",
             }}
           >
-            Refresh Data
+            {loading ? t("refreshing") : t("refreshData")}
           </Button>
         </Stack>
 
@@ -259,36 +274,36 @@ export default function AdminHome() {
           }}
         >
           <StatCard
-            title="Total Users"
+            title={t("totalUsers")}
             value={totalUsers}
-            subtitle="All registered accounts"
+            subtitle={t("allRegisteredAccounts")}
             icon={<PeopleAltRoundedIcon />}
             color="#4f46e5"
             background="#eef2ff"
           />
 
           <StatCard
-            title="Active Users"
+            title={t("activeUsers")}
             value={activeUsers}
-            subtitle="Currently enabled accounts"
+            subtitle={t("currentlyEnabledAccounts")}
             icon={<PersonAddAlt1RoundedIcon />}
             color="#059669"
             background="#d1fae5"
           />
 
           <StatCard
-            title="Disabled Users"
+            title={t("disabledUsers")}
             value={disabledUsers}
-            subtitle="Currently disabled accounts"
+            subtitle={t("currentlyDisabledAccounts")}
             icon={<PersonOffRoundedIcon />}
             color="#dc2626"
             background="#fee2e2"
           />
 
           <StatCard
-            title="Active Rate"
+            title={t("activeRate")}
             value={`${activePercentage}%`}
-            subtitle="Active accounts percentage"
+            subtitle={t("activeAccountsPercentage")}
             icon={<TrendingUpRoundedIcon />}
             color="#d97706"
             background="#fef3c7"
@@ -339,7 +354,7 @@ export default function AdminHome() {
           }}
         >
           <Typography fontSize={11} color="#94a3b8">
-            OrderFlow Admin Panel • User Management
+            {t("orderFlowAdminPanel")} • {t("userManagement")}
           </Typography>
         </Box>
       </Box>

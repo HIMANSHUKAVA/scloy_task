@@ -1,6 +1,8 @@
+
 import api from "../axiosInstance";
 import React, { useCallback, useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import AdminDrawer from "../Admin/AdminDrawer";
 
 import Box from "@mui/material/Box";
@@ -28,6 +30,7 @@ import Swal from "sweetalert2";
 import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function EditPurchae() {
+  const { t, i18n } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -35,18 +38,20 @@ export default function EditPurchae() {
   const [loading, setloading] = useState(true);
   const [saving, setsaving] = useState(false);
 
-  const api_url = import.meta.env.VITE_API_URL;
+  const locale =
+    i18n.language === "hi"
+      ? "hi-IN"
+      : i18n.language === "gu"
+        ? "gu-IN"
+        : "en-IN";
 
-  // Fetch Purchase Order
   const fetchPurchaseOrder = useCallback(async () => {
     setloading(true);
 
     try {
       const res = await api.get(`/purchase/viewpurchaseorder/${id}`);
-
       setorder(res.data.data);
     } catch (er) {
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiRXJyb3IgZmV0Y2hpbmcgcHVyY2hhc2Ugb3JkZXI6IiwgZXIp__*/;
       setorder(null);
     } finally {
       setloading(false);
@@ -57,7 +62,6 @@ export default function EditPurchae() {
     fetchPurchaseOrder();
   }, [fetchPurchaseOrder]);
 
-  // Quantity Change
   const handleQuantityChange = (index, value) => {
     setorder((prev) => ({
       ...prev,
@@ -67,32 +71,40 @@ export default function EditPurchae() {
               ...item,
               Quantity: value,
             }
-          : item,
+          : item
       ),
     }));
   };
 
-  // Summary
   const subtotal =
     order?.Products?.reduce(
       (sum, item) =>
         sum + Number(item.Purchase_Price || 0) * Number(item.Quantity || 0),
-      0,
+      0
     ) || 0;
 
   const tax = Number(order?.Tax || 0);
   const taxAmount = (subtotal * tax) / 100;
   const grandTotal = subtotal + taxAmount;
 
-  // Update Purchase Order
+  const formatDate = (date) => {
+    return date
+      ? new Date(date).toLocaleDateString(locale)
+      : "-";
+  };
+
+  const formatPrice = (value) => {
+    return Number(value || 0).toLocaleString(locale);
+  };
+
   const handleUpdate = async () => {
     const result = await Swal.fire({
-      title: "Update Purchase Order?",
-      text: "Are you sure you want to update this Purchase Order?",
+      title: t("editPurchaseConfirmTitle"),
+      text: t("editPurchaseConfirmMessage"),
       icon: "question",
       showCancelButton: true,
-      confirmButtonText: "Yes, Update",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("yesUpdate"),
+      cancelButtonText: t("cancel"),
       confirmButtonColor: "#6254e8",
       cancelButtonColor: "#d33",
     });
@@ -112,8 +124,8 @@ export default function EditPurchae() {
       const res = await api.put(`/purchase/updatequantity/${id}`, data);
 
       await Swal.fire({
-        title: "Updated!",
-        text: res.data.message || "Purchase Order updated successfully.",
+        title: t("editPurchaseUpdatedTitle"),
+        text: res.data.message || t("editPurchaseUpdatedMessage"),
         icon: "success",
         confirmButtonColor: "#6254e8",
       }).then(() => {
@@ -123,11 +135,11 @@ export default function EditPurchae() {
       await fetchPurchaseOrder();
     } catch (error) {
       Swal.fire({
-        title: "Update Failed!",
+        title: t("updateFailed"),
         text:
           error.response?.data?.message ||
           error.message ||
-          "Something went wrong",
+          t("somethingWentWrong"),
         icon: "error",
         confirmButtonColor: "#6254e8",
       });
@@ -147,6 +159,9 @@ export default function EditPurchae() {
           }}
         >
           <CircularProgress />
+          <Typography sx={{ ml: 2 }}>
+            {t("editPurchaseLoading")}
+          </Typography>
         </Box>
       </AdminDrawer>
     );
@@ -155,7 +170,9 @@ export default function EditPurchae() {
   if (!order) {
     return (
       <AdminDrawer>
-        <Typography sx={{ p: 3 }}>Purchase Order not found</Typography>
+        <Typography sx={{ p: 3 }}>
+          {t("editPurchaseNotFound")}
+        </Typography>
       </AdminDrawer>
     );
   }
@@ -170,18 +187,20 @@ export default function EditPurchae() {
         }}
       >
         <PageHeader
+          title={t("editPurchasePageTitle")}
+          subtitle={t("editPurchasePageSubtitle")}
           backPath="/admin/viewpurchaseorder"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
+            { label: t("dashboard"), path: "/admin/home" },
             {
-              label: "Purchase Order",
+              label: t("purchaseOrder"),
               path: "/admin/viewpurchaseorder",
             },
-            { label: "Edit purchase Order" },
+            { label: t("editPurchaseBreadcrumb") },
           ]}
         />
 
-        {/* Header */}
+        {/* HEADER */}
         <Stack
           direction={{ xs: "column", sm: "row" }}
           spacing={2}
@@ -193,18 +212,22 @@ export default function EditPurchae() {
         >
           <Box>
             <Typography variant="h5" fontWeight={700} color="#20243a">
-              Edit Purchase Order
+              {t("editPurchasePageTitle")}
             </Typography>
 
             <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-              Update ordered product quantities
+              {t("editPurchaseHeaderSubtitle")}
             </Typography>
           </Box>
 
-          <Chip label={order.Status} color="primary" variant="outlined" />
+          <Chip
+            label={order.Status}
+            color="primary"
+            variant="outlined"
+          />
         </Stack>
 
-        {/* PO Details */}
+        {/* PO DETAILS */}
         <Paper
           elevation={0}
           sx={{
@@ -225,14 +248,14 @@ export default function EditPurchae() {
             <ReceiptLongOutlinedIcon color="primary" />
 
             <Typography fontWeight={700} fontSize={17}>
-              Purchase Order Details
+              {t("editPurchaseOrderDetails")}
             </Typography>
           </Stack>
 
           <Grid container spacing={3}>
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <Typography color="text.secondary" fontSize={13}>
-                PO Number
+                {t("editPurchasePoNumber")}
               </Typography>
 
               <Typography fontWeight={600} sx={{ mt: 0.5 }}>
@@ -242,41 +265,38 @@ export default function EditPurchae() {
 
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <Typography color="text.secondary" fontSize={13}>
-                Supplier
+                {t("supplier")}
               </Typography>
 
               <Typography fontWeight={600} sx={{ mt: 0.5 }}>
-                {order.Wholesaler_ID?.Wholesaler_Name || "Supplier"}
+                {order.Wholesaler_ID?.Wholesaler_Name ||
+                  t("supplier")}
               </Typography>
             </Grid>
 
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <Typography color="text.secondary" fontSize={13}>
-                Order Date
+                {t("orderDate")}
               </Typography>
 
               <Typography fontWeight={600} sx={{ mt: 0.5 }}>
-                {order.Order_Date
-                  ? new Date(order.Order_Date).toLocaleDateString()
-                  : "-"}
+                {formatDate(order.Order_Date)}
               </Typography>
             </Grid>
 
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <Typography color="text.secondary" fontSize={13}>
-                Expected Delivery
+                {t("expectedDeliveryDate")}
               </Typography>
 
               <Typography fontWeight={600} sx={{ mt: 0.5 }}>
-                {order.Expected_Delivery_Date
-                  ? new Date(order.Expected_Delivery_Date).toLocaleDateString()
-                  : "-"}
+                {formatDate(order.Expected_Delivery_Date)}
               </Typography>
             </Grid>
           </Grid>
         </Paper>
 
-        {/* Products */}
+        {/* PRODUCTS */}
         <Paper
           elevation={0}
           sx={{
@@ -297,7 +317,7 @@ export default function EditPurchae() {
             <Inventory2OutlinedIcon color="primary" />
 
             <Typography fontWeight={700} fontSize={17}>
-              Ordered Products
+              {t("editPurchaseOrderedProducts")}
             </Typography>
           </Stack>
 
@@ -306,19 +326,19 @@ export default function EditPurchae() {
               <TableHead>
                 <TableRow sx={{ bgcolor: "#f7f8fc" }}>
                   <TableCell>
-                    <b>Product</b>
+                    <b>{t("productName")}</b>
                   </TableCell>
 
                   <TableCell>
-                    <b>Purchase Price</b>
+                    <b>{t("editPurchasePurchasePrice")}</b>
                   </TableCell>
 
                   <TableCell>
-                    <b>Quantity</b>
+                    <b>{t("quantity")}</b>
                   </TableCell>
 
                   <TableCell>
-                    <b>Total</b>
+                    <b>{t("total")}</b>
                   </TableCell>
                 </TableRow>
               </TableHead>
@@ -333,8 +353,7 @@ export default function EditPurchae() {
                     </TableCell>
 
                     <TableCell>
-                      ₹
-                      {Number(item.Purchase_Price || 0).toLocaleString("en-IN")}
+                      ₹{formatPrice(item.Purchase_Price)}
                     </TableCell>
 
                     <TableCell>
@@ -358,10 +377,10 @@ export default function EditPurchae() {
                     <TableCell>
                       <Typography fontWeight={600}>
                         ₹
-                        {(
+                        {formatPrice(
                           Number(item.Purchase_Price || 0) *
-                          Number(item.Quantity || 0)
-                        ).toLocaleString("en-IN")}
+                            Number(item.Quantity || 0)
+                        )}
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -371,7 +390,7 @@ export default function EditPurchae() {
           </Box>
         </Paper>
 
-        {/* Summary */}
+        {/* SUMMARY */}
         <Grid container sx={{ justifyContent: "flex-end" }}>
           <Grid size={{ xs: 12, sm: 8, md: 5, lg: 4 }}>
             <Paper
@@ -383,33 +402,39 @@ export default function EditPurchae() {
               }}
             >
               <Typography fontWeight={700} fontSize={17} sx={{ mb: 2 }}>
-                Order Summary
+                {t("editPurchaseOrderSummary")}
               </Typography>
 
               <Stack spacing={2}>
                 <Stack direction="row" sx={{ justifyContent: "space-between" }}>
-                  <Typography color="text.secondary">Subtotal</Typography>
+                  <Typography color="text.secondary">
+                    {t("subtotal")}
+                  </Typography>
 
                   <Typography fontWeight={600}>
-                    ₹{subtotal.toLocaleString("en-IN")}
+                    ₹{formatPrice(subtotal)}
                   </Typography>
                 </Stack>
 
                 <Stack direction="row" sx={{ justifyContent: "space-between" }}>
-                  <Typography color="text.secondary">Tax ({tax}%)</Typography>
+                  <Typography color="text.secondary">
+                    {t("editPurchaseTax", { tax })}
+                  </Typography>
 
                   <Typography fontWeight={600}>
-                    ₹{taxAmount.toLocaleString("en-IN")}
+                    ₹{formatPrice(taxAmount)}
                   </Typography>
                 </Stack>
 
                 <Divider />
 
                 <Stack direction="row" sx={{ justifyContent: "space-between" }}>
-                  <Typography fontWeight={700}>Grand Total</Typography>
+                  <Typography fontWeight={700}>
+                    {t("grandTotal")}
+                  </Typography>
 
                   <Typography fontWeight={700} color="primary.main">
-                    ₹{grandTotal.toLocaleString("en-IN")}
+                    ₹{formatPrice(grandTotal)}
                   </Typography>
                 </Stack>
               </Stack>
@@ -417,7 +442,7 @@ export default function EditPurchae() {
           </Grid>
         </Grid>
 
-        {/* Actions */}
+        {/* ACTIONS */}
         <Stack
           direction={{ xs: "column-reverse", sm: "row" }}
           spacing={2}
@@ -435,7 +460,7 @@ export default function EditPurchae() {
               borderRadius: 2,
             }}
           >
-            Back
+            {t("back")}
           </Button>
 
           <Button
@@ -454,7 +479,9 @@ export default function EditPurchae() {
               },
             }}
           >
-            {saving ? "Updating..." : "Update Purchase Order"}
+            {saving
+              ? t("updating")
+              : t("editPurchaseUpdateButton")}
           </Button>
         </Stack>
       </Box>

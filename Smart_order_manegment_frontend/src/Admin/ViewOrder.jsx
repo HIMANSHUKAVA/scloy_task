@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 
 import api from "../axiosInstance";
 import AdminDrawer from "./AdminDrawer";
@@ -46,8 +47,40 @@ import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
 import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function ViewOrder() {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const api_url = import.meta.env.VITE_API_URL;
+
+  const locale =
+    i18n.language === "hi"
+      ? "hi-IN"
+      : i18n.language === "gu"
+        ? "gu-IN"
+        : "en-IN";
+
+  const formatNumber = (value) =>
+    Number(value || 0).toLocaleString(locale);
+
+  const formatDate = (value) =>
+    value
+      ? new Date(value).toLocaleDateString(locale)
+      : t("viewOrderNotAvailable");
+
+  const translateStatus = (value) => {
+    const statusKeys = {
+      Pending: "pending",
+      Confirmed: "confirmed",
+      Shipped: "shipped",
+      "Out for Delivery": "outForDelivery",
+      Delivered: "delivered",
+      Cancelled: "cancelled",
+      Requested: "requested",
+      Approved: "approved",
+      Rejected: "rejected",
+    };
+
+    return statusKeys[value] ? t(statusKeys[value]) : value;
+  };
 
   // --------------------------------
   // STATES
@@ -76,13 +109,8 @@ export default function ViewOrder() {
 
     try {
       const res = await api.get(`/order/admin/fetchorderbyadmin`);
-
-      // console.log(res.data.d);
-
       setdeta(res.data.deta || []);
     } catch (error) {
-      // console.log(er.response?.data || er.message);
-
       if (error.response?.data?.code === "SESSION_REPLACED") {
         return;
       }
@@ -112,7 +140,7 @@ export default function ViewOrder() {
       socket.off("stockupdated", handleStockUpdate);
       socket.disconnect();
     };
-  }, [FetchOrders]);
+  }, [FetchOrders, api_url]);
 
   // --------------------------------
   // ORDER STATISTICS
@@ -206,13 +234,15 @@ export default function ViewOrder() {
     }
 
     const confirmation = await Swal.fire({
-      title: "Update Order Status?",
-      text: `Change status to ${selectedStatus}?`,
+      title: t("viewOrderUpdateStatusQuestion"),
+      text: t("viewOrderChangeStatusConfirmation", {
+        status: translateStatus(selectedStatus),
+      }),
       icon: "question",
       showCancelButton: true,
       confirmButtonColor: "#4f46e5",
-      confirmButtonText: "Yes, Update",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("viewOrderYesUpdate"),
+      cancelButtonText: t("cancel"),
     });
 
     if (!confirmation.isConfirmed) return;
@@ -236,14 +266,14 @@ export default function ViewOrder() {
 
       Swal.fire({
         icon: "success",
-        title: "Status Updated!",
+        title: t("viewOrderStatusUpdated"),
         text: res.data.message,
         confirmButtonColor: "#4f46e5",
       });
     } catch (er) {
       Swal.fire({
         icon: "error",
-        title: "Update Failed!",
+        title: t("viewOrderUpdateFailed"),
         text: er.response?.data?.message || er.message,
       });
     }
@@ -269,14 +299,18 @@ export default function ViewOrder() {
 
     const confirmation = await Swal.fire({
       icon: "warning",
-      title: isApproved ? "Approve Cancellation?" : "Reject Cancellation?",
+      title: isApproved
+        ? t("viewOrderApproveCancellationQuestion")
+        : t("viewOrderRejectCancellationQuestion"),
       text: isApproved
-        ? "Are you sure you want to approve this cancellation?"
-        : "Are you sure you want to reject this cancellation?",
+        ? t("viewOrderApproveCancellationConfirmation")
+        : t("viewOrderRejectCancellationConfirmation"),
       showCancelButton: true,
       confirmButtonColor: isApproved ? "#059669" : "#dc2626",
-      confirmButtonText: isApproved ? "Yes, Approve" : "Yes, Reject",
-      cancelButtonText: "Cancel",
+      confirmButtonText: isApproved
+        ? t("viewOrderYesApprove")
+        : t("viewOrderYesReject"),
+      cancelButtonText: t("cancel"),
     });
 
     if (!confirmation.isConfirmed) return;
@@ -302,14 +336,16 @@ export default function ViewOrder() {
 
       Swal.fire({
         icon: "success",
-        title: isApproved ? "Cancellation Approved!" : "Cancellation Rejected!",
+        title: isApproved
+          ? t("viewOrderCancellationApproved")
+          : t("viewOrderCancellationRejected"),
         text: res.data.message,
         confirmButtonColor: "#4f46e5",
       });
     } catch (er) {
       Swal.fire({
         icon: "error",
-        title: "Request Failed!",
+        title: t("viewOrderRequestFailed"),
         text: er.response?.data?.message || er.message,
       });
     }
@@ -441,7 +477,7 @@ export default function ViewOrder() {
     } catch (er) {
       Swal.fire({
         icon: "error",
-        title: "Invoice Download Failed",
+        title: t("viewOrderInvoiceDownloadFailed"),
         text: er.response?.data?.message || er.message,
       });
     } finally {
@@ -465,15 +501,11 @@ export default function ViewOrder() {
           bgcolor: "#f8fafc",
         }}
       >
-        {/* PAGE HEADER */}
         <PageHeader
-          // title="Wholesaler Management"
-          // subtitle="View, search and manage all your wholesalers."
           backPath="/admin/home"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
-
-            { label: "view orders" },
+            { label: t("dashboard"), path: "/admin/home" },
+            { label: t("viewOrderBreadcrumb") },
           ]}
         />
 
@@ -488,7 +520,7 @@ export default function ViewOrder() {
         >
           <Box>
             <Typography fontSize={26} fontWeight={800} color="#111827">
-              Order Management
+              {t("viewOrderManagement")}
             </Typography>
           </Box>
 
@@ -506,7 +538,7 @@ export default function ViewOrder() {
               px: 2,
             }}
           >
-            Refresh Orders
+            {t("viewOrderRefreshOrders")}
           </Button>
         </Stack>
 
@@ -526,36 +558,36 @@ export default function ViewOrder() {
           }}
         >
           <StatCard
-            title="Total Orders"
+            title={t("totalOrders")}
             value={totalOrders}
-            subtitle="All customer orders"
+            subtitle={t("viewOrderAllCustomerOrders")}
             icon={<ShoppingBagRoundedIcon />}
             color="#4f46e5"
             background="#eef2ff"
           />
 
           <StatCard
-            title="Pending Orders"
+            title={t("viewOrderPendingOrders")}
             value={pendingOrders}
-            subtitle="Orders waiting for processing"
+            subtitle={t("viewOrderWaitingForProcessing")}
             icon={<PendingActionsRoundedIcon />}
             color="#d97706"
             background="#fef3c7"
           />
 
           <StatCard
-            title="Delivered Orders"
+            title={t("viewOrderDeliveredOrders")}
             value={deliveredOrders}
-            subtitle="Successfully delivered orders"
+            subtitle={t("viewOrderSuccessfullyDelivered")}
             icon={<LocalShippingRoundedIcon />}
             color="#059669"
             background="#d1fae5"
           />
 
           <StatCard
-            title="Cancellation Requests"
+            title={t("viewOrderCancellationRequests")}
             value={cancellationRequests}
-            subtitle="Requests awaiting review"
+            subtitle={t("viewOrderRequestsAwaitingReview")}
             icon={<CancelPresentationRoundedIcon />}
             color="#dc2626"
             background="#fee2e2"
@@ -574,8 +606,6 @@ export default function ViewOrder() {
             overflow: "hidden",
           }}
         >
-          {/* TABLE HEADER */}
-
           <Box sx={{ p: 2.5 }}>
             <Stack
               direction={{ xs: "column", md: "row" }}
@@ -587,11 +617,11 @@ export default function ViewOrder() {
             >
               <Box>
                 <Typography fontSize={18} fontWeight={800} color="#111827">
-                  All Orders
+                  {t("viewOrderAllOrders")}
                 </Typography>
 
                 <Typography fontSize={12} color="#94a3b8" sx={{ mt: 0.5 }}>
-                  View, track and manage customer orders
+                  {t("viewOrderManageCustomerOrders")}
                 </Typography>
               </Box>
 
@@ -605,7 +635,7 @@ export default function ViewOrder() {
               >
                 <TextField
                   size="small"
-                  placeholder="Search orders..."
+                  placeholder={t("viewOrderSearchPlaceholder")}
                   value={search}
                   onChange={(e) => {
                     setsearch(e.target.value);
@@ -620,11 +650,13 @@ export default function ViewOrder() {
                     },
                   }}
                   slotProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <SearchRoundedIcon sx={{ color: "#94a3b8" }} />
-                      </InputAdornment>
-                    ),
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <SearchRoundedIcon sx={{ color: "#94a3b8" }} />
+                        </InputAdornment>
+                      ),
+                    },
                   }}
                 />
 
@@ -635,26 +667,26 @@ export default function ViewOrder() {
                     minWidth: 0,
                   }}
                 >
-                  <InputLabel>Order Status</InputLabel>
+                  <InputLabel>{t("viewOrderOrderStatus")}</InputLabel>
 
                   <Select
                     value={orderfilter}
-                    label="Order Status"
+                    label={t("viewOrderOrderStatus")}
                     onChange={(e) => {
                       setorderfilter(e.target.value);
                       setpage(0);
                     }}
                     sx={{ borderRadius: 2, fontSize: 13 }}
                   >
-                    <MenuItem value="All">All Orders</MenuItem>
-                    <MenuItem value="Pending">Pending</MenuItem>
-                    <MenuItem value="Confirmed">Confirmed</MenuItem>
-                    <MenuItem value="Shipped">Shipped</MenuItem>
+                    <MenuItem value="All">{t("viewOrderAllOrders")}</MenuItem>
+                    <MenuItem value="Pending">{t("pending")}</MenuItem>
+                    <MenuItem value="Confirmed">{t("confirmed")}</MenuItem>
+                    <MenuItem value="Shipped">{t("shipped")}</MenuItem>
                     <MenuItem value="Out for Delivery">
-                      Out for Delivery
+                      {t("outForDelivery")}
                     </MenuItem>
-                    <MenuItem value="Delivered">Delivered</MenuItem>
-                    <MenuItem value="Cancelled">Cancelled</MenuItem>
+                    <MenuItem value="Delivered">{t("delivered")}</MenuItem>
+                    <MenuItem value="Cancelled">{t("cancelled")}</MenuItem>
                   </Select>
                 </FormControl>
 
@@ -665,23 +697,27 @@ export default function ViewOrder() {
                     minWidth: 0,
                   }}
                 >
-                  <InputLabel>Cancellation</InputLabel>
+                  <InputLabel>{t("viewOrderCancellation")}</InputLabel>
 
                   <Select
                     value={cancelfilter}
-                    label="Cancellation"
+                    label={t("viewOrderCancellation")}
                     onChange={(e) => {
                       setcancelfilter(e.target.value);
                       setpage(0);
                     }}
                     sx={{ borderRadius: 2, fontSize: 13 }}
                   >
-                    <MenuItem value="All">All Requests</MenuItem>
-                    <MenuItem value="Requested">Requested</MenuItem>
-                    <MenuItem value="Pending">Pending</MenuItem>
-                    <MenuItem value="Approved">Approved</MenuItem>
-                    <MenuItem value="Rejected">Rejected</MenuItem>
-                    <MenuItem value="No Request">No Request</MenuItem>
+                    <MenuItem value="All">
+                      {t("viewOrderAllRequests")}
+                    </MenuItem>
+                    <MenuItem value="Requested">{t("requested")}</MenuItem>
+                    <MenuItem value="Pending">{t("pending")}</MenuItem>
+                    <MenuItem value="Approved">{t("approved")}</MenuItem>
+                    <MenuItem value="Rejected">{t("rejected")}</MenuItem>
+                    <MenuItem value="No Request">
+                      {t("viewOrderNoRequest")}
+                    </MenuItem>
                   </Select>
                 </FormControl>
               </Stack>
@@ -709,14 +745,14 @@ export default function ViewOrder() {
                     },
                   }}
                 >
-                  <TableCell>ORDER DETAILS</TableCell>
-                  <TableCell>CUSTOMER ID</TableCell>
-                  <TableCell>PRODUCT DETAILS</TableCell>
-                  <TableCell>ORDER DATE</TableCell>
-                  <TableCell>AMOUNT</TableCell>
-                  <TableCell>ORDER STATUS</TableCell>
-                  <TableCell>CANCELLATION</TableCell>
-                  <TableCell align="center">ACTIONS</TableCell>
+                  <TableCell>{t("viewOrderOrderDetails")}</TableCell>
+                  <TableCell>{t("customerId")}</TableCell>
+                  <TableCell>{t("viewOrderProductDetails")}</TableCell>
+                  <TableCell>{t("orderDate")}</TableCell>
+                  <TableCell>{t("amount")}</TableCell>
+                  <TableCell>{t("viewOrderOrderStatus")}</TableCell>
+                  <TableCell>{t("viewOrderCancellation")}</TableCell>
+                  <TableCell align="center">{t("action")}</TableCell>
                 </TableRow>
               </TableHead>
 
@@ -733,7 +769,7 @@ export default function ViewOrder() {
                       >
                         <CircularProgress size={30} />
                         <Typography color="#64748b" fontSize={13}>
-                          Loading orders...
+                          {t("viewOrderLoadingOrders")}
                         </Typography>
                       </Stack>
                     </TableCell>
@@ -756,11 +792,11 @@ export default function ViewOrder() {
                         />
 
                         <Typography fontWeight={700} color="#475569">
-                          No Orders Found
+                          {t("viewOrderNoOrdersFound")}
                         </Typography>
 
                         <Typography fontSize={12} color="#94a3b8">
-                          Try changing your search or filters.
+                          {t("viewOrderChangeSearchOrFilters")}
                         </Typography>
                       </Stack>
                     </TableCell>
@@ -812,7 +848,8 @@ export default function ViewOrder() {
                               color="#94a3b8"
                               sx={{ mt: 0.5 }}
                             >
-                              ID: {String(item._id || "").slice(-8)}
+                              {t("viewOrderId")}:{" "}
+                              {String(item._id || "").slice(-8)}
                             </Typography>
                           </TableCell>
 
@@ -870,10 +907,8 @@ export default function ViewOrder() {
                                     </Typography>
 
                                     <Typography fontSize={10} color="#94a3b8">
-                                      Qty: {product.quantity} × ₹
-                                      {Number(
-                                        product.price || 0,
-                                      ).toLocaleString("en-IN")}
+                                      {t("quantity")}: {product.quantity} × ₹
+                                      {formatNumber(product.price)}
                                     </Typography>
                                   </Box>
                                 </Stack>
@@ -897,11 +932,7 @@ export default function ViewOrder() {
                               />
 
                               <Typography fontSize={12} color="#475569">
-                                {item.createdAt
-                                  ? new Date(item.createdAt).toLocaleDateString(
-                                      "en-IN",
-                                    )
-                                  : "N/A"}
+                                {formatDate(item.createdAt)}
                               </Typography>
                             </Stack>
                           </TableCell>
@@ -914,14 +945,9 @@ export default function ViewOrder() {
                               fontSize={13}
                               color="#4f46e5"
                             >
-                              ₹
-                              {Number(item.grandTotal || 0).toLocaleString(
-                                "en-IN",
-                              )}
+                              ₹{formatNumber(item.grandTotal)}
                             </Typography>
                           </TableCell>
-
-                          {/* ORDER STATUS */}
 
                           {/* ORDER STATUS */}
 
@@ -931,7 +957,7 @@ export default function ViewOrder() {
                             ) ? (
                               <Chip
                                 size="small"
-                                label={item.orderStatus}
+                                label={translateStatus(item.orderStatus)}
                                 sx={{
                                   width: "fit-content",
                                   bgcolor: orderColor.bg,
@@ -945,7 +971,7 @@ export default function ViewOrder() {
                               <Stack spacing={1}>
                                 <Chip
                                   size="small"
-                                  label={item.orderStatus}
+                                  label={translateStatus(item.orderStatus)}
                                   sx={{
                                     width: "fit-content",
                                     bgcolor: orderColor.bg,
@@ -969,16 +995,20 @@ export default function ViewOrder() {
                                     bgcolor: "#fff",
                                   }}
                                 >
-                                  <MenuItem value="Pending">Pending</MenuItem>
-                                  <MenuItem value="Confirmed">
-                                    Confirmed
+                                  <MenuItem value="Pending">
+                                    {t("pending")}
                                   </MenuItem>
-                                  <MenuItem value="Shipped">Shipped</MenuItem>
+                                  <MenuItem value="Confirmed">
+                                    {t("confirmed")}
+                                  </MenuItem>
+                                  <MenuItem value="Shipped">
+                                    {t("shipped")}
+                                  </MenuItem>
                                   <MenuItem value="Out for Delivery">
-                                    Out for Delivery
+                                    {t("outForDelivery")}
                                   </MenuItem>
                                   <MenuItem value="Delivered">
-                                    Delivered
+                                    {t("delivered")}
                                   </MenuItem>
                                 </Select>
 
@@ -1003,7 +1033,7 @@ export default function ViewOrder() {
                                         },
                                       }}
                                     >
-                                      Save Status
+                                      {t("viewOrderSaveStatus")}
                                     </Button>
                                   )}
                               </Stack>
@@ -1017,7 +1047,9 @@ export default function ViewOrder() {
                               {item.cancellation?.status ? (
                                 <Chip
                                   size="small"
-                                  label={item.cancellation.status}
+                                  label={translateStatus(
+                                    item.cancellation.status,
+                                  )}
                                   sx={{
                                     width: "fit-content",
                                     bgcolor: cancellationColor.bg,
@@ -1028,7 +1060,7 @@ export default function ViewOrder() {
                                 />
                               ) : (
                                 <Typography fontSize={11} color="#94a3b8">
-                                  No Request
+                                  {t("viewOrderNoRequest")}
                                 </Typography>
                               )}
 
@@ -1044,7 +1076,8 @@ export default function ViewOrder() {
                                       whiteSpace: "nowrap",
                                     }}
                                   >
-                                    Reason: {item.cancellation.reason}
+                                    {t("viewOrderReason")}:{" "}
+                                    {item.cancellation.reason}
                                   </Typography>
                                 </Tooltip>
                               )}
@@ -1068,12 +1101,14 @@ export default function ViewOrder() {
                                     }}
                                   >
                                     <MenuItem value="" disabled>
-                                      Select Action
+                                      {t("viewOrderSelectAction")}
                                     </MenuItem>
                                     <MenuItem value="Approved">
-                                      Approve
+                                      {t("viewOrderApprove")}
                                     </MenuItem>
-                                    <MenuItem value="Rejected">Reject</MenuItem>
+                                    <MenuItem value="Rejected">
+                                      {t("viewOrderReject")}
+                                    </MenuItem>
                                   </Select>
 
                                   {selectedCancel && (
@@ -1097,7 +1132,7 @@ export default function ViewOrder() {
                                         boxShadow: "none",
                                       }}
                                     >
-                                      Confirm
+                                      {t("viewOrderConfirm")}
                                     </Button>
                                   )}
                                 </>
@@ -1116,7 +1151,7 @@ export default function ViewOrder() {
                                 alignItems: "center",
                               }}
                             >
-                              <Tooltip title="View Order Details">
+                              <Tooltip title={t("viewOrderViewDetails")}>
                                 <IconButton
                                   onClick={() => {
                                     const productId =
@@ -1124,8 +1159,8 @@ export default function ViewOrder() {
 
                                     if (!productId) {
                                       Swal.fire(
-                                        "Details unavailable",
-                                        "No product is available for this order.",
+                                        t("viewOrderDetailsUnavailable"),
+                                        t("viewOrderNoProductAvailable"),
                                         "info",
                                       );
                                       return;
@@ -1149,7 +1184,7 @@ export default function ViewOrder() {
                               </Tooltip>
 
                               {item.orderStatus === "Delivered" && (
-                                <Tooltip title="Download Invoice">
+                                <Tooltip title={t("viewOrderDownloadInvoice")}>
                                   <span>
                                     <IconButton
                                       disabled={downloadingId === item._id}
@@ -1204,6 +1239,14 @@ export default function ViewOrder() {
             onPageChange={handlePageChange}
             onRowsPerPageChange={handleRowsChange}
             rowsPerPageOptions={[5, 10, 15, 25]}
+            labelRowsPerPage={t("viewOrderRowsPerPage")}
+            labelDisplayedRows={({ from, to, count }) =>
+              t("paginationDisplayedRows", {
+                from,
+                to,
+                count: count !== -1 ? count : t("moreThan", { count: to }),
+              })
+            }
             sx={{
               bgcolor: "#fafbfc",
               border: "none",
@@ -1223,7 +1266,7 @@ export default function ViewOrder() {
 
         <Box sx={{ textAlign: "center", mt: 4, pb: 2 }}>
           <Typography fontSize={11} color="#94a3b8">
-            OrderFlow Admin Panel • Order Management
+            {t("viewOrderFooter")}
           </Typography>
         </Box>
       </Box>

@@ -1,5 +1,8 @@
+
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+
 import Drawers1 from "../Component/Drawers1";
 
 import Box from "@mui/material/Box";
@@ -22,129 +25,135 @@ import SupportAgentOutlinedIcon from "@mui/icons-material/SupportAgentOutlined";
 import SecurityOutlinedIcon from "@mui/icons-material/SecurityOutlined";
 import FavoriteBorderOutlinedIcon from "@mui/icons-material/FavoriteBorderOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
+
 import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function Home() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const username = localStorage.getItem("username") || "User";
   const email = localStorage.getItem("email") || "Email not available";
 
   const userInitial = username.charAt(0).toUpperCase();
 
+  // Categories
   const categories = [
     {
-      title: "Electronics",
-      description: "Explore electronic products",
+      title: t("electronics"),
+      description: t("exploreElectronicProducts"),
       icon: <DashboardCustomizeIcon />,
       color: "#4f46e5",
       bg: "#eef2ff",
     },
     {
-      title: "Fashion",
-      description: "Discover your style",
+      title: t("fashion"),
+      description: t("discoverYourStyle"),
       icon: <ShoppingBagOutlinedIcon />,
       color: "#db2777",
       bg: "#fce7f3",
     },
     {
-      title: "Home & Living",
-      description: "Make your home better",
+      title: t("homeLiving"),
+      description: t("makeHomeBetter"),
       icon: <Inventory2OutlinedIcon />,
       color: "#0891b2",
       bg: "#e0f2fe",
     },
     {
-      title: "Accessories",
-      description: "Find your perfect match",
+      title: t("accessories"),
+      description: t("findPerfectMatch"),
       icon: <FavoriteBorderOutlinedIcon />,
       color: "#ea580c",
       bg: "#fff7ed",
     },
   ];
 
+  // Benefits
   const benefits = [
     {
-      title: "Quality Products",
-      description: "Shop with confidence and discover quality products.",
+      title: t("qualityProducts"),
+      description: t("qualityProductsDesc"),
       icon: <VerifiedUserOutlinedIcon />,
       color: "#16a34a",
       bg: "#f0fdf4",
     },
     {
-      title: "Secure Shopping",
-      description: "Enjoy a safer and more reliable shopping experience.",
+      title: t("secureShopping"),
+      description: t("secureShoppingDesc"),
       icon: <SecurityOutlinedIcon />,
       color: "#4f46e5",
       bg: "#eef2ff",
     },
     {
-      title: "Order Tracking",
-      description: "Stay updated about your order progress.",
+      title: t("orderTracking"),
+      description: t("orderTrackingDesc"),
       icon: <LocalShippingOutlinedIcon />,
       color: "#0284c7",
       bg: "#e0f2fe",
     },
     {
-      title: "Customer Support",
-      description: "Get assistance whenever you need help.",
+      title: t("customerSupport"),
+      description: t("customerSupportDesc"),
       icon: <SupportAgentOutlinedIcon />,
       color: "#d97706",
       bg: "#fffbeb",
     },
   ];
 
+  // Shopping Steps
   const steps = [
     {
       number: "01",
-      title: "Explore Products",
-      description: "Discover products from our collection.",
+      title: t("exploreProducts"),
+      description: t("exploreProductsDesc"),
     },
     {
       number: "02",
-      title: "Add to Cart",
-      description: "Choose your products and quantities.",
+      title: t("addToCart"),
+      description: t("addToCartDesc"),
     },
     {
       number: "03",
-      title: "Place Your Order",
-      description: "Continue to checkout when ready.",
+      title: t("placeYourOrder"),
+      description: t("placeYourOrderDesc"),
     },
     {
       number: "04",
-      title: "Track Your Order",
-      description: "Follow your order status from your account.",
+      title: t("trackYourOrder"),
+      description: t("trackYourOrderDesc"),
     },
   ];
 
+  // Quick Actions
   const quickActions = [
     {
-      title: "Browse Products",
-      subtitle: "Discover products",
+      title: t("browseProducts"),
+      subtitle: t("discoverProducts"),
       icon: <ShoppingBagOutlinedIcon />,
       color: "#4f46e5",
       bg: "#eef2ff",
       action: () => navigate("/view-product"),
     },
     {
-      title: "My Cart",
-      subtitle: "Review selected items",
+      title: t("myCart"),
+      subtitle: t("reviewSelectedItems"),
       icon: <Inventory2OutlinedIcon />,
       color: "#0284c7",
       bg: "#e0f2fe",
       action: () => navigate("/cart"),
     },
     {
-      title: "My Orders",
-      subtitle: "Manage your orders",
+      title: t("myOrders"),
+      subtitle: t("manageYourOrders"),
       icon: <DashboardCustomizeIcon />,
       color: "#d97706",
       bg: "#fffbeb",
       action: () => navigate("/user/myorder"),
     },
     {
-      title: "Contact Us",
-      subtitle: "Get shopping assistance",
+      title: t("contactUs"),
+      subtitle: t("getShoppingAssistance"),
       icon: <SupportAgentOutlinedIcon />,
       color: "#16a34a",
       bg: "#f0fdf4",
@@ -156,7 +165,10 @@ export default function Home() {
     transition: "transform 0.25s ease, box-shadow 0.25s ease",
     "&:hover": {
       transform: { xs: "none", md: "translateY(-5px)" },
-      boxShadow: { xs: "none", md: "0 10px 25px rgba(37,59,128,0.09)" },
+      boxShadow: {
+        xs: "none",
+        md: "0 10px 25px rgba(37,59,128,0.09)",
+      },
       borderColor: { xs: "#e9edf5", md: "#c7d2fe" },
     },
   };
@@ -187,15 +199,15 @@ export default function Home() {
           overflowX: "hidden",
         }}
       >
+        {/* PAGE HEADER */}
         <PageHeader
-                  // title="Wholesaler Management"
-                  // subtitle="View, search and manage all your wholesalers."
-                  backPath="/home"
-                  breadcrumbs={[
-                    {label : "User"},
-                    { label: "Dashboard", path: "/home" },
-                  ]}
-                />
+          backPath="/home"
+          breadcrumbs={[
+            { label: t("user") },
+            { label: t("dashboard"), path: "/home" },
+          ]}
+        />
+
         {/* PAGE HEADING */}
         <Box sx={{ mb: { xs: 2.5, md: 3 } }}>
           <Typography
@@ -207,7 +219,7 @@ export default function Home() {
               fontSize: { xs: 24, sm: 29, md: 34 },
             }}
           >
-            Dashboard Overview
+            {t("dashboardOverview")}
           </Typography>
 
           <Typography
@@ -215,7 +227,7 @@ export default function Home() {
             color="#8490a5"
             sx={{ mt: 0.7, lineHeight: 1.7 }}
           >
-            Manage your account and explore your shopping activity.
+            {t("manageAccountShopping")}
           </Typography>
         </Box>
 
@@ -270,7 +282,7 @@ export default function Home() {
           >
             <Box sx={{ maxWidth: 650, width: "100%", minWidth: 0 }}>
               <Chip
-                label="CUSTOMER DASHBOARD"
+                label={t("customerDashboard")}
                 size="small"
                 sx={{
                   bgcolor: "rgba(255,255,255,0.13)",
@@ -291,7 +303,7 @@ export default function Home() {
                   overflowWrap: "anywhere",
                 }}
               >
-                Welcome back, {username}!
+                {t("welcomeBack")}, {username}!
               </Typography>
 
               <Typography
@@ -303,8 +315,7 @@ export default function Home() {
                   mb: 3,
                 }}
               >
-                Your shopping journey starts here. Explore our products, manage
-                your cart and keep track of your orders.
+                {t("shoppingJourneyDescription")}
               </Typography>
 
               <Stack
@@ -317,7 +328,9 @@ export default function Home() {
                   variant="contained"
                   endIcon={<ArrowForwardIcon />}
                   onClick={() =>
-                    navigate("/view-product", { state: { from: "dashboard" } })
+                    navigate("/view-product", {
+                      state: { from: "dashboard" },
+                    })
                   }
                   sx={{
                     bgcolor: "#fff",
@@ -331,7 +344,7 @@ export default function Home() {
                     "&:hover": { bgcolor: "#eef2ff" },
                   }}
                 >
-                  Explore Products
+                  {t("exploreProducts")}
                 </Button>
 
                 <Button
@@ -353,7 +366,7 @@ export default function Home() {
                     },
                   }}
                 >
-                  My Orders
+                  {t("myOrders")}
                 </Button>
               </Stack>
             </Box>
@@ -371,7 +384,9 @@ export default function Home() {
                 justifyContent: "center",
               }}
             >
-              <ShoppingBagOutlinedIcon sx={{ fontSize: 75, color: "#fff" }} />
+              <ShoppingBagOutlinedIcon
+                sx={{ fontSize: 75, color: "#fff" }}
+              />
             </Box>
           </Stack>
         </Paper>
@@ -384,11 +399,11 @@ export default function Home() {
             color="#172554"
             sx={{ fontSize: { xs: 17, sm: 19 } }}
           >
-            Your Shopping Overview
+            {t("shoppingOverview")}
           </Typography>
 
           <Typography fontSize={13} color="#94a3b8" sx={{ mt: 0.5, mb: 2 }}>
-            Quick access to your shopping sections
+            {t("quickAccessShopping")}
           </Typography>
 
           <Box sx={gridStyles}>
@@ -431,7 +446,9 @@ export default function Home() {
                     {item.icon}
                   </Box>
 
-                  <ArrowForwardIcon sx={{ color: "#94a3b8", flexShrink: 0 }} />
+                  <ArrowForwardIcon
+                    sx={{ color: "#94a3b8", flexShrink: 0 }}
+                  />
                 </Stack>
 
                 <Typography
@@ -499,10 +516,11 @@ export default function Home() {
 
               <Box sx={{ minWidth: 0 }}>
                 <Typography fontWeight={800} color="#172033">
-                  Account Information
+                  {t("accountInformation")}
                 </Typography>
+
                 <Typography fontSize={12} color="#94a3b8">
-                  Your registered account details
+                  {t("registeredAccountDetails")}
                 </Typography>
               </Box>
             </Stack>
@@ -533,8 +551,9 @@ export default function Home() {
 
               <Box sx={{ minWidth: 0 }}>
                 <Typography fontSize={12} color="#94a3b8">
-                  Username
+                  {t("username")}
                 </Typography>
+
                 <Typography
                   fontWeight={750}
                   color="#172033"
@@ -565,8 +584,9 @@ export default function Home() {
 
               <Box sx={{ minWidth: 0, flex: 1 }}>
                 <Typography fontSize={12} color="#94a3b8">
-                  Email Address
+                  {t("emailAddress")}
                 </Typography>
+
                 <Typography
                   fontWeight={650}
                   color="#334155"
@@ -593,11 +613,11 @@ export default function Home() {
             }}
           >
             <Typography fontWeight={800} color="#172033" mb={0.5}>
-              Account Security
+              {t("accountSecurity")}
             </Typography>
 
             <Typography fontSize={12} color="#94a3b8" mb={3}>
-              Your account information
+              {t("accountInformationDescription")}
             </Typography>
 
             <Box
@@ -616,10 +636,11 @@ export default function Home() {
 
               <Box sx={{ minWidth: 0 }}>
                 <Typography fontSize={13} fontWeight={750} color="#166534">
-                  Account Details
+                  {t("accountDetails")}
                 </Typography>
+
                 <Typography fontSize={11} color="#15803d">
-                  Your registered information is available here.
+                  {t("registeredInformationAvailable")}
                 </Typography>
               </Box>
             </Box>
@@ -630,7 +651,9 @@ export default function Home() {
               <Button
                 fullWidth
                 onClick={() =>
-                  navigate("/view-product", { state: { from: "dashboard" } })
+                  navigate("/view-product", {
+                    state: { from: "dashboard" },
+                  })
                 }
                 endIcon={<ArrowForwardIcon />}
                 sx={{
@@ -645,7 +668,7 @@ export default function Home() {
                   "&:hover": { bgcolor: "#e0e7ff" },
                 }}
               >
-                Start Shopping
+                {t("startShopping")}
               </Button>
 
               <Button
@@ -664,7 +687,7 @@ export default function Home() {
                   "&:hover": { bgcolor: "#e2e8f0" },
                 }}
               >
-                Need Help?
+                {t("needHelp")}
               </Button>
             </Stack>
           </Paper>
@@ -688,10 +711,11 @@ export default function Home() {
                 color="#172554"
                 sx={{ fontSize: { xs: 17, sm: 19 } }}
               >
-                Explore Categories
+                {t("exploreCategories")}
               </Typography>
+
               <Typography fontSize={13} color="#94a3b8" sx={{ mt: 0.5 }}>
-                Find something you will love
+                {t("findSomethingLove")}
               </Typography>
             </Box>
 
@@ -706,7 +730,7 @@ export default function Home() {
                 alignSelf: { xs: "flex-end", sm: "center" },
               }}
             >
-              View All
+              {t("viewAll")}
             </Button>
           </Stack>
 
@@ -768,11 +792,11 @@ export default function Home() {
             color="#172554"
             sx={{ fontSize: { xs: 17, sm: 19 } }}
           >
-            Why Shop With Us?
+            {t("whyShopWithUs")}
           </Typography>
 
           <Typography fontSize={13} color="#94a3b8" sx={{ mt: 0.5, mb: 2 }}>
-            Enjoy a smooth and convenient shopping experience
+            {t("smoothShoppingExperience")}
           </Typography>
 
           <Box sx={gridStyles}>
@@ -814,16 +838,6 @@ export default function Home() {
                 >
                   {item.title}
                 </Typography>
-
-                {/* <Typography
-                  fontSize={12}
-                  color="#94a3b8"
-                  lineHeight={1.8}
-                  sx={{ mt: 0.7 }}
-                >
-                  {item.description}
-                </Typography>
-                 */}
               </Paper>
             ))}
           </Box>
@@ -847,11 +861,11 @@ export default function Home() {
             color="#172554"
             sx={{ fontSize: { xs: 17, sm: 19 } }}
           >
-            Your Shopping Journey
+            {t("shoppingJourney")}
           </Typography>
 
           <Typography fontSize={13} color="#94a3b8" sx={{ mt: 0.5, mb: 3 }}>
-            Four simple steps to enjoy your shopping
+            {t("fourSimpleSteps")}
           </Typography>
 
           <Box
@@ -931,7 +945,7 @@ export default function Home() {
                 color="#172554"
                 sx={{ fontSize: { xs: 21, sm: 24 } }}
               >
-                Ready to Explore?
+                {t("readyToExplore")}
               </Typography>
 
               <Typography
@@ -939,8 +953,7 @@ export default function Home() {
                 color="#64748b"
                 sx={{ mt: 0.8, maxWidth: 550, lineHeight: 1.8 }}
               >
-                Discover products, find what you need and enjoy your shopping
-                experience with us.
+                {t("discoverProductsAndEnjoy")}
               </Typography>
             </Box>
 
@@ -948,7 +961,11 @@ export default function Home() {
               variant="contained"
               fullWidth
               endIcon={<ArrowForwardIcon />}
-              onClick={() => navigate("/view-product" , {state : {from : "dashboard"}})}
+              onClick={() =>
+                navigate("/view-product", {
+                  state: { from: "dashboard" },
+                })
+              }
               sx={{
                 width: { xs: "100%", md: "auto" },
                 px: 3,
@@ -961,7 +978,7 @@ export default function Home() {
                 "&:hover": { bgcolor: "#312e81" },
               }}
             >
-              Start Shopping
+              {t("startShopping")}
             </Button>
           </Stack>
         </Paper>

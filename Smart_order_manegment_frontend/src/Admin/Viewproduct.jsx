@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import api from "../axiosInstance"
+import api from "../axiosInstance";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+
 import AdminDrawer from "./AdminDrawer";
 import PageHeader from "../ReuseComponent/PageHeader";
+
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import Avatar from "@mui/material/Avatar";
@@ -46,7 +49,16 @@ import SortIcon from "@mui/icons-material/Sort";
 
 export default function Viewproduct() {
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
+
   const api_url = import.meta.env.VITE_API_URL;
+
+  const locale =
+    i18n.language === "hi"
+      ? "hi-IN"
+      : i18n.language === "gu"
+        ? "gu-IN"
+        : "en-IN";
 
   const [product, setproduct] = useState([]);
   const [loading, setloading] = useState(true);
@@ -68,14 +80,8 @@ export default function Viewproduct() {
 
     try {
       const res = await api.get(`/view/product/admin/viewdeta`);
-
-      // console.log(res.data.data);
-
       setproduct(res.data.data || []);
     } catch (error) {
-      // console.log(er.response?.data || er.message);
-
-
       if (error.response?.data?.code === "SESSION_REPLACED") {
         return;
       }
@@ -101,7 +107,9 @@ export default function Viewproduct() {
     (item) => Number(item.stock) > 0 && Number(item.stock) <= 5,
   ).length;
 
-  const outOfStock = product.filter((item) => Number(item.stock) <= 0).length;
+  const outOfStock = product.filter(
+    (item) => Number(item.stock) <= 0,
+  ).length;
 
   const inventoryValue = product.reduce(
     (total, item) =>
@@ -203,14 +211,14 @@ export default function Viewproduct() {
 
   const handleDelete = async (id) => {
     const result = await Swal.fire({
-      title: "Delete Product?",
-      text: "This product will be permanently deleted.",
+      title: t("viewProductDeleteTitle"),
+      text: t("viewProductDeleteDescription"),
       icon: "warning",
       showCancelButton: true,
       confirmButtonColor: "#dc2626",
       cancelButtonColor: "#64748b",
-      confirmButtonText: "Yes, Delete",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("viewProductConfirmDelete"),
+      cancelButtonText: t("viewProductCancel"),
     });
 
     if (!result.isConfirmed) return;
@@ -228,20 +236,19 @@ export default function Viewproduct() {
 
       Swal.fire({
         icon: "success",
-        title: "Deleted!",
+        title: t("viewProductDeletedTitle"),
         text: res.data.message,
         confirmButtonColor: "#4f46e5",
       });
     } catch (er) {
       Swal.fire({
         icon: "error",
-        title: "Delete Failed",
-        text: er.response?.data?.message || "Something went wrong",
+        title: t("viewProductDeleteFailed"),
+        text:
+          er.response?.data?.message || t("somethingWentWrong"),
       });
     }
   };
-
-  // ================= STOCK CHIP =================
 
   // ================= STOCK STATUS =================
 
@@ -250,7 +257,7 @@ export default function Viewproduct() {
 
     if (quantity <= 0) {
       return {
-        label: "Out of Stock",
+        label: t("viewProductOutOfStock"),
         color: "error",
         bg: "#fff1f2",
       };
@@ -258,14 +265,14 @@ export default function Viewproduct() {
 
     if (quantity <= 5) {
       return {
-        label: "Low Stock",
+        label: t("viewProductLowStock"),
         color: "warning",
         bg: "#fffbeb",
       };
     }
 
     return {
-      label: "In Stock",
+      label: t("viewProductInStock"),
       color: "success",
       bg: "#ecfdf5",
     };
@@ -275,37 +282,48 @@ export default function Viewproduct() {
 
   const stats = [
     {
-      title: "Total Products",
+      title: t("viewProductTotalProducts"),
       value: totalProducts,
-      subtitle: "All listed products",
+      subtitle: t("viewProductAllListedProducts"),
       icon: <Inventory2OutlinedIcon />,
       color: "#4f46e5",
       bg: "#eef2ff",
     },
     {
-      title: "Total Stock",
-      value: totalStock.toLocaleString("en-IN"),
-      subtitle: "Available inventory units",
+      title: t("viewProductTotalStock"),
+      value: totalStock.toLocaleString(locale),
+      subtitle: t("viewProductAvailableInventoryUnits"),
       icon: <ShoppingBagOutlinedIcon />,
       color: "#0891b2",
       bg: "#ecfeff",
     },
     {
-      title: "Low Stock",
+      title: t("viewProductLowStock"),
       value: lowStock,
-      subtitle: "Products need attention",
+      subtitle: t("viewProductProductsNeedAttention"),
       icon: <WarningAmberOutlinedIcon />,
       color: "#d97706",
       bg: "#fffbeb",
     },
     {
-      title: "Out of Stock",
+      title: t("viewProductOutOfStock"),
       value: outOfStock,
-      subtitle: "Products unavailable",
+      subtitle: t("viewProductProductsUnavailable"),
       icon: <RemoveShoppingCartOutlinedIcon />,
       color: "#e11d48",
       bg: "#fff1f2",
     },
+  ];
+
+  const columns = [
+    { label: t("viewProductSku"), field: "sku" },
+    { label: t("productName"), field: "productName" },
+    { label: t("viewProductCategory"), field: "category" },
+    { label: t("viewProductBrand"), field: "brand" },
+    { label: t("price"), field: "price" },
+    { label: t("viewProductStock"), field: "stock" },
+    { label: t("viewProductStockStatus"), field: "" },
+    { label: t("action"), field: "" },
   ];
 
   return (
@@ -324,15 +342,13 @@ export default function Viewproduct() {
         }}
       >
         <PageHeader
-          // title="Wholesaler Management"
-          // subtitle="View, search and manage all your wholesalers."
           backPath="/admin/home"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
-
-            { label: "view products" },
+            { label: t("dashboard"), path: "/admin/home" },
+            { label: t("viewProductBreadcrumb") },
           ]}
         />
+
         {/* ================= PAGE HEADER ================= */}
 
         <Stack
@@ -381,7 +397,7 @@ export default function Viewproduct() {
                   letterSpacing: -0.7,
                 }}
               >
-                Products
+                {t("viewProductTitle")}
               </Typography>
 
               <Typography
@@ -392,7 +408,7 @@ export default function Viewproduct() {
                   fontSize: { xs: 11, sm: 14 },
                 }}
               >
-                Manage your product catalog and inventory
+                {t("viewProductSubtitle")}
               </Typography>
             </Box>
           </Stack>
@@ -412,7 +428,7 @@ export default function Viewproduct() {
               },
             }}
           >
-            <Tooltip title="Refresh Products">
+            <Tooltip title={t("viewProductRefreshProducts")}>
               <span>
                 <IconButton
                   onClick={FetchProducts}
@@ -453,7 +469,7 @@ export default function Viewproduct() {
                 },
               }}
             >
-              Add Product
+              {t("viewProductAddProduct")}
             </Button>
           </Stack>
         </Stack>
@@ -599,22 +615,22 @@ export default function Viewproduct() {
 
               <Box>
                 <Typography fontWeight={700} color="#172554">
-                  Inventory Overview
+                  {t("viewProductInventoryOverview")}
                 </Typography>
 
                 <Typography variant="caption" color="#64748b">
-                  Current estimated inventory value
+                  {t("viewProductCurrentInventoryValue")}
                 </Typography>
               </Box>
             </Stack>
 
             <Box>
               <Typography variant="h5" fontWeight={800} color="#059669">
-                ₹{inventoryValue.toLocaleString("en-IN")}
+                ₹{inventoryValue.toLocaleString(locale)}
               </Typography>
 
               <Typography variant="caption" color="#94a3b8">
-                Price × Available stock
+                {t("viewProductPriceTimesStock")}
               </Typography>
             </Box>
           </Stack>
@@ -633,8 +649,6 @@ export default function Viewproduct() {
             minWidth: 0,
           }}
         >
-          {/* TABLE HEADER */}
-
           <Box sx={{ p: { xs: 2, md: 2.5 } }}>
             <Stack
               direction={{ xs: "column", sm: "row" }}
@@ -649,16 +663,18 @@ export default function Viewproduct() {
             >
               <Box>
                 <Typography variant="h6" fontWeight={800} color="#172554">
-                  All Products
+                  {t("viewProductAllProducts")}
                 </Typography>
 
                 <Typography variant="body2" color="#94a3b8">
-                  View, search and manage your products
+                  {t("viewProductManageProductsDescription")}
                 </Typography>
               </Box>
 
               <Chip
-                label={`${filteredProducts.length} Products`}
+                label={t("viewProductProductsCount", {
+                  count: filteredProducts.length,
+                })}
                 sx={{
                   bgcolor: "#eef2ff",
                   color: "#4f46e5",
@@ -684,7 +700,7 @@ export default function Viewproduct() {
           >
             <TextField
               size="small"
-              placeholder="Search name, SKU, brand..."
+              placeholder={t("viewProductSearchPlaceholder")}
               value={search}
               onChange={(e) => {
                 setsearch(e.target.value);
@@ -699,11 +715,13 @@ export default function Viewproduct() {
                 },
               }}
               slotProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon sx={{ color: "#94a3b8" }} />
-                  </InputAdornment>
-                ),
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon sx={{ color: "#94a3b8" }} />
+                    </InputAdornment>
+                  ),
+                },
               }}
             />
 
@@ -735,7 +753,9 @@ export default function Viewproduct() {
                   bgcolor: "#f8fafc",
                 }}
               >
-                <MenuItem value="All">All Categories</MenuItem>
+                <MenuItem value="All">
+                  {t("viewProductAllCategories")}
+                </MenuItem>
 
                 {categories.map((category) => (
                   <MenuItem key={category} value={category}>
@@ -772,10 +792,18 @@ export default function Viewproduct() {
                   bgcolor: "#f8fafc",
                 }}
               >
-                <MenuItem value="All">All Stock</MenuItem>
-                <MenuItem value="In Stock">In Stock</MenuItem>
-                <MenuItem value="Low Stock">Low Stock</MenuItem>
-                <MenuItem value="Out of Stock">Out of Stock</MenuItem>
+                <MenuItem value="All">
+                  {t("viewProductAllStock")}
+                </MenuItem>
+                <MenuItem value="In Stock">
+                  {t("viewProductInStock")}
+                </MenuItem>
+                <MenuItem value="Low Stock">
+                  {t("viewProductLowStock")}
+                </MenuItem>
+                <MenuItem value="Out of Stock">
+                  {t("viewProductOutOfStock")}
+                </MenuItem>
               </Select>
             </FormControl>
 
@@ -799,7 +827,7 @@ export default function Viewproduct() {
                 },
               }}
             >
-              Clear
+              {t("viewProductClear")}
             </Button>
           </Box>
 
@@ -822,17 +850,7 @@ export default function Viewproduct() {
                     },
                   }}
                 >
-                  {[
-                    { label: "SKU", field: "sku" },
-                    { label: "PRODUCT", field: "productName" },
-                    { label: "CATEGORY", field: "category" },
-                    { label: "BRAND", field: "brand" },
-                    { label: "PRICE", field: "price" },
-
-                    { label: "STOCK", field: "stock" },
-                    { label: "STOCK STATUS", field: "" },
-                    { label: "ACTIONS", field: "" },
-                  ].map((col) => (
+                  {columns.map((col) => (
                     <TableCell
                       key={col.label}
                       onClick={() => col.field && handleSort(col.field)}
@@ -852,7 +870,9 @@ export default function Viewproduct() {
                             sx={{
                               fontSize: 15,
                               color:
-                                sortField === col.field ? "#4f46e5" : "#cbd5e1",
+                                sortField === col.field
+                                  ? "#4f46e5"
+                                  : "#cbd5e1",
                             }}
                           />
                         )}
@@ -883,7 +903,7 @@ export default function Viewproduct() {
                         variant="body2"
                         sx={{ mt: 2 }}
                       >
-                        Loading products...
+                        {t("viewProductLoading")}
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -904,7 +924,7 @@ export default function Viewproduct() {
                       </Avatar>
 
                       <Typography fontWeight={700} color="#334155">
-                        No Products Found
+                        {t("viewProductNoProductsFound")}
                       </Typography>
 
                       <Typography
@@ -912,7 +932,7 @@ export default function Viewproduct() {
                         color="#94a3b8"
                         sx={{ mt: 0.5 }}
                       >
-                        Try changing your search or filters
+                        {t("viewProductChangeSearchOrFilters")}
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -946,8 +966,6 @@ export default function Viewproduct() {
                             },
                           }}
                         >
-                          {/* SKU */}
-
                           <TableCell>
                             <Typography
                               fontSize={12}
@@ -957,8 +975,6 @@ export default function Viewproduct() {
                               {item.sku || "—"}
                             </Typography>
                           </TableCell>
-
-                          {/* PRODUCT */}
 
                           <TableCell>
                             <Stack
@@ -992,17 +1008,18 @@ export default function Viewproduct() {
                                 </Typography>
 
                                 <Typography variant="caption" color="#94a3b8">
-                                  ID: {item._id?.slice(-8)}
+                                  {t("viewProductId")}: {item._id?.slice(-8)}
                                 </Typography>
                               </Box>
                             </Stack>
                           </TableCell>
 
-                          {/* CATEGORY */}
-
                           <TableCell>
                             <Chip
-                              label={item.category || "Uncategorized"}
+                              label={
+                                item.category ||
+                                t("viewProductUncategorized")
+                              }
                               size="small"
                               sx={{
                                 bgcolor: "#f1f5f9",
@@ -1012,8 +1029,6 @@ export default function Viewproduct() {
                               }}
                             />
                           </TableCell>
-
-                          {/* BRAND */}
 
                           <TableCell>
                             <Typography
@@ -1025,19 +1040,15 @@ export default function Viewproduct() {
                             </Typography>
                           </TableCell>
 
-                          {/* PRICE */}
-
                           <TableCell>
                             <Typography
                               fontWeight={800}
                               fontSize={14}
                               color="#172554"
                             >
-                              ₹{Number(item.price || 0).toLocaleString("en-IN")}
+                              ₹{Number(item.price || 0).toLocaleString(locale)}
                             </Typography>
                           </TableCell>
-
-                          {/* STOCK */}
 
                           <TableCell>
                             <Box sx={{ minWidth: 90 }}>
@@ -1046,7 +1057,8 @@ export default function Viewproduct() {
                                 fontSize={13}
                                 color="#334155"
                               >
-                                {Number(item.stock) || 0} Units
+                                {Number(item.stock) || 0}{" "}
+                                {t("viewProductUnits")}
                               </Typography>
 
                               <LinearProgress
@@ -1074,8 +1086,6 @@ export default function Viewproduct() {
                             </Box>
                           </TableCell>
 
-                          {/* STOCK STATUS */}
-
                           <TableCell>
                             <Chip
                               label={stock.label}
@@ -1084,9 +1094,9 @@ export default function Viewproduct() {
                                 fontWeight: 700,
                                 bgcolor: stock.bg,
                                 color:
-                                  stock.label === "Out of Stock"
+                                  Number(item.stock) <= 0
                                     ? "#e11d48"
-                                    : stock.label === "Low Stock"
+                                    : Number(item.stock) <= 5
                                       ? "#b45309"
                                       : "#047857",
                                 borderRadius: 1.5,
@@ -1097,11 +1107,9 @@ export default function Viewproduct() {
                             />
                           </TableCell>
 
-                          {/* ACTIONS */}
-
                           <TableCell>
                             <Stack direction="row" spacing={0.7}>
-                              <Tooltip title="View Product">
+                              <Tooltip title={t("viewProductViewProduct")}>
                                 <IconButton
                                   onClick={() => handleView(item._id)}
                                   size="small"
@@ -1120,7 +1128,7 @@ export default function Viewproduct() {
                                 </IconButton>
                               </Tooltip>
 
-                              <Tooltip title="Edit Product">
+                              <Tooltip title={t("viewProductEditProduct")}>
                                 <IconButton
                                   onClick={() => handleEdit(item._id)}
                                   size="small"
@@ -1139,7 +1147,7 @@ export default function Viewproduct() {
                                 </IconButton>
                               </Tooltip>
 
-                              <Tooltip title="Delete Product">
+                              <Tooltip title={t("viewProductDeleteProduct")}>
                                 <IconButton
                                   onClick={() => handleDelete(item._id)}
                                   size="small"
@@ -1182,6 +1190,20 @@ export default function Viewproduct() {
               setrowperpage(Number(e.target.value));
               setpage(0);
             }}
+            labelRowsPerPage={t("rowsPerPage")}
+            labelDisplayedRows={({ from, to, count }) =>
+              t("paginationDisplayedRows", {
+                from,
+                to,
+                count: count !== -1 ? count : `more than ${to}`,
+              })
+            }
+            getItemAriaLabel={(type) => {
+              if (type === "first") return t("viewProductFirstPage");
+              if (type === "last") return t("viewProductLastPage");
+              if (type === "next") return t("viewProductNextPage");
+              return t("viewProductPreviousPage");
+            }}
             sx={{
               bgcolor: "#fafbff",
               "& .MuiTablePagination-toolbar": {
@@ -1198,21 +1220,6 @@ export default function Viewproduct() {
             }}
           />
         </Paper>
-
-        {/* ================= BOTTOM INVENTORY INSIGHT ================= */}
-
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "minmax(0, 1fr)",
-              md: "repeat(2, minmax(0, 1fr))",
-            },
-            gap: { xs: 2, sm: 2.5 },
-            mt: 2,
-            width: "100%",
-          }}
-        />
       </Box>
     </AdminDrawer>
   );

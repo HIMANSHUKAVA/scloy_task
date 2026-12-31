@@ -1,4 +1,6 @@
+
 import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
@@ -18,29 +20,55 @@ import InputLabel from "@mui/material/InputLabel";
 import Select from "@mui/material/Select";
 import Divider from "@mui/material/Divider";
 import Chip from "@mui/material/Chip";
-import PageHeader from "../ReuseComponent/PageHeader"
+
+import PageHeader from "../ReuseComponent/PageHeader";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import BusinessOutlinedIcon from "@mui/icons-material/BusinessOutlined";
 import HistoryIcon from "@mui/icons-material/History";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 
 import AdminDrawer from "../Admin/AdminDrawer";
-import api from "../axiosInstance"
+import api from "../axiosInstance";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 
 export default function ReciveStock() {
+  const { t, i18n } = useTranslation();
+
   const [sellar, setsellar] = useState([]);
   const [selectedPO, setSelectedPO] = useState("");
   const [receiveQty, setReceiveQty] = useState({});
   const [selectedStatus, setSelectedStatus] = useState("");
 
   const navigate = useNavigate();
-  const api_url = import.meta.env.VITE_API_URL;
+
+  const locale =
+    i18n.language?.startsWith("hi")
+      ? "hi-IN"
+      : i18n.language?.startsWith("gu")
+        ? "gu-IN"
+        : "en-IN";
+
+  const formatDate = (date) => {
+    if (!date) return "-";
+
+    return new Date(date).toLocaleDateString(locale);
+  };
 
   const selectedOrder = sellar.find((item) => item._id === selectedPO);
+
+  const getStatusLabel = (status) => {
+    const statusMap = {
+      Draft: t("draft"),
+      Ordered: t("stockStatusOrdered"),
+      "Partially Received": t("stockStatusPartiallyReceived"),
+      Received: t("stockStatusReceived"),
+      Cancelled: t("stockStatusCancelled"),
+    };
+
+    return statusMap[status] || status || t("unknown");
+  };
 
   // ================= LOAD PURCHASE ORDERS =================
 
@@ -51,11 +79,9 @@ export default function ReciveStock() {
         setsellar(res.data.data || []);
       })
       .catch((er) => {
-        // console.log(er);
-
         Swal.fire(
-          "Error",
-          er.response?.data?.message || "Purchase Orders load nahi hue",
+          t("error"),
+          er.response?.data?.message || t("receiveStockLoadError"),
           "error",
         );
       });
@@ -124,24 +150,24 @@ export default function ReciveStock() {
 
   const handlselectedstatus = async (id, status) => {
     if (!id) {
-      Swal.fire("Error", "Please select Purchase Order", "error");
+      Swal.fire("Error", t("receiveStockSelectOrderError"), "error");
       return;
     }
 
     if (!status) {
-      Swal.fire("Error", "Please select Status", "error");
+      Swal.fire("Error", t("receiveStockSelectStatusError"), "error");
       return;
     }
 
     if (!selectedOrder) return;
 
     if (selectedOrder.Status === "Cancelled") {
-      Swal.fire("Error", "Cancelled Purchase Order cannot be updated", "error");
+      Swal.fire("Error", t("receiveStockCancelledUpdateError"), "error");
       return;
     }
 
     if (selectedOrder.Status === "Received") {
-      Swal.fire("Error", "Received Purchase Order cannot be updated", "error");
+      Swal.fire("Error", t("receiveStockReceivedUpdateError"), "error");
       return;
     }
 
@@ -151,7 +177,7 @@ export default function ReciveStock() {
     ) {
       Swal.fire(
         "Error",
-        "Partially Received Purchase Order cannot be cancelled because some stock has already been received.",
+        t("receiveStockPartialCancelError"),
         "error",
       );
       return;
@@ -160,28 +186,26 @@ export default function ReciveStock() {
     if (["Partially Received", "Received"].includes(status)) {
       Swal.fire(
         "Error",
-        "This status is automatically updated when stock is received.",
+        t("receiveStockAutomaticStatusError"),
         "error",
       );
       return;
     }
 
     if (!["Ordered", "Cancelled"].includes(status)) {
-      Swal.fire("Error", "Invalid status update", "error");
+      Swal.fire("Error", t("receiveStockInvalidStatusError"), "error");
       return;
     }
 
     try {
-      // CANCEL PURCHASE ORDER
-
       if (status === "Cancelled") {
         const confirm = await Swal.fire({
-          title: "Cancel Purchase Order?",
-          text: "Are you sure you want to cancel this Purchase Order?",
+          title: t("receiveStockCancelConfirmTitle"),
+          text: t("receiveStockCancelConfirmMessage"),
           icon: "warning",
           showCancelButton: true,
-          confirmButtonText: "Yes, Cancel",
-          cancelButtonText: "No",
+          confirmButtonText: t("receiveStockYesCancel"),
+          cancelButtonText: t("no"),
           confirmButtonColor: "#d32f2f",
         });
 
@@ -190,16 +214,12 @@ export default function ReciveStock() {
         const res = await api.put(
           `/purchase/cancelpurchaseorder/${id}`,
           { Status: "Cancelled" },
-          
         );
 
         setsellar((prev) =>
           prev.map((item) =>
             item._id === id
-              ? {
-                  ...item,
-                  Status: "Cancelled",
-                }
+              ? { ...item, Status: "Cancelled" }
               : item,
           ),
         );
@@ -208,19 +228,17 @@ export default function ReciveStock() {
         setReceiveQty({});
 
         await Swal.fire({
-          title: "Cancelled!",
-          text: res.data.message || "Purchase Order Cancelled Successfully",
+          title: t("receiveStockCancelledTitle"),
+          text: res.data.message || t("receiveStockCancelledSuccess"),
           icon: "success",
         });
 
         return;
       }
 
-      // NORMAL STATUS UPDATE
-
       const res = await api.put(
         `/purchase/updatepurchaseorder/${id}`,
-        { Status: status }
+        { Status: status },
       );
 
       const updatedStatus = res.data.data?.Status || status;
@@ -228,10 +246,7 @@ export default function ReciveStock() {
       setsellar((prev) =>
         prev.map((item) =>
           item._id === id
-            ? {
-                ...item,
-                Status: updatedStatus,
-              }
+            ? { ...item, Status: updatedStatus }
             : item,
         ),
       );
@@ -239,16 +254,14 @@ export default function ReciveStock() {
       setSelectedStatus(updatedStatus);
 
       await Swal.fire({
-        title: "Success!",
-        text: res.data.message || "Purchase Order Status Updated Successfully",
+        title: t("success"),
+        text: res.data.message || t("receiveStockStatusUpdated"),
         icon: "success",
       });
     } catch (er) {
-      // console.log(er);
-
       Swal.fire({
-        title: "Error!",
-        text: er.response?.data?.message || "Something went wrong",
+        title: t("error"),
+        text: er.response?.data?.message || t("somethingWentWrong"),
         icon: "error",
       });
     }
@@ -258,14 +271,14 @@ export default function ReciveStock() {
 
   const Handlrecivestock = async () => {
     if (!selectedOrder) {
-      Swal.fire("Error", "Please select a Purchase Order", "error");
+      Swal.fire("Error", t("receiveStockSelectOrderError"), "error");
       return;
     }
 
     if (selectedStatus !== selectedOrder.Status) {
       Swal.fire(
         "Error!",
-        "Please update the current status first by clicking Update button.",
+        t("receiveStockUpdateStatusFirst"),
         "error",
       );
       return;
@@ -274,7 +287,9 @@ export default function ReciveStock() {
     if (!["Ordered", "Partially Received"].includes(selectedOrder.Status)) {
       Swal.fire(
         "Error!",
-        `Current status is ${selectedOrder.Status}. Please update the status to Ordered first.`,
+        t("receiveStockSetOrderedStatus", {
+          status: getStatusLabel(selectedOrder.Status),
+        }),
         "error",
       );
       return;
@@ -288,11 +303,9 @@ export default function ReciveStock() {
     }));
 
     if (productsToReceive.length === 0) {
-      Swal.fire("Error", "Please enter receive quantity", "error");
+      Swal.fire("Error", t("receiveStockEnterQuantity"), "error");
       return;
     }
-
-    // FRONTEND QUANTITY VALIDATION
 
     for (const item of productsToReceive) {
       const product = selectedOrder.Products.find(
@@ -309,7 +322,10 @@ export default function ReciveStock() {
       ) {
         Swal.fire(
           "Error",
-          `Invalid receive quantity for ${product.Product_Name}. Pending quantity is ${pending}.`,
+          t("receiveStockInvalidQuantity", {
+            product: product.Product_Name,
+            pending,
+          }),
           "error",
         );
         return;
@@ -318,12 +334,12 @@ export default function ReciveStock() {
 
     try {
       const confirm = await Swal.fire({
-        title: "Confirm Receive Stock?",
-        text: "Are you sure you want to receive this stock?",
+        title: t("receiveStockConfirmTitle"),
+        text: t("receiveStockConfirmMessage"),
         icon: "question",
         showCancelButton: true,
-        confirmButtonText: "Yes, Receive",
-        cancelButtonText: "Cancel",
+        confirmButtonText: t("receiveStockYesReceive"),
+        cancelButtonText: t("cancel"),
         confirmButtonColor: "#2e7d32",
       });
 
@@ -351,19 +367,17 @@ export default function ReciveStock() {
       setReceiveQty({});
 
       await Swal.fire({
-        title: "Success!",
-        text: res.data.message || "Stock received successfully!",
+        title: t("success"),
+        text: res.data.message || t("receiveStockSuccess"),
         icon: "success",
         confirmButtonColor: "#2e7d32",
       });
 
       navigate("/admin/home");
     } catch (er) {
-      // console.log(er);
-
       Swal.fire({
-        title: "Error!",
-        text: er.response?.data?.message || "Something went wrong!",
+        title: t("error"),
+        text: er.response?.data?.message || t("somethingWentWrong"),
         icon: "error",
         confirmButtonColor: "#d32f2f",
       });
@@ -406,8 +420,6 @@ export default function ReciveStock() {
     }
   };
 
-  // ================= COMMON PAPER STYLE =================
-
   const cardStyle = {
     p: { xs: 2, sm: 2.5, md: 3 },
     borderRadius: 3,
@@ -417,8 +429,6 @@ export default function ReciveStock() {
     boxSizing: "border-box",
   };
 
-  // ================= UI =================
-
   return (
     <AdminDrawer>
       <Box
@@ -426,152 +436,29 @@ export default function ReciveStock() {
           minHeight: "100vh",
           width: "100%",
           bgcolor: "#f7f7fc",
-          p: {
-            xs: 1.5,
-            sm: 2,
-            md: 3,
-            lg: 3.5,
-          },
+          p: { xs: 1.5, sm: 2, md: 3, lg: 3.5 },
           boxSizing: "border-box",
           overflowX: "hidden",
         }}
       >
-        {/* ================= HEADER ================= */}
         <PageHeader
-          title="recive stock"
-          subtitle="manage recive stock"
+          title={t("receiveStockPageTitle")}
+          subtitle={t("receiveStockPageSubtitle")}
           backPath="/admin/viewpurchaseorder"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
+            { label: t("dashboard"), path: "/admin/home" },
             {
-              label: "Purchase Order",
+              label: t("purchaseOrder"),
               path: "/admin/viewpurchaseorder",
             },
-            { label: "stock manegment" },
+            { label: t("receiveStockBreadcrumb") },
           ]}
         />
-        {/* <Box sx={{ mb: { xs: 2.5, md: 3.5 } }}>
-          <Button
-            variant="text"
-            size="small"
-            startIcon={<ArrowBackIcon />}
-            onClick={() => navigate(-1)}
-            sx={{
-              mb: 2,
-              color: "#6254e8",
-              fontWeight: 600,
-              textTransform: "none",
-              "&:hover": {
-                bgcolor: "#eeecff",
-              },
-            }}
-          >
-            Back
-          </Button>
 
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              flexWrap: "wrap",
-              gap: 2,
-            }}
-          >
-            <Box
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                gap: { xs: 1.5, sm: 2 },
-              }}
-            >
-              <Box
-                sx={{
-                  width: { xs: 48, sm: 58 },
-                  height: { xs: 48, sm: 58 },
-                  borderRadius: 3,
-                  bgcolor: "#eeecff",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                }}
-              >
-                <Inventory2OutlinedIcon
-                  sx={{
-                    fontSize: { xs: 28, sm: 34 },
-                    color: "#6254e8",
-                  }}
-                />
-              </Box>
+        {/* PURCHASE ORDER STATUS */}
 
-              <Box sx={{ minWidth: 0 }}>
-                <Typography
-                  fontWeight={800}
-                  color="#191944"
-                  sx={{
-                    fontSize: {
-                      xs: 23,
-                      sm: 28,
-                      md: 32,
-                    },
-                  }}
-                >
-                  Receive Stock
-                </Typography>
-
-                <Typography
-                  color="text.secondary"
-                  sx={{
-                    fontSize: {
-                      xs: 12,
-                      sm: 14,
-                    },
-                  }}
-                >
-                  Receive products and update inventory stock
-                </Typography>
-              </Box>
-            </Box>
-
-            <Box
-              sx={{
-                display: { xs: "none", sm: "block" },
-                bgcolor: "#fff",
-                px: 2,
-                py: 1.2,
-                borderRadius: 2,
-                border: "1px solid #e7e8f0",
-              }}
-            >
-              <Typography fontSize={11} color="#9295a7" fontWeight={600}>
-                INVENTORY MANAGEMENT
-              </Typography>
-
-              <Typography fontSize={13} color="#6254e8" fontWeight={700}>
-                Purchase / Receiving
-              </Typography>
-            </Box>
-          </Box>
-        </Box> */}
-
-        {/* ================= PURCHASE ORDER STATUS ================= */}
-
-        <Paper
-          elevation={0}
-          sx={{
-            ...cardStyle,
-            mb: 3,
-          }}
-        >
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 1.5,
-              mb: 3,
-            }}
-          >
+        <Paper elevation={0} sx={{ ...cardStyle, mb: 3 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 3 }}>
             <Box
               sx={{
                 width: 40,
@@ -588,11 +475,10 @@ export default function ReciveStock() {
 
             <Box>
               <Typography fontWeight={750} fontSize={17} color="#202342">
-                Purchase Order Status
+                {t("receiveStockOrderStatus")}
               </Typography>
-
               <Typography fontSize={12} color="#9295a7">
-                Select purchase order and manage its status
+                {t("receiveStockOrderStatusSubtitle")}
               </Typography>
             </Box>
           </Box>
@@ -600,16 +486,12 @@ export default function ReciveStock() {
           <Grid container spacing={2} sx={{ alignItems: "center" }}>
             <Grid size={{ xs: 12, sm: 6, md: 5 }}>
               <FormControl fullWidth>
-                <InputLabel>Select Purchase Order</InputLabel>
-
+                <InputLabel>{t("receiveStockSelectOrder")}</InputLabel>
                 <Select
                   value={selectedPO}
-                  label="Select Purchase Order"
+                  label={t("receiveStockSelectOrder")}
                   onChange={(e) => handleSelectPO(e.target.value)}
-                  sx={{
-                    borderRadius: 2,
-                    bgcolor: "#fafaff",
-                  }}
+                  sx={{ borderRadius: 2, bgcolor: "#fafaff" }}
                 >
                   {sellar.map((item) => (
                     <MenuItem key={item._id} value={item._id}>
@@ -622,27 +504,25 @@ export default function ReciveStock() {
 
             <Grid size={{ xs: 12, sm: 6, md: 4 }}>
               <FormControl fullWidth>
-                <InputLabel>Select Status</InputLabel>
-
+                <InputLabel>{t("receiveStockSelectStatus")}</InputLabel>
                 <Select
                   value={selectedStatus}
-                  label="Select Status"
+                  label={t("receiveStockSelectStatus")}
                   onChange={(e) => setSelectedStatus(e.target.value)}
                   disabled={
                     !selectedOrder ||
                     ["Received", "Cancelled"].includes(selectedOrder.Status)
                   }
-                  sx={{
-                    borderRadius: 2,
-                    bgcolor: "#fafaff",
-                  }}
+                  sx={{ borderRadius: 2, bgcolor: "#fafaff" }}
                 >
-                  <MenuItem value="Draft">Draft</MenuItem>
-                  <MenuItem value="Ordered">Ordered</MenuItem>
+                  <MenuItem value="Draft">{t("draft")}</MenuItem>
+                  <MenuItem value="Ordered">{t("stockStatusOrdered")}</MenuItem>
                   <MenuItem value="Partially Received">
-                    Partially Received
+                    {t("stockStatusPartiallyReceived")}
                   </MenuItem>
-                  <MenuItem value="Cancelled">Cancelled</MenuItem>
+                  <MenuItem value="Cancelled">
+                    {t("stockStatusCancelled")}
+                  </MenuItem>
                 </Select>
               </FormControl>
             </Grid>
@@ -664,40 +544,29 @@ export default function ReciveStock() {
                   fontWeight: 700,
                   bgcolor: "#6254e8",
                   boxShadow: "0 4px 12px rgba(98,84,232,0.18)",
-                  "&:hover": {
-                    bgcolor: "#5142c5",
-                  },
+                  "&:hover": { bgcolor: "#5142c5" },
                   "&.Mui-disabled": {
                     bgcolor: "#e7e7ed",
                     color: "#999",
                   },
                 }}
               >
-                Update Status
+                {t("receiveStockUpdateStatusButton")}
               </Button>
             </Grid>
           </Grid>
         </Paper>
 
-        {/* ================= ORDER & SUPPLIER DETAILS ================= */}
+        {/* ORDER & SUPPLIER DETAILS */}
 
         <Grid
           container
           spacing={{ xs: 2, md: 3 }}
           sx={{ mb: 3, alignItems: "stretch" }}
         >
-          {/* PURCHASE ORDER INFORMATION */}
-
           <Grid size={{ xs: 12, md: 7 }}>
             <Paper elevation={0} sx={cardStyle}>
-              <Box
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 1.5,
-                  mb: 3,
-                }}
-              >
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 3 }}>
                 <Box
                   sx={{
                     width: 42,
@@ -714,11 +583,10 @@ export default function ReciveStock() {
 
                 <Box>
                   <Typography fontWeight={750} fontSize={17} color="#202342">
-                    Purchase Order Information
+                    {t("receiveStockOrderInformation")}
                   </Typography>
-
                   <Typography fontSize={12} color="#9295a7">
-                    Order overview and delivery information
+                    {t("receiveStockOrderInformationSubtitle")}
                   </Typography>
                 </Box>
               </Box>
@@ -726,24 +594,16 @@ export default function ReciveStock() {
               <Grid container spacing={{ xs: 1.5, sm: 2 }}>
                 {[
                   {
-                    label: "PO Number",
+                    label: t("receiveStockPONumber"),
                     value: selectedOrder?.PO_Number,
                   },
                   {
-                    label: "Order Date",
-                    value: selectedOrder?.Order_Date
-                      ? new Date(selectedOrder.Order_Date).toLocaleDateString(
-                          "en-IN",
-                        )
-                      : "-",
+                    label: t("orderDate"),
+                    value: formatDate(selectedOrder?.Order_Date),
                   },
                   {
-                    label: "Expected Delivery",
-                    value: selectedOrder?.Expected_Delivery_Date
-                      ? new Date(
-                          selectedOrder.Expected_Delivery_Date,
-                        ).toLocaleDateString("en-IN")
-                      : "-",
+                    label: t("expectedDeliveryDate"),
+                    value: formatDate(selectedOrder?.Expected_Delivery_Date),
                   },
                 ].map((item) => (
                   <Grid size={{ xs: 12, sm: 4 }} key={item.label}>
@@ -760,14 +620,11 @@ export default function ReciveStock() {
                       <Typography fontSize={12} color="#9295a7" mb={1}>
                         {item.label}
                       </Typography>
-
                       <Typography
                         fontSize={14}
                         fontWeight={700}
                         color="#252744"
-                        sx={{
-                          overflowWrap: "anywhere",
-                        }}
+                        sx={{ overflowWrap: "anywhere" }}
                       >
                         {item.value || "-"}
                       </Typography>
@@ -776,19 +633,16 @@ export default function ReciveStock() {
                 ))}
 
                 <Grid size={12}>
-                  <Box
-                    sx={{
-                      p: 2,
-                      bgcolor: "#f8f8fd",
-                      borderRadius: 2,
-                    }}
-                  >
+                  <Box sx={{ p: 2, bgcolor: "#f8f8fd", borderRadius: 2 }}>
                     <Typography fontSize={12} color="#9295a7" mb={1}>
-                      Current PO Status
+                      {t("receiveStockCurrentPOStatus")}
                     </Typography>
-
                     <Chip
-                      label={selectedOrder?.Status || "Not Selected"}
+                      label={
+                        selectedOrder
+                          ? getStatusLabel(selectedOrder.Status)
+                          : t("receiveStockNotSelected")
+                      }
                       size="small"
                       sx={{
                         ...getStatusColor(selectedOrder?.Status),
@@ -806,14 +660,7 @@ export default function ReciveStock() {
 
           <Grid size={{ xs: 12, md: 5 }}>
             <Paper elevation={0} sx={cardStyle}>
-              <Box
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 1.5,
-                  mb: 3,
-                }}
-              >
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 3 }}>
                 <Box
                   sx={{
                     width: 42,
@@ -830,11 +677,10 @@ export default function ReciveStock() {
 
                 <Box>
                   <Typography fontWeight={750} fontSize={17} color="#202342">
-                    Supplier Details
+                    {t("supplierDetails")}
                   </Typography>
-
                   <Typography fontSize={12} color="#9295a7">
-                    Supplier contact information
+                    {t("receiveStockSupplierSubtitle")}
                   </Typography>
                 </Box>
               </Box>
@@ -851,23 +697,23 @@ export default function ReciveStock() {
 
               {[
                 {
-                  label: "Company",
+                  label: t("companyName"),
                   value: selectedOrder?.Wholesaler_ID?.Company_Name,
                 },
                 {
-                  label: "Contact Person",
+                  label: t("contactPerson"),
                   value: selectedOrder?.Wholesaler_ID?.Contact_person,
                 },
                 {
-                  label: "Mobile Number",
+                  label: t("mobileNumber"),
                   value: selectedOrder?.Wholesaler_ID?.Mobile_number,
                 },
                 {
-                  label: "Email",
+                  label: t("email"),
                   value: selectedOrder?.Wholesaler_ID?.Email,
                 },
                 {
-                  label: "Address",
+                  label: t("address"),
                   value: selectedOrder?.Wholesaler_ID?.Address,
                 },
               ].map((item, index) => (
@@ -884,9 +730,7 @@ export default function ReciveStock() {
                     <Typography
                       fontSize={13}
                       color="#9295a7"
-                      sx={{
-                        flexShrink: 0,
-                      }}
+                      sx={{ flexShrink: 0 }}
                     >
                       {item.label}
                     </Typography>
@@ -904,7 +748,6 @@ export default function ReciveStock() {
                       {item.value || "-"}
                     </Typography>
                   </Box>
-
                   {index !== 4 && <Divider sx={{ borderColor: "#f0f0f5" }} />}
                 </React.Fragment>
               ))}
@@ -912,15 +755,11 @@ export default function ReciveStock() {
           </Grid>
         </Grid>
 
-        {/* ================= PRODUCT RECEIVING TABLE ================= */}
+        {/* PRODUCT RECEIVING TABLE */}
 
         <Paper
           elevation={0}
-          sx={{
-            ...cardStyle,
-            mb: 3,
-            height: "auto",
-          }}
+          sx={{ ...cardStyle, mb: 3, height: "auto" }}
         >
           <Box
             sx={{
@@ -932,13 +771,7 @@ export default function ReciveStock() {
               mb: 3,
             }}
           >
-            <Box
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                gap: 1.5,
-              }}
-            >
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
               <Box
                 sx={{
                   width: 42,
@@ -955,18 +788,19 @@ export default function ReciveStock() {
 
               <Box>
                 <Typography fontWeight={750} fontSize={17} color="#202342">
-                  Product Receiving Details
+                  {t("receiveStockProductDetails")}
                 </Typography>
-
                 <Typography fontSize={12} color="#9295a7">
-                  Enter received quantity for each product
+                  {t("receiveStockProductDetailsSubtitle")}
                 </Typography>
               </Box>
             </Box>
 
             {selectedOrder && (
               <Chip
-                label={`${selectedOrder.Products?.length || 0} Products`}
+                label={t("receiveStockProductCount", {
+                  count: selectedOrder.Products?.length || 0,
+                })}
                 size="small"
                 sx={{
                   bgcolor: "#eeecff",
@@ -983,23 +817,14 @@ export default function ReciveStock() {
               overflowX: "auto",
               border: "1px solid #ededf4",
               borderRadius: 2,
-              "&::-webkit-scrollbar": {
-                height: 6,
-              },
+              "&::-webkit-scrollbar": { height: 6 },
               "&::-webkit-scrollbar-thumb": {
                 bgcolor: "#c9c5ed",
                 borderRadius: 5,
               },
             }}
           >
-            <Table
-              sx={{
-                minWidth: {
-                  xs: 750,
-                  sm: 750,
-                },
-              }}
-            >
+            <Table sx={{ minWidth: { xs: 750, sm: 750 } }}>
               <TableHead>
                 <TableRow
                   sx={{
@@ -1016,11 +841,11 @@ export default function ReciveStock() {
                 >
                   {[
                     "#",
-                    "Product",
-                    "Ordered Qty",
-                    "Received Qty",
-                    "Pending Qty",
-                    "Receive Now",
+                    t("productName"),
+                    t("receiveStockOrderedQty"),
+                    t("receiveStockReceivedQty"),
+                    t("receiveStockPendingQty"),
+                    t("receiveStockReceiveNow"),
                   ].map((heading) => (
                     <TableCell key={heading}>{heading}</TableCell>
                   ))}
@@ -1037,7 +862,8 @@ export default function ReciveStock() {
                         item.Received_Quantity || 0,
                       );
 
-                      const pending = Number(item.Quantity) - alreadyReceived;
+                      const pending =
+                        Number(item.Quantity) - alreadyReceived;
 
                       return (
                         <TableRow
@@ -1048,9 +874,7 @@ export default function ReciveStock() {
                               fontSize: 13,
                               borderBottom: "1px solid #f0f0f5",
                             },
-                            "&:hover": {
-                              bgcolor: "#fafaff",
-                            },
+                            "&:hover": { bgcolor: "#fafaff" },
                           }}
                         >
                           <TableCell>
@@ -1095,7 +919,7 @@ export default function ReciveStock() {
                               type="number"
                               size="small"
                               value={receiveQty[item._id] || ""}
-                              placeholder="Receive Qty"
+                              placeholder={t("receiveStockQuantityPlaceholder")}
                               onChange={(e) =>
                                 handleReceiveQty(
                                   item._id,
@@ -1104,19 +928,18 @@ export default function ReciveStock() {
                                 )
                               }
                               slotProps={{
-                                min: 0,
-                                max: pending,
-                                step: 1,
+                                htmlInput: {
+                                  min: 0,
+                                  max: pending,
+                                  step: 1,
+                                },
                               }}
                               disabled={
                                 pending <= 0 ||
                                 selectedOrder.Status === "Received"
                               }
                               sx={{
-                                width: {
-                                  xs: 120,
-                                  sm: 145,
-                                },
+                                width: { xs: 120, sm: 145 },
                                 "& .MuiOutlinedInput-root": {
                                   borderRadius: 2,
                                   bgcolor: "#fafaff",
@@ -1133,26 +956,15 @@ export default function ReciveStock() {
           </TableContainer>
 
           {!selectedOrder && (
-            <Box
-              sx={{
-                textAlign: "center",
-                py: 5,
-              }}
-            >
+            <Box sx={{ textAlign: "center", py: 5 }}>
               <Inventory2OutlinedIcon
-                sx={{
-                  fontSize: 45,
-                  color: "#c8c8d8",
-                  mb: 1,
-                }}
+                sx={{ fontSize: 45, color: "#c8c8d8", mb: 1 }}
               />
-
               <Typography fontWeight={700} color="#777b91">
-                No Purchase Order Selected
+                {t("receiveStockNoOrderSelected")}
               </Typography>
-
               <Typography fontSize={13} color="#a0a2b2" mt={0.5}>
-                Please select a Purchase Order to view receiving details.
+                {t("receiveStockSelectOrderToView")}
               </Typography>
             </Box>
           )}
@@ -1161,41 +973,26 @@ export default function ReciveStock() {
             !["Ordered", "Partially Received", "Received"].includes(
               selectedOrder.Status,
             ) && (
-              <Box
-                sx={{
-                  textAlign: "center",
-                  py: 4,
-                }}
-              >
+              <Box sx={{ textAlign: "center", py: 4 }}>
                 <Typography fontWeight={600} color="#777b91">
-                  Current status: {selectedOrder.Status}
+                  {t("receiveStockCurrentStatus", {
+                    status: getStatusLabel(selectedOrder.Status),
+                  })}
                 </Typography>
-
                 <Typography fontSize={13} color="#a0a2b2" mt={1}>
-                  Please update the status to Ordered before receiving stock.
+                  {t("receiveStockUpdateToOrdered")}
                 </Typography>
               </Box>
             )}
         </Paper>
 
-        {/* ================= RECEIVING SUMMARY ================= */}
+        {/* RECEIVING SUMMARY */}
 
         <Paper
           elevation={0}
-          sx={{
-            ...cardStyle,
-            mb: 3,
-            height: "auto",
-          }}
+          sx={{ ...cardStyle, mb: 3, height: "auto" }}
         >
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 1.5,
-              mb: 3,
-            }}
-          >
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 3 }}>
             <Box
               sx={{
                 width: 42,
@@ -1212,11 +1009,10 @@ export default function ReciveStock() {
 
             <Box>
               <Typography fontWeight={750} fontSize={17} color="#202342">
-                Receiving Summary
+                {t("receiveStockSummary")}
               </Typography>
-
               <Typography fontSize={12} color="#9295a7">
-                Overview of stock receiving quantities
+                {t("receiveStockSummarySubtitle")}
               </Typography>
             </Box>
           </Box>
@@ -1224,25 +1020,25 @@ export default function ReciveStock() {
           <Grid container spacing={2}>
             {[
               {
-                label: "Total Ordered Quantity",
+                label: t("receiveStockTotalOrdered"),
                 value: totalOrdered,
                 color: "#6254e8",
                 bg: "#eeecff",
               },
               {
-                label: "Already Received",
+                label: t("receiveStockAlreadyReceived"),
                 value: totalReceived,
                 color: "#21834b",
                 bg: "#e7f7ed",
               },
               {
-                label: "Current Receive",
+                label: t("receiveStockCurrentReceive"),
                 value: totalCurrentReceive,
                 color: "#2685e8",
                 bg: "#e9f3ff",
               },
               {
-                label: "Remaining Quantity",
+                label: t("receiveStockRemainingQuantity"),
                 value: remainingQuantity,
                 color: "#bd790c",
                 bg: "#fff4df",
@@ -1270,10 +1066,7 @@ export default function ReciveStock() {
                   </Typography>
 
                   <Typography
-                    fontSize={{
-                      xs: 26,
-                      sm: 30,
-                    }}
+                    fontSize={{ xs: 26, sm: 30 }}
                     fontWeight={800}
                     color={item.color}
                   >
@@ -1281,7 +1074,7 @@ export default function ReciveStock() {
                   </Typography>
 
                   <Typography fontSize={11} color="#85899e" mt={0.5}>
-                    Units
+                    {t("receiveStockUnits")}
                   </Typography>
                 </Box>
               </Grid>
@@ -1289,7 +1082,7 @@ export default function ReciveStock() {
           </Grid>
         </Paper>
 
-        {/* ================= FOOTER ACTIONS ================= */}
+        {/* FOOTER ACTIONS */}
 
         <Paper
           elevation={0}
@@ -1298,15 +1091,9 @@ export default function ReciveStock() {
             borderRadius: 3,
             border: "1px solid #e5e5f2",
             display: "flex",
-            flexDirection: {
-              xs: "column-reverse",
-              sm: "row",
-            },
+            flexDirection: { xs: "column-reverse", sm: "row" },
             justifyContent: "space-between",
-            alignItems: {
-              xs: "stretch",
-              sm: "center",
-            },
+            alignItems: { xs: "stretch", sm: "center" },
             gap: 2,
             width: "100%",
             boxSizing: "border-box",
@@ -1318,9 +1105,7 @@ export default function ReciveStock() {
             startIcon={<DescriptionOutlinedIcon />}
             onClick={() => navigate("/admin/viewpurchaseorder")}
             sx={{
-              maxWidth: {
-                sm: 240,
-              },
+              maxWidth: { sm: 240 },
               textTransform: "none",
               borderRadius: 2,
               px: 3,
@@ -1334,7 +1119,7 @@ export default function ReciveStock() {
               },
             }}
           >
-            View Purchase Order
+            {t("receiveStockViewPurchaseOrder")}
           </Button>
 
           <Button
@@ -1344,13 +1129,13 @@ export default function ReciveStock() {
             disabled={
               !selectedPO ||
               totalCurrentReceive <= 0 ||
-              !["Ordered", "Partially Received"].includes(selectedOrder?.Status)
+              !["Ordered", "Partially Received"].includes(
+                selectedOrder?.Status,
+              )
             }
             onClick={Handlrecivestock}
             sx={{
-              maxWidth: {
-                sm: 270,
-              },
+              maxWidth: { sm: 270 },
               textTransform: "none",
               borderRadius: 2,
               px: 3,
@@ -1358,16 +1143,14 @@ export default function ReciveStock() {
               fontWeight: 700,
               bgcolor: "#6254e8",
               boxShadow: "0 5px 15px rgba(98,84,232,0.2)",
-              "&:hover": {
-                bgcolor: "#5142c5",
-              },
+              "&:hover": { bgcolor: "#5142c5" },
               "&.Mui-disabled": {
                 bgcolor: "#e7e7ed",
                 color: "#999",
               },
             }}
           >
-            Confirm Receive Stock
+            {t("receiveStockConfirmButton")}
           </Button>
         </Paper>
       </Box>

@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
+
 import AdminDrawer from "../Admin/AdminDrawer";
 
 import Box from "@mui/material/Box";
@@ -10,8 +12,6 @@ import MenuItem from "@mui/material/MenuItem";
 import Divider from "@mui/material/Divider";
 import Stack from "@mui/material/Stack";
 import Avatar from "@mui/material/Avatar";
-import Breadcrumbs from "@mui/material/Breadcrumbs";
-import Link from "@mui/material/Link";
 import InputAdornment from "@mui/material/InputAdornment";
 import Chip from "@mui/material/Chip";
 import Alert from "@mui/material/Alert";
@@ -32,8 +32,9 @@ import { useNavigate } from "react-router-dom";
 import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function Add() {
+  const { t } = useTranslation();
+
   const navigate = useNavigate();
-  const api_url = import.meta.env.VITE_API_URL;
 
   const initialForm = {
     Wholesaler_Name: "",
@@ -54,52 +55,52 @@ export default function Add() {
     const error = {};
 
     if (!wholesellar.Wholesaler_Name.trim()) {
-      error.Wholesaler_Name = "Wholesaler name is required";
+      error.Wholesaler_Name = t("addWholesalerNameRequired");
     } else if (wholesellar.Wholesaler_Name.trim().length < 3) {
-      error.Wholesaler_Name = "Wholesaler name must be at least 3 characters";
+      error.Wholesaler_Name = t("addWholesalerNameMinLength");
     }
 
     if (!wholesellar.Company_Name.trim()) {
-      error.Company_Name = "Company name is required";
+      error.Company_Name = t("addWholesalerCompanyRequired");
     } else if (wholesellar.Company_Name.trim().length < 3) {
-      error.Company_Name = "Company name must be at least 3 characters";
+      error.Company_Name = t("addWholesalerCompanyMinLength");
     }
 
     if (!wholesellar.Contact_person.trim()) {
-      error.Contact_person = "Contact person is required";
+      error.Contact_person = t("addWholesalerContactRequired");
     } else if (wholesellar.Contact_person.trim().length < 3) {
-      error.Contact_person = "Contact person must be at least 3 characters";
+      error.Contact_person = t("addWholesalerContactMinLength");
     }
 
     if (!wholesellar.Mobile_number.trim()) {
-      error.Mobile_number = "Mobile number is required";
+      error.Mobile_number = t("addWholesalerMobileRequired");
     } else if (!/^[6-9]\d{9}$/.test(wholesellar.Mobile_number)) {
-      error.Mobile_number = "Enter a valid 10 digit mobile number";
+      error.Mobile_number = t("addWholesalerMobileInvalid");
     }
 
     if (!wholesellar.Email.trim()) {
-      error.Email = "Email is required";
+      error.Email = t("addWholesalerEmailRequired");
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(wholesellar.Email)) {
-      error.Email = "Enter a valid email address";
+      error.Email = t("addWholesalerEmailInvalid");
     }
 
     if (!wholesellar.Address.trim()) {
-      error.Address = "Address is required";
+      error.Address = t("addWholesalerAddressRequired");
     } else if (wholesellar.Address.trim().length < 5) {
-      error.Address = "Address must be at least 5 characters";
+      error.Address = t("addWholesalerAddressMinLength");
     }
 
     if (
       wholesellar.GST_Number.trim() &&
       !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(
-        wholesellar.GST_Number.trim().toUpperCase(),
+        wholesellar.GST_Number.trim().toUpperCase()
       )
     ) {
-      error.GST_Number = "Enter a valid GST number";
+      error.GST_Number = t("addWholesalerGSTInvalid");
     }
 
     if (!["Active", "Inactive"].includes(wholesellar.status)) {
-      error.status = "Please select a valid status";
+      error.status = t("addWholesalerStatusInvalid");
     }
 
     setvalidate(error);
@@ -129,8 +130,8 @@ export default function Add() {
     if (!isValid) {
       Swal.fire({
         icon: "warning",
-        title: "Validation Error",
-        text: "Please fill all fields correctly.",
+        title: t("validationError"),
+        text: t("addWholesalerFillFieldsCorrectly"),
         confirmButtonColor: "#3730a3",
       });
       return;
@@ -141,8 +142,9 @@ export default function Add() {
 
       Swal.fire({
         icon: "success",
-        title: "Success!",
-        text: res.data.message || "Wholesaler added successfully.",
+        title: t("success"),
+        text:
+          res.data.message || t("addWholesalerAddedSuccessfully"),
         confirmButtonColor: "#16a34a",
       });
 
@@ -153,9 +155,11 @@ export default function Add() {
     } catch (er) {
       Swal.fire({
         icon: "error",
-        title: "Error!",
+        title: t("error"),
         text:
-          er.response?.data?.message || er.message || "Something went wrong.",
+          er.response?.data?.message ||
+          er.message ||
+          t("somethingWentWrong"),
         confirmButtonColor: "#dc2626",
       });
     }
@@ -208,18 +212,19 @@ export default function Add() {
         }}
       >
         <PageHeader
-          // title="Add Wholesaler"
-          // subtitle="Create and manage your business supplier information."
           backPath="/admin/viewsellar"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
-
-            { label: "view wholsellar", path: "/admin/viewsellar" },
+            { label: t("dashboard"), path: "/admin/home" },
             {
-              label: "Add wholsellar",
+              label: t("addWholesalerViewWholesalers"),
+              path: "/admin/viewsellar",
+            },
+            {
+              label: t("addWholesalerAddWholesaler"),
             },
           ]}
         />
+
         <Box sx={{ maxWidth: 1200, mx: "auto" }}>
           {/* PAGE HEADER */}
           <Stack
@@ -240,11 +245,11 @@ export default function Add() {
                   letterSpacing: "-0.7px",
                 }}
               >
-                Add Wholesaler
+                {t("addWholesalerAddWholesaler")}
               </Typography>
 
               <Typography color="#64748b" fontSize={14} sx={{ mt: 0.7 }}>
-                Create and manage your business supplier information.
+                {t("addWholesalerPageSubtitle")}
               </Typography>
             </Box>
           </Stack>
@@ -283,16 +288,16 @@ export default function Add() {
 
               <Box sx={{ flex: 1 }}>
                 <Typography fontSize={19} fontWeight={750} color="#172554">
-                  Wholesaler Details
+                  {t("addWholesalerDetails")}
                 </Typography>
 
                 <Typography fontSize={13} color="#64748b" sx={{ mt: 0.4 }}>
-                  Fill in the details to register a new wholesaler.
+                  {t("addWholesalerDetailsSubtitle")}
                 </Typography>
               </Box>
 
               <Chip
-                label="New Entry"
+                label={t("addWholesalerNewEntry")}
                 sx={{
                   bgcolor: "#e0e7ff",
                   color: "#3730a3",
@@ -308,7 +313,7 @@ export default function Add() {
               {/* VALIDATION ALERT */}
               {Object.keys(validate).some((key) => validate[key]) && (
                 <Alert severity="error" sx={{ mb: 2 }}>
-                  Please correct the errors in the form.
+                  {t("addWholesalerCorrectFormErrors")}
                 </Alert>
               )}
 
@@ -331,11 +336,11 @@ export default function Add() {
 
                 <Box>
                   <Typography sx={sectionTitle}>
-                    Business Information
+                    {t("addWholesalerBusinessInformation")}
                   </Typography>
 
                   <Typography fontSize={12.5} color="#64748b">
-                    Enter wholesaler and company details
+                    {t("addWholesalerBusinessSubtitle")}
                   </Typography>
                 </Box>
               </Stack>
@@ -345,8 +350,8 @@ export default function Add() {
                 <TextField
                   fullWidth
                   required
-                  label="Wholesaler Name"
-                  placeholder="Enter wholesaler name"
+                  label={t("addWholesalerName")}
+                  placeholder={t("addWholesalerNamePlaceholder")}
                   sx={inputStyle}
                   name="Wholesaler_Name"
                   value={wholesellar.Wholesaler_Name}
@@ -359,8 +364,8 @@ export default function Add() {
                 <TextField
                   fullWidth
                   required
-                  label="Company Name"
-                  placeholder="Enter company name"
+                  label={t("addWholesalerCompanyName")}
+                  placeholder={t("addWholesalerCompanyPlaceholder")}
                   value={wholesellar.Company_Name}
                   name="Company_Name"
                   onChange={handlchange}
@@ -399,10 +404,12 @@ export default function Add() {
                 </Avatar>
 
                 <Box>
-                  <Typography sx={sectionTitle}>Contact Information</Typography>
+                  <Typography sx={sectionTitle}>
+                    {t("addWholesalerContactInformation")}
+                  </Typography>
 
                   <Typography fontSize={12.5} color="#64748b">
-                    Add contact person and communication details
+                    {t("addWholesalerContactSubtitle")}
                   </Typography>
                 </Box>
               </Stack>
@@ -412,8 +419,8 @@ export default function Add() {
                 <TextField
                   fullWidth
                   required
-                  label="Contact Person"
-                  placeholder="Enter contact person"
+                  label={t("addWholesalerContactPerson")}
+                  placeholder={t("addWholesalerContactPlaceholder")}
                   sx={inputStyle}
                   name="Contact_person"
                   value={wholesellar.Contact_person}
@@ -435,8 +442,8 @@ export default function Add() {
                 <TextField
                   fullWidth
                   required
-                  label="Mobile Number"
-                  placeholder="Enter mobile number"
+                  label={t("phoneNumber")}
+                  placeholder={t("addWholesalerMobilePlaceholder")}
                   sx={inputStyle}
                   name="Mobile_number"
                   value={wholesellar.Mobile_number}
@@ -461,8 +468,8 @@ export default function Add() {
                 <TextField
                   fullWidth
                   required
-                  label="Email Address"
-                  placeholder="example@company.com"
+                  label={t("email")}
+                  placeholder={t("addWholesalerEmailPlaceholder")}
                   sx={inputStyle}
                   name="Email"
                   value={wholesellar.Email}
@@ -483,8 +490,8 @@ export default function Add() {
                 {/* GST NUMBER */}
                 <TextField
                   fullWidth
-                  label="GST Number"
-                  placeholder="Enter GST number"
+                  label={t("addWholesalerGSTNumber")}
+                  placeholder={t("addWholesalerGSTPlaceholder")}
                   sx={inputStyle}
                   name="GST_Number"
                   value={wholesellar.GST_Number}
@@ -526,10 +533,12 @@ export default function Add() {
                 </Avatar>
 
                 <Box>
-                  <Typography sx={sectionTitle}>Address & Status</Typography>
+                  <Typography sx={sectionTitle}>
+                    {t("addWholesalerAddressStatus")}
+                  </Typography>
 
                   <Typography fontSize={12.5} color="#64748b">
-                    Provide business location and account status
+                    {t("addWholesalerAddressSubtitle")}
                   </Typography>
                 </Box>
               </Stack>
@@ -550,8 +559,8 @@ export default function Add() {
                   required
                   multiline
                   rows={3}
-                  label="Complete Address"
-                  placeholder="Enter street, city, state and postal code"
+                  label={t("addWholesalerCompleteAddress")}
+                  placeholder={t("addWholesalerAddressPlaceholder")}
                   name="Address"
                   value={wholesellar.Address}
                   onChange={handlchange}
@@ -570,7 +579,7 @@ export default function Add() {
                 <TextField
                   select
                   fullWidth
-                  label="Wholesaler Status"
+                  label={t("addWholesalerStatus")}
                   name="status"
                   value={wholesellar.status}
                   onChange={handlchange}
@@ -581,8 +590,13 @@ export default function Add() {
                     alignSelf: "start",
                   }}
                 >
-                  <MenuItem value="Active">Active</MenuItem>
-                  <MenuItem value="Inactive">Inactive</MenuItem>
+                  <MenuItem value="Active">
+                    {t("addWholesalerActive")}
+                  </MenuItem>
+
+                  <MenuItem value="Inactive">
+                    {t("addWholesalerInactive")}
+                  </MenuItem>
                 </TextField>
               </Box>
 
@@ -598,7 +612,7 @@ export default function Add() {
                 }}
               >
                 <Typography fontSize={12.5} color="#64748b">
-                  * Required fields must be completed.
+                  {t("addWholesalerRequiredFieldsNote")}
                 </Typography>
 
                 <Stack
@@ -622,7 +636,7 @@ export default function Add() {
                       borderColor: "#d1d5db",
                     }}
                   >
-                    Cancel
+                    {t("addWholesalerCancel")}
                   </Button>
 
                   <Button
@@ -643,7 +657,7 @@ export default function Add() {
                       },
                     }}
                   >
-                    Save Wholesaler
+                    {t("addWholesalerSave")}
                   </Button>
                 </Stack>
               </Stack>
@@ -655,7 +669,7 @@ export default function Add() {
             color="#94a3b8"
             sx={{ mt: 3, textAlign: "center" }}
           >
-            Wholesaler Management • Admin Dashboard
+            {t("addWholesalerFooter")}
           </Typography>
         </Box>
       </Box>

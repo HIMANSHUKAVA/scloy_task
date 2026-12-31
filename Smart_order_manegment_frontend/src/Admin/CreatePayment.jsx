@@ -1,6 +1,7 @@
 import api from "../axiosInstance";
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
@@ -33,6 +34,8 @@ import AdminDrawer from "./AdminDrawer";
 import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function CreatePayment() {
+  const { t, i18n } = useTranslation();
+
   const [deta, setdeta] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -41,12 +44,10 @@ export default function CreatePayment() {
   const [paymentMethod, setPaymentMethod] = useState("Bank Transfer");
   const [notes, setNotes] = useState("");
 
-  // Cashgram details
   const [paymentId, setPaymentId] = useState("");
   const [cashgramId, setCashgramId] = useState("");
   const [cashgramLink, setCashgramLink] = useState("");
 
-  // Payment status
   const [paymentStatus, setPaymentStatus] = useState("");
   const [paying, setPaying] = useState(false);
   const [verifying, setVerifying] = useState(false);
@@ -55,13 +56,14 @@ export default function CreatePayment() {
   const { id } = useParams();
   const location = useLocation();
 
-  const api_url = import.meta.env.VITE_API_URL;
-
   const isFromOrder = location.state?.from === "view payment";
 
-  // --------------------------------
-  // FETCH PURCHASE ORDER
-  // --------------------------------
+  const dateLocale =
+    i18n.language === "hi"
+      ? "hi-IN"
+      : i18n.language === "gu"
+        ? "gu-IN"
+        : "en-IN";
 
   useEffect(() => {
     const fetchPurchaseOrder = async () => {
@@ -69,23 +71,20 @@ export default function CreatePayment() {
 
       try {
         const res = await api.get(`/purchase/viewpurchaseorder/${id}`);
-
         setdeta(res.data.data);
       } catch (error) {
-        // console.error("Purchase Order Error:", error);
+        if (error.response?.data?.code === "SESSION_REPLACED") {
+          return;
+        }
 
-        // Swal.fire({
-        //   title: "Error",
-        //   text:
-        //     error.response?.data?.message || "Unable to load purchase order.",
-        //   icon: "error",
-        //   confirmButtonColor: "#4F46E5",
-        // });
-
-
-      if (error.response?.data?.code === "SESSION_REPLACED") {
-        return;
-      }
+        Swal.fire({
+          title: t("error"),
+          text:
+            error.response?.data?.message ||
+            t("unableToLoadPurchaseOrder"),
+          icon: "error",
+          confirmButtonColor: "#4F46E5",
+        });
       } finally {
         setLoading(false);
       }
@@ -96,11 +95,7 @@ export default function CreatePayment() {
     } else {
       setLoading(false);
     }
-  }, [id]);
-
-  // --------------------------------
-  // CURRENCY FORMAT
-  // --------------------------------
+  }, [id, t]);
 
   const formatAmount = (amount) => {
     return Number(amount || 0).toLocaleString("en-IN", {
@@ -108,9 +103,24 @@ export default function CreatePayment() {
     });
   };
 
-  // --------------------------------
-  // LOADING
-  // --------------------------------
+  const formatDate = (date) => {
+    if (!date) return "-";
+
+    return new Date(date).toLocaleDateString(dateLocale);
+  };
+
+  const getPaymentStatusLabel = (status) => {
+    const statusMap = {
+      Paid: "paid",
+      "Partially Paid": "partiallyPaid",
+      Unpaid: "unpaid",
+      Pending: "pending",
+      Success: "success",
+      Failed: "failed",
+    };
+
+    return statusMap[status] ? t(statusMap[status]) : status || t("unpaid");
+  };
 
   if (loading) {
     return (
@@ -126,21 +136,17 @@ export default function CreatePayment() {
       >
         <CircularProgress />
         <Typography color="text.secondary">
-          Loading Purchase Order...
+          {t("loadingPurchaseOrder")}
         </Typography>
       </Box>
     );
   }
 
-  // --------------------------------
-  // DATA NOT FOUND
-  // --------------------------------
-
   if (!deta) {
     return (
       <Box sx={{ p: 4, textAlign: "center" }}>
         <Typography variant="h6" fontWeight={700}>
-          Purchase Order Not Found
+          {t("purchaseOrderNotFound")}
         </Typography>
 
         <Button
@@ -148,15 +154,11 @@ export default function CreatePayment() {
           onClick={() => navigate(-1)}
           sx={{ mt: 2, textTransform: "none" }}
         >
-          Go Back
+          {t("goBack")}
         </Button>
       </Box>
     );
   }
-
-  // --------------------------------
-  // PAYMENT CALCULATIONS
-  // --------------------------------
 
   const totalAmount = Number(deta.Grand_Total || 0);
   const totalPaid = Number(deta.Total_Paid || 0);
@@ -175,15 +177,11 @@ export default function CreatePayment() {
 
   const wholesaler = deta.Wholesaler_ID || {};
 
-  // --------------------------------
-  // CREATE CASHGRAM
-  // --------------------------------
-
   const handleCreateCashgram = async () => {
     if (remainingAmount <= 0) {
       return Swal.fire({
-        title: "Already Paid",
-        text: "No remaining amount for this purchase order.",
+        title: t("alreadyPaid"),
+        text: t("noRemainingAmountForPurchaseOrder"),
         icon: "info",
         confirmButtonColor: "#4F46E5",
       });
@@ -191,8 +189,8 @@ export default function CreatePayment() {
 
     if (!Number.isFinite(currentAmount) || currentAmount < 1) {
       return Swal.fire({
-        title: "Invalid Amount",
-        text: "Please enter a valid payment amount.",
+        title: t("invalidAmount"),
+        text: t("pleaseEnterValidPaymentAmount"),
         icon: "warning",
         confirmButtonColor: "#4F46E5",
       });
@@ -200,8 +198,8 @@ export default function CreatePayment() {
 
     if (currentAmount > remainingAmount) {
       return Swal.fire({
-        title: "Amount Exceeded",
-        text: "Payment amount cannot exceed remaining amount.",
+        title: t("amountExceeded"),
+        text: t("paymentAmountCannotExceedRemaining"),
         icon: "warning",
         confirmButtonColor: "#4F46E5",
       });
@@ -209,8 +207,8 @@ export default function CreatePayment() {
 
     if (!wholesaler._id) {
       return Swal.fire({
-        title: "Wholesaler Not Found",
-        text: "Purchase order does not contain wholesaler details.",
+        title: t("wholesalerNotFound"),
+        text: t("purchaseOrderMissingWholesalerDetails"),
         icon: "error",
         confirmButtonColor: "#4F46E5",
       });
@@ -218,27 +216,27 @@ export default function CreatePayment() {
 
     if (!wholesaler.Mobile_number) {
       return Swal.fire({
-        title: "Mobile Number Required",
-        text: "Please add a mobile number to the wholesaler record.",
+        title: t("mobileNumberRequired"),
+        text: t("pleaseAddWholesalerMobileNumber"),
         icon: "warning",
         confirmButtonColor: "#4F46E5",
       });
     }
 
     const confirm = await Swal.fire({
-      title: "Create Cashgram?",
+      title: t("createCashgramQuestion"),
       html: `
         <div style="text-align:left">
-          <p><b>Supplier:</b> ${String(wholesaler.Wholesaler_Name || "-")}</p>
-          <p><b>Amount:</b> ₹${formatAmount(currentAmount)}</p>
-          <p><b>Payment Method:</b> ${paymentMethod}</p>
-          <p><b>Mobile:</b> ${String(wholesaler.Mobile_number || "-")}</p>
+          <p><b>${t("supplier")}:</b> ${String(wholesaler.Wholesaler_Name || "-")}</p>
+          <p><b>${t("amount")}:</b> ₹${formatAmount(currentAmount)}</p>
+          <p><b>${t("paymentMethod")}:</b> ${t(paymentMethod === "Bank Transfer" ? "bankTransfer" : paymentMethod.toLowerCase())}</p>
+          <p><b>${t("mobileNumber")}:</b> ${String(wholesaler.Mobile_number || "-")}</p>
         </div>
       `,
       icon: "question",
       showCancelButton: true,
-      confirmButtonText: "Create Cashgram",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("createCashgram"),
+      cancelButtonText: t("cancel"),
       confirmButtonColor: "#4F46E5",
       cancelButtonColor: "#64748B",
     });
@@ -260,12 +258,12 @@ export default function CreatePayment() {
         `/sellarpayment/admin/createsellarpayment`,
         payment,
       );
-      const responseData = res.data.data || {};
 
+      const responseData = res.data.data || {};
       const createdPayment = responseData.payment;
 
       if (!createdPayment?._id) {
-        throw new Error("Payment record was not returned by the server.");
+        throw new Error(t("paymentRecordNotReturned"));
       }
 
       setPaymentId(createdPayment._id);
@@ -276,21 +274,18 @@ export default function CreatePayment() {
       setPaymentStatus(createdPayment.Payment_Status || "Pending");
 
       await Swal.fire({
-        title: "Cashgram Created",
-        text: responseData.message || "Cashgram request has been submitted.",
+        title: t("cashgramCreated"),
+        text: responseData.message || t("cashgramRequestSubmitted"),
         icon: "success",
         confirmButtonColor: "#4F46E5",
       });
     } catch (error) {
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiQ2FzaGdyYW0gQ3JlYXRpb24gRXJyb3I6IiwgZXJyb3Ip__*/;
-      // console.log("Backend Response:", error.response?.data);
-
       Swal.fire({
-        title: "Cashgram Creation Failed",
+        title: t("cashgramCreationFailed"),
         text:
           error.response?.data?.message ||
           error.message ||
-          "Unable to create Cashgram.",
+          t("unableToCreateCashgram"),
         icon: "error",
         confirmButtonColor: "#DC2626",
       });
@@ -299,15 +294,11 @@ export default function CreatePayment() {
     }
   };
 
-  // --------------------------------
-  // VERIFY CASHGRAM
-  // --------------------------------
-
   const handleVerifyCashgram = async () => {
     if (!paymentId) {
       return Swal.fire({
-        title: "Payment Not Found",
-        text: "Please create a Cashgram first.",
+        title: t("paymentNotFound"),
+        text: t("pleaseCreateCashgramFirst"),
         icon: "warning",
         confirmButtonColor: "#4F46E5",
       });
@@ -317,20 +308,19 @@ export default function CreatePayment() {
 
     try {
       const res = await api.get(
-        `/sellarpayment/admin/verifycashfree/${paymentId}`
+        `/sellarpayment/admin/verifycashfree/${paymentId}`,
       );
 
       const responseData = res.data.data || {};
       const paymentData = responseData.payment || responseData;
-
       const status = paymentData.Payment_Status;
 
       setPaymentStatus(status || "Pending");
 
       if (status === "Success") {
         await Swal.fire({
-          title: "Payment Successful",
-          text: "Cashgram has been redeemed successfully.",
+          title: t("paymentSuccessful"),
+          text: t("cashgramRedeemedSuccessfully"),
           icon: "success",
           confirmButtonColor: "#4F46E5",
         });
@@ -338,26 +328,24 @@ export default function CreatePayment() {
         window.location.reload();
       } else if (status === "Failed") {
         Swal.fire({
-          title: "Payment Failed",
-          text: "Cashgram payment was not completed.",
+          title: t("paymentFailed"),
+          text: t("cashgramPaymentNotCompleted"),
           icon: "error",
           confirmButtonColor: "#DC2626",
         });
       } else {
         Swal.fire({
-          title: "Payment Pending",
-          text: "Cashgram has not been redeemed yet. Verify again after the wholesaler completes payment.",
+          title: t("paymentPending"),
+          text: t("cashgramNotRedeemedYet"),
           icon: "info",
           confirmButtonColor: "#4F46E5",
         });
       }
     } catch (error) {
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiQ2FzaGdyYW0gVmVyaWZpY2F0aW9uIEVycm9yOiIsIGVycm9yKQ==__*/;
-      // console.log("Backend Response:", error.response?.data);
-
       Swal.fire({
-        title: "Verification Failed",
-        text: error.response?.data?.message || "Unable to verify Cashgram.",
+        title: t("verificationFailed"),
+        text:
+          error.response?.data?.message || t("unableToVerifyCashgram"),
         icon: "error",
         confirmButtonColor: "#DC2626",
       });
@@ -366,35 +354,25 @@ export default function CreatePayment() {
     }
   };
 
-  // --------------------------------
-  // COPY CASHGRAM LINK
-  // --------------------------------
-
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(cashgramLink);
 
       Swal.fire({
-        title: "Copied",
-        text: "Cashgram link copied successfully.",
+        title: t("copied"),
+        text: t("cashgramLinkCopied"),
         icon: "success",
         timer: 1500,
         showConfirmButton: false,
       });
     } catch (error) {
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiQ29weSBFcnJvcjoiLCBlcnJvcik=__*/;
-
       Swal.fire({
-        title: "Copy Failed",
-        text: "Unable to copy the link. Please copy it manually.",
+        title: t("copyFailed"),
+        text: t("unableToCopyLinkManually"),
         icon: "error",
       });
     }
   };
-
-  // --------------------------------
-  // OPEN CASHGRAM LINK
-  // --------------------------------
 
   const handleOpenCashgram = () => {
     if (cashgramLink) {
@@ -402,9 +380,23 @@ export default function CreatePayment() {
     }
   };
 
-  // --------------------------------
-  // UI
-  // --------------------------------
+  const paymentSummary = [
+    {
+      title: t("grandTotal"),
+      amount: totalAmount,
+      color: "#2563eb",
+    },
+    {
+      title: t("alreadyPaid"),
+      amount: totalPaid,
+      color: "#16a34a",
+    },
+    {
+      title: t("remainingAmount"),
+      amount: remainingAmount,
+      color: "#ea580c",
+    },
+  ];
 
   return (
     <AdminDrawer>
@@ -424,27 +416,31 @@ export default function CreatePayment() {
           breadcrumbs={
             isFromOrder
               ? [
-                  { label: "Dashboard", path: "/admin/home" },
-                  { label: "Purchase Order", path: "/admin/viewpurchaseorder" },
+                  { label: t("dashboard"), path: "/admin/home" },
                   {
-                    label: "View Payment History",
+                    label: t("purchaseOrder"),
+                    path: "/admin/viewpurchaseorder",
+                  },
+                  {
+                    label: t("viewPaymentHistory"),
                     path: "/admin/viewallpaymentbyadmin",
                   },
-                  { label: "Cashgram Payment" },
+                  { label: t("cashgramPayment") },
                 ]
               : [
-                  { label: "Dashboard", path: "/admin/home" },
-                  { label: "Purchase Order", path: "/admin/viewpurchaseorder" },
+                  { label: t("dashboard"), path: "/admin/home" },
                   {
-                    label: "Supplier Payment",
+                    label: t("purchaseOrder"),
+                    path: "/admin/viewpurchaseorder",
+                  },
+                  {
+                    label: t("supplierPayment"),
                     path: "/admin/viewsellarpayment",
                   },
-                  { label: "Cashgram Payment" },
+                  { label: t("cashgramPayment") },
                 ]
           }
         />
-
-        {/* HEADER */}
 
         <Stack
           direction={{ xs: "column", sm: "row" }}
@@ -457,16 +453,16 @@ export default function CreatePayment() {
         >
           <Box>
             <Typography variant="h5" fontWeight={700}>
-              Purchase Payment
+              {t("purchasePayment")}
             </Typography>
 
             <Typography color="text.secondary" mt={0.5}>
-              Create and verify supplier Cashgram payments
+              {t("createAndVerifySupplierCashgramPayments")}
             </Typography>
           </Box>
 
           <Chip
-            label={deta.Payment_Status || "Unpaid"}
+            label={getPaymentStatusLabel(deta.Payment_Status || "Unpaid")}
             color={
               deta.Payment_Status === "Paid"
                 ? "success"
@@ -477,15 +473,12 @@ export default function CreatePayment() {
           />
         </Stack>
 
-        {/* PURCHASE ORDER DETAILS */}
-
         <Card sx={{ borderRadius: 3, mb: 3 }}>
           <CardContent sx={{ p: 3 }}>
             <Stack direction="row" spacing={1} alignItems="center" mb={2}>
               <ReceiptLongIcon color="primary" />
-
               <Typography fontWeight={700} variant="h6">
-                Purchase Order Details
+                {t("purchaseOrderDetails")}
               </Typography>
             </Stack>
 
@@ -494,38 +487,32 @@ export default function CreatePayment() {
             <Grid container spacing={3}>
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <Typography color="text.secondary" variant="body2">
-                  PO Number
+                  {t("poNumber")}
                 </Typography>
-                <Typography fontWeight={600}>{deta.PO_Number}</Typography>
+                <Typography fontWeight={600}>{deta.PO_Number || "-"}</Typography>
               </Grid>
 
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <Typography color="text.secondary" variant="body2">
-                  Order Date
+                  {t("orderDate")}
                 </Typography>
                 <Typography fontWeight={600}>
-                  {deta.Order_Date
-                    ? new Date(deta.Order_Date).toLocaleDateString("en-IN")
-                    : "-"}
+                  {formatDate(deta.Order_Date)}
                 </Typography>
               </Grid>
 
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <Typography color="text.secondary" variant="body2">
-                  Expected Delivery
+                  {t("expectedDelivery")}
                 </Typography>
                 <Typography fontWeight={600}>
-                  {deta.Expected_Delivery_Date
-                    ? new Date(deta.Expected_Delivery_Date).toLocaleDateString(
-                        "en-IN",
-                      )
-                    : "-"}
+                  {formatDate(deta.Expected_Delivery_Date)}
                 </Typography>
               </Grid>
 
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <Typography color="text.secondary" variant="body2">
-                  Order Status
+                  {t("orderStatus")}
                 </Typography>
                 <Chip label={deta.Status || "-"} size="small" color="info" />
               </Grid>
@@ -533,15 +520,12 @@ export default function CreatePayment() {
           </CardContent>
         </Card>
 
-        {/* SUPPLIER DETAILS */}
-
         <Card sx={{ borderRadius: 3, mb: 3 }}>
           <CardContent sx={{ p: 3 }}>
             <Stack direction="row" spacing={1} alignItems="center" mb={2}>
               <StoreIcon color="primary" />
-
               <Typography fontWeight={700} variant="h6">
-                Supplier Details
+                {t("supplierDetails")}
               </Typography>
             </Stack>
 
@@ -550,7 +534,7 @@ export default function CreatePayment() {
             <Grid container spacing={3}>
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <Typography color="text.secondary" variant="body2">
-                  Supplier Name
+                  {t("supplierName")}
                 </Typography>
                 <Typography fontWeight={600}>
                   {wholesaler.Wholesaler_Name || "-"}
@@ -559,7 +543,7 @@ export default function CreatePayment() {
 
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <Typography color="text.secondary" variant="body2">
-                  Company Name
+                  {t("companyName")}
                 </Typography>
                 <Typography fontWeight={600}>
                   {wholesaler.Company_Name || "-"}
@@ -568,7 +552,7 @@ export default function CreatePayment() {
 
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <Typography color="text.secondary" variant="body2">
-                  Mobile Number
+                  {t("mobileNumber")}
                 </Typography>
                 <Typography fontWeight={600}>
                   {wholesaler.Mobile_number || "-"}
@@ -577,7 +561,7 @@ export default function CreatePayment() {
 
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <Typography color="text.secondary" variant="body2">
-                  Email
+                  {t("email")}
                 </Typography>
                 <Typography fontWeight={600}>
                   {wholesaler.Email || "-"}
@@ -587,27 +571,27 @@ export default function CreatePayment() {
           </CardContent>
         </Card>
 
-        {/* PURCHASE ITEMS */}
-
         <Card sx={{ borderRadius: 3, mb: 3 }}>
           <CardContent sx={{ p: 3 }}>
             <Typography variant="h6" fontWeight={700} mb={2}>
-              Purchase Items
+              {t("purchaseItems")}
             </Typography>
 
             <Box sx={{ overflowX: "auto" }}>
               <Table sx={{ minWidth: 600 }}>
                 <TableHead sx={{ bgcolor: "#f5f7fb" }}>
                   <TableRow>
-                    <TableCell sx={{ fontWeight: 700 }}>Product Name</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>
+                      {t("productName")}
+                    </TableCell>
                     <TableCell align="center" sx={{ fontWeight: 700 }}>
-                      Quantity
+                      {t("quantity")}
                     </TableCell>
                     <TableCell align="right" sx={{ fontWeight: 700 }}>
-                      Purchase Price
+                      {t("purchasePrice")}
                     </TableCell>
                     <TableCell align="right" sx={{ fontWeight: 700 }}>
-                      Total
+                      {t("total")}
                     </TableCell>
                   </TableRow>
                 </TableHead>
@@ -617,7 +601,7 @@ export default function CreatePayment() {
                     <TableRow key={item._id || index}>
                       <TableCell>
                         <Typography fontWeight={600}>
-                          {item.Product_Name}
+                          {item.Product_Name || "-"}
                         </Typography>
                       </TableCell>
 
@@ -637,10 +621,12 @@ export default function CreatePayment() {
             </Box>
 
             <Stack alignItems="flex-end" spacing={1} mt={3}>
-              <Typography>Subtotal: ₹{formatAmount(deta.Subtotal)}</Typography>
+              <Typography>
+                {t("subtotal")}: ₹{formatAmount(deta.Subtotal)}
+              </Typography>
 
               <Typography>
-                Tax ({deta.Tax || 0}%): ₹
+                {t("tax")} ({deta.Tax || 0}%): ₹
                 {formatAmount(
                   (Number(deta.Subtotal || 0) * Number(deta.Tax || 0)) / 100,
                 )}
@@ -649,32 +635,14 @@ export default function CreatePayment() {
               <Divider sx={{ width: 220 }} />
 
               <Typography variant="h6" fontWeight={700} color="primary">
-                Grand Total: ₹{formatAmount(totalAmount)}
+                {t("grandTotal")}: ₹{formatAmount(totalAmount)}
               </Typography>
             </Stack>
           </CardContent>
         </Card>
 
-        {/* PAYMENT SUMMARY */}
-
         <Grid container spacing={2} mb={3}>
-          {[
-            {
-              title: "Grand Total",
-              amount: totalAmount,
-              color: "#2563eb",
-            },
-            {
-              title: "Already Paid",
-              amount: totalPaid,
-              color: "#16a34a",
-            },
-            {
-              title: "Remaining Amount",
-              amount: remainingAmount,
-              color: "#ea580c",
-            },
-          ].map((item) => (
+          {paymentSummary.map((item) => (
             <Grid size={{ xs: 12, sm: 4 }} key={item.title}>
               <Paper
                 elevation={0}
@@ -697,33 +665,27 @@ export default function CreatePayment() {
           ))}
         </Grid>
 
-        {/* PAYMENT FORM */}
-
         <Card sx={{ borderRadius: 3, mt: 4 }}>
           <CardContent sx={{ p: 3 }}>
             <Stack direction="row" spacing={1} alignItems="center" mb={2}>
               <PaymentsIcon color="primary" />
-
               <Typography variant="h6" fontWeight={700}>
-                Create Supplier Cashgram
+                {t("createSupplierCashgram")}
               </Typography>
             </Stack>
 
             <Typography variant="body2" color="text.secondary" mb={2}>
-              A Cashgram link will be generated for the wholesaler. The
-              wholesaler can redeem the link to receive the payment.
+              {t("cashgramDescription")}
             </Typography>
 
             <Divider sx={{ mb: 3 }} />
 
             <Grid container spacing={3}>
-              {/* PAYMENT TYPE */}
-
               <Grid size={{ xs: 12, md: 6 }}>
                 <TextField
                   select
                   fullWidth
-                  label="Payment Type"
+                  label={t("paymentType")}
                   value={paymentType}
                   onChange={(e) => {
                     setPaymentType(e.target.value);
@@ -731,18 +693,20 @@ export default function CreatePayment() {
                   }}
                   disabled={Boolean(paymentId)}
                 >
-                  <MenuItem value="Full Payment">Full Payment</MenuItem>
-                  <MenuItem value="Partial Payment">Partial Payment</MenuItem>
+                  <MenuItem value="Full Payment">
+                    {t("fullPayment")}
+                  </MenuItem>
+                  <MenuItem value="Partial Payment">
+                    {t("partialPayment")}
+                  </MenuItem>
                 </TextField>
               </Grid>
-
-              {/* PAYMENT AMOUNT */}
 
               <Grid size={{ xs: 12, md: 6 }}>
                 <TextField
                   fullWidth
                   type="number"
-                  label="Payment Amount"
+                  label={t("paymentAmount")}
                   value={
                     paymentType === "Full Payment"
                       ? remainingAmount
@@ -766,62 +730,54 @@ export default function CreatePayment() {
                 />
               </Grid>
 
-              {/* PAYMENT METHOD */}
-
               <Grid size={{ xs: 12, md: 6 }}>
                 <TextField
                   select
                   fullWidth
-                  label="Payment Method"
+                  label={t("paymentMethod")}
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value)}
                   disabled={Boolean(paymentId)}
                 >
-                  <MenuItem value="Cash">Cash</MenuItem>
+                  <MenuItem value="Cash">{t("cash")}</MenuItem>
                   <MenuItem value="UPI">UPI</MenuItem>
-                  <MenuItem value="Bank Transfer">Bank Transfer</MenuItem>
-                  <MenuItem value="Cheque">Cheque</MenuItem>
+                  <MenuItem value="Bank Transfer">
+                    {t("bankTransfer")}
+                  </MenuItem>
+                  <MenuItem value="Cheque">{t("cheque")}</MenuItem>
                 </TextField>
               </Grid>
-
-              {/* SUPPLIER MOBILE */}
 
               <Grid size={{ xs: 12, md: 6 }}>
                 <TextField
                   fullWidth
-                  label="Wholesaler Mobile Number"
+                  label={t("wholesalerMobileNumber")}
                   value={wholesaler.Mobile_number || ""}
                   disabled
                 />
               </Grid>
 
-              {/* SUPPLIER EMAIL */}
-
               <Grid size={12}>
                 <TextField
                   fullWidth
-                  label="Wholesaler Email"
+                  label={t("wholesalerEmail")}
                   value={wholesaler.Email || ""}
                   disabled
                 />
               </Grid>
-
-              {/* NOTES */}
 
               <Grid size={12}>
                 <TextField
                   fullWidth
                   multiline
                   rows={3}
-                  label="Payment Notes"
+                  label={t("paymentNotes")}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   disabled={Boolean(paymentId)}
-                  placeholder="Enter payment remarks..."
+                  placeholder={t("enterPaymentRemarks")}
                 />
               </Grid>
-
-              {/* REMAINING AMOUNT */}
 
               <Grid size={12}>
                 <Paper
@@ -839,7 +795,7 @@ export default function CreatePayment() {
                     gap={2}
                   >
                     <Typography color="text.secondary">
-                      Remaining After This Payment
+                      {t("remainingAfterThisPayment")}
                     </Typography>
 
                     <Typography fontWeight={700}>
@@ -856,8 +812,8 @@ export default function CreatePayment() {
                     }
                     label={
                       currentAmount > 0 && afterPayment === 0
-                        ? "Full Payment"
-                        : "Partial Payment"
+                        ? t("fullPayment")
+                        : t("partialPayment")
                     }
                   />
 
@@ -888,31 +844,29 @@ export default function CreatePayment() {
                             color="inherit"
                             sx={{ mr: 1 }}
                           />
-                          Creating Cashgram...
+                          {t("creatingCashgram")}
                         </>
                       ) : (
-                        "Create Cashgram Payment Link"
+                        t("createCashgramPaymentLink")
                       )}
                     </Button>
                   </Box>
-
-                  {/* CASHGRAM RESULT */}
 
                   {paymentId && (
                     <Box sx={{ mt: 3 }}>
                       <Divider sx={{ mb: 2 }} />
 
                       <Typography fontWeight={700} mb={2}>
-                        Cashgram Payment Details
+                        {t("cashgramPaymentDetails")}
                       </Typography>
 
                       <Stack spacing={1.5}>
                         <Typography variant="body2">
-                          Payment ID: {paymentId}
+                          {t("paymentId")}: {paymentId}
                         </Typography>
 
                         <Typography variant="body2">
-                          Cashgram ID: {cashgramId || "-"}
+                          {t("cashgramId")}: {cashgramId || "-"}
                         </Typography>
 
                         <Box>
@@ -921,11 +875,11 @@ export default function CreatePayment() {
                             color="text.secondary"
                             mb={1}
                           >
-                            Payment Status
+                            {t("paymentStatus")}
                           </Typography>
 
                           <Chip
-                            label={paymentStatus || "Pending"}
+                            label={getPaymentStatusLabel(paymentStatus)}
                             color={
                               paymentStatus === "Success"
                                 ? "success"
@@ -943,7 +897,7 @@ export default function CreatePayment() {
                               color="text.secondary"
                               mb={1}
                             >
-                              Cashgram Link
+                              {t("cashgramLink")}
                             </Typography>
 
                             <TextField
@@ -968,7 +922,7 @@ export default function CreatePayment() {
                                 onClick={handleCopyLink}
                                 sx={{ textTransform: "none" }}
                               >
-                                Copy Link
+                                {t("copyLink")}
                               </Button>
 
                               <Button
@@ -977,7 +931,7 @@ export default function CreatePayment() {
                                 onClick={handleOpenCashgram}
                                 sx={{ textTransform: "none" }}
                               >
-                                Open Cashgram
+                                {t("openCashgram")}
                               </Button>
                             </Stack>
                           </Box>
@@ -985,15 +939,16 @@ export default function CreatePayment() {
 
                         {!cashgramLink && paymentStatus === "Pending" && (
                           <Typography variant="body2" color="warning.main">
-                            Cashgram link was not returned. Check the Cashfree
-                            response before sharing a link.
+                            {t("cashgramLinkNotReturned")}
                           </Typography>
                         )}
 
                         <Button
                           variant="contained"
                           onClick={handleVerifyCashgram}
-                          disabled={verifying || paymentStatus === "Success"}
+                          disabled={
+                            verifying || paymentStatus === "Success"
+                          }
                           sx={{
                             alignSelf: "flex-start",
                             textTransform: "none",
@@ -1007,10 +962,10 @@ export default function CreatePayment() {
                                 color="inherit"
                                 sx={{ mr: 1 }}
                               />
-                              Verifying...
+                              {t("verifying")}
                             </>
                           ) : (
-                            "Verify Cashgram Payment"
+                            t("verifyCashgramPayment")
                           )}
                         </Button>
                       </Stack>

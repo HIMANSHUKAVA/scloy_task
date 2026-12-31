@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Drawers1 from "../Component/Drawers1";
 import api from "../axiosInstance";
 import Swal from "sweetalert2";
@@ -60,15 +61,11 @@ const getImageUrl = (image) => {
   return `${api_url}${encodedPath}`;
 };
 
-const trackingSteps = [
-  "Pending",
-  "Confirmed",
-  "Shipped",
-  "Out for Delivery",
-  "Delivered",
-];
-
 export default function Myorder() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+
+  // ORDER STATES
   const [order, setorder] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -104,7 +101,13 @@ export default function Myorder() {
   const [selectedReviewOrder, setSelectedReviewOrder] = useState(null);
   const [reviewedProducts, setReviewedProducts] = useState([]);
 
-  const navigate = useNavigate();
+  const trackingSteps = [
+    t("pending"),
+    t("confirmed"),
+    t("shipped"),
+    t("outForDelivery"),
+    t("delivered"),
+  ];
 
   // GET MY REVIEWS
   const getMyReviews = async () => {
@@ -115,13 +118,12 @@ export default function Myorder() {
       const reviewedKeys = reviews.map((review) => {
         const orderId = review.orderId?._id || review.orderId;
         const productId = review.productId?._id || review.productId;
-
         return `${orderId}_${productId}`;
       });
 
       setReviewedProducts(reviewedKeys);
     } catch (error) {
-      // console.log("My Reviews Fetch Error:", error);
+      // Review fetch error
     }
   };
 
@@ -170,8 +172,8 @@ export default function Myorder() {
     ) {
       Swal.fire({
         icon: "warning",
-        title: "All Fields Required",
-        text: "Please provide rating, title and description.",
+        title: t("allFieldsRequired"),
+        text: t("reviewFieldsRequiredMessage"),
       });
       return;
     }
@@ -181,8 +183,8 @@ export default function Myorder() {
     if (!productId || !selectedReviewOrder?._id) {
       Swal.fire({
         icon: "error",
-        title: "Invalid Product",
-        text: "Product or order information is missing.",
+        title: t("invalidProduct"),
+        text: t("productOrderInformationMissing"),
       });
       return;
     }
@@ -207,15 +209,14 @@ export default function Myorder() {
 
       await Swal.fire({
         icon: "success",
-        title: "Review Submitted!",
-        text:
-          res.data.message || "Your review has been submitted successfully.",
+        title: t("reviewSubmitted"),
+        text: res.data.message || t("reviewSubmittedSuccess"),
       });
     } catch (error) {
       Swal.fire({
         icon: "error",
-        title: "Review Failed",
-        text: error.response?.data?.message || "Unable to submit review.",
+        title: t("reviewFailed"),
+        text: error.response?.data?.message || t("unableSubmitReview"),
       });
     } finally {
       setReview((prev) => ({ ...prev, loading: false }));
@@ -249,28 +250,18 @@ export default function Myorder() {
   const getAvailableProducts = async () => {
     try {
       setProductsLoading(true);
-
       const res = await api.get("/view/product/user/getdeta");
-
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkZVTEwgQVBJIFJFU1BPTlNFOiIsIHJlcy5kYXRhKQ==__*/;
-
       const products = Array.isArray(res.data?.data) ? res.data.data : [];
-
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkFWQUlMQUJMRSBQUk9EVUNUUzoiLCBwcm9kdWN0cyk=__*/;
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlRPVEFMIFBST0RVQ1RTOiIsIHByb2R1Y3RzLmxlbmd0aCk=__*/;
-
       setAvailableProducts(products);
     } catch (error) {
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIlBST0RVQ1QgQVBJIEVSUk9SOiIsIGVycm9yLnJlc3BvbnNlPy5kYXRhIHx8IGVycm9yKQ==__*/;
-
       setAvailableProducts([]);
 
       Swal.fire({
         icon: "error",
-        title: "Products Not Found",
+        title: t("productsNotFound"),
         text:
           error.response?.data?.message ||
-          "Unable to fetch available products.",
+          t("unableFetchAvailableProducts"),
       });
     } finally {
       setProductsLoading(false);
@@ -291,7 +282,7 @@ export default function Myorder() {
     switch (status?.toLowerCase()) {
       case "paid":
         return {
-          label: "Paid",
+          label: t("paid"),
           color: "success",
           bgcolor: "#ecfdf5",
           textColor: "#059669",
@@ -300,7 +291,7 @@ export default function Myorder() {
 
       case "failed":
         return {
-          label: "Failed",
+          label: t("failed"),
           color: "error",
           bgcolor: "#fff1f2",
           textColor: "#dc2626",
@@ -309,7 +300,7 @@ export default function Myorder() {
 
       default:
         return {
-          label: "Payment Pending",
+          label: t("paymentPending"),
           color: "warning",
           bgcolor: "#fffbeb",
           textColor: "#d97706",
@@ -323,8 +314,8 @@ export default function Myorder() {
     if (!item.payment?._id) {
       Swal.fire({
         icon: "error",
-        title: "Payment Not Found",
-        text: "Payment details are not available for this order.",
+        title: t("paymentNotFound"),
+        text: t("paymentDetailsUnavailable"),
       });
       return;
     }
@@ -378,8 +369,8 @@ export default function Myorder() {
     } catch (error) {
       Swal.fire({
         icon: "error",
-        title: "Invoice Failed",
-        text: error.response?.data?.message || "Unable to generate invoice.",
+        title: t("invoiceFailed"),
+        text: error.response?.data?.message || t("unableGenerateInvoice"),
       });
     }
   };
@@ -398,8 +389,18 @@ export default function Myorder() {
   };
 
   const getStepHistory = (item, step) => {
+    const statusMap = {
+      [t("pending").toLowerCase()]: "pending",
+      [t("confirmed").toLowerCase()]: "confirmed",
+      [t("shipped").toLowerCase()]: "shipped",
+      [t("outForDelivery").toLowerCase()]: "out for delivery",
+      [t("delivered").toLowerCase()]: "delivered",
+    };
+
+    const originalStatus = statusMap[step.toLowerCase()] || step;
+
     return item.statusHistory?.find(
-      (history) => history.status?.toLowerCase() === step.toLowerCase(),
+      (history) => history.status?.toLowerCase() === originalStatus,
     );
   };
 
@@ -433,30 +434,28 @@ export default function Myorder() {
   // RETURN / REFUND
   const Handlrefund = (item) => {
     navigate(`/user/return-refund/${item._id}`, {
-      state: {
-        order: item,
-      },
+      state: { order: item },
     });
   };
 
   // CANCEL ORDER
   const handlcancelrequest = async (id) => {
     const result = await Swal.fire({
-      title: "Cancel Order?",
-      text: "Please provide a reason for cancelling your order.",
+      title: t("cancelOrderQuestion"),
+      text: t("cancellationReasonMessage"),
       input: "textarea",
-      inputPlaceholder: "Enter your cancellation reason...",
+      inputPlaceholder: t("cancellationReasonPlaceholder"),
       inputAttributes: {
-        "aria-label": "Cancellation reason",
+        "aria-label": t("cancellationReason"),
       },
       showCancelButton: true,
-      confirmButtonText: "Submit Request",
-      cancelButtonText: "Go Back",
+      confirmButtonText: t("submitRequest"),
+      cancelButtonText: t("goBack"),
       confirmButtonColor: "#dc2626",
 
       inputValidator: (value) => {
         if (!value || !value.trim()) {
-          return "Please enter a cancellation reason!";
+          return t("enterCancellationReason");
         }
       },
     });
@@ -469,9 +468,8 @@ export default function Myorder() {
       });
 
       await Swal.fire({
-        title: "Request Submitted!",
-        text:
-          res.data.message || "Cancellation request submitted successfully.",
+        title: t("requestSubmitted"),
+        text: res.data.message || t("cancellationRequestSuccess"),
         icon: "success",
         confirmButtonColor: "#4f46e5",
       });
@@ -479,8 +477,8 @@ export default function Myorder() {
       getOrders();
     } catch (error) {
       Swal.fire({
-        title: "Request Failed",
-        text: error.response?.data?.message || "Something went wrong!",
+        title: t("requestFailed"),
+        text: error.response?.data?.message || t("somethingWentWrong"),
         icon: "error",
         confirmButtonColor: "#4f46e5",
       });
@@ -525,7 +523,7 @@ export default function Myorder() {
   // ADD PRODUCT API
   const handleAddProduct = async () => {
     if (!selectedAddProduct?._id || !addProductId) {
-      Swal.fire("Required", "Please select a product.", "warning");
+      Swal.fire(t("required"), t("pleaseSelectProduct"), "warning");
       return;
     }
 
@@ -533,14 +531,18 @@ export default function Myorder() {
     const availableStock = Number(selectedAddProduct.stock || 0);
 
     if (!Number.isInteger(quantity) || quantity < 1) {
-      Swal.fire("Invalid Quantity", "Quantity must be at least 1.", "warning");
+      Swal.fire(
+        t("invalidQuantity"),
+        t("quantityAtLeastOne"),
+        "warning",
+      );
       return;
     }
 
     if (quantity > availableStock) {
       Swal.fire(
-        "Insufficient Stock",
-        `Only ${availableStock} items are available.`,
+        t("insufficientStock"),
+        t("onlyItemsAvailable", { count: availableStock }),
         "warning",
       );
       return;
@@ -552,12 +554,7 @@ export default function Myorder() {
       const res = await api.put(
         `/order/user/add-product/${addProductOrder._id}`,
         {
-          products: [
-            {
-              id: addProductId,
-              quantity,
-            },
-          ],
+          products: [{ id: addProductId, quantity }],
         },
       );
 
@@ -565,18 +562,17 @@ export default function Myorder() {
 
       await Swal.fire({
         icon: "success",
-        title: "Product Added",
-        text: res.data.message || "Product added successfully.",
+        title: t("productAdded"),
+        text: res.data.message || t("productAddedSuccess"),
       });
 
       await getOrders();
     } catch (error) {
       Swal.fire({
         icon: "error",
-        title: "Unable to Add Product",
+        title: t("unableAddProduct"),
         text:
-          error.response?.data?.message ||
-          "Something went wrong while adding product.",
+          error.response?.data?.message || t("addProductSomethingWrong"),
       });
     } finally {
       setAddProductLoading(false);
@@ -606,12 +602,7 @@ export default function Myorder() {
   const handleEditQuantity = (index, value) => {
     setEditOrderData((prev) =>
       prev.map((product, i) =>
-        i === index
-          ? {
-              ...product,
-              quantity: value,
-            }
-          : product,
+        i === index ? { ...product, quantity: value } : product,
       ),
     );
   };
@@ -626,8 +617,8 @@ export default function Myorder() {
     if (editOrderData.length === 0) {
       Swal.fire({
         icon: "warning",
-        title: "No Products",
-        text: "Order must contain at least one product.",
+        title: t("noProducts"),
+        text: t("orderMustContainProduct"),
       });
       return;
     }
@@ -642,8 +633,8 @@ export default function Myorder() {
     if (invalidProduct) {
       Swal.fire({
         icon: "warning",
-        title: "Invalid Quantity",
-        text: "All products must have a valid quantity.",
+        title: t("invalidQuantity"),
+        text: t("allProductsValidQuantity"),
       });
       return;
     }
@@ -662,18 +653,17 @@ export default function Myorder() {
 
       await Swal.fire({
         icon: "success",
-        title: "Order Updated",
-        text: res.data.message || "Order updated successfully.",
+        title: t("orderUpdated"),
+        text: res.data.message || t("orderUpdatedSuccess"),
       });
 
       await getOrders();
     } catch (error) {
       Swal.fire({
         icon: "error",
-        title: "Unable to Update Order",
+        title: t("unableUpdateOrder"),
         text:
-          error.response?.data?.message ||
-          "Something went wrong while updating order.",
+          error.response?.data?.message || t("updateOrderSomethingWrong"),
       });
     } finally {
       setEditOrderLoading(false);
@@ -700,14 +690,13 @@ export default function Myorder() {
             sx={{ alignItems: "center", mb: 1 }}
           >
             <CancelOutlinedIcon sx={{ color: "#dc2626" }} />
-
             <Typography sx={{ fontWeight: 800, color: "#dc2626" }}>
-              Order Cancelled
+              {t("orderCancelled")}
             </Typography>
           </Stack>
 
           <Typography sx={{ fontSize: 13, color: "#991b1b" }}>
-            {item.cancellation?.reason || "This order has been cancelled."}
+            {item.cancellation?.reason || t("orderCancelledMessage")}
           </Typography>
         </Box>
       );
@@ -791,7 +780,7 @@ export default function Myorder() {
 
                 {current && (
                   <Chip
-                    label="Current Status"
+                    label={t("currentStatus")}
                     size="small"
                     sx={{
                       mt: 0.7,
@@ -864,7 +853,7 @@ export default function Myorder() {
             width: { xs: 38, sm: 48 },
             height: { xs: 38, sm: 48 },
             bgcolor: bg,
-            color: color,
+            color,
             borderRadius: 2.5,
             flexShrink: 0,
           }}
@@ -892,10 +881,10 @@ export default function Myorder() {
         }}
       >
         <PageHeader
-          backPath={"/home"}
+          backPath="/home"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
-            { label: "My Orders" },
+            { label: t("dashboard"), path: "/admin/home" },
+            { label: t("myOrders") },
           ]}
         />
 
@@ -918,17 +907,11 @@ export default function Myorder() {
                 fontSize: { xs: 26, md: 32 },
               }}
             >
-              My Orders
+              {t("myOrders")}
             </Typography>
 
-            <Typography
-              sx={{
-                color: "#8490a5",
-                fontSize: 14,
-                mt: 0.7,
-              }}
-            >
-              Manage your purchases and track your deliveries.
+            <Typography sx={{ color: "#8490a5", fontSize: 14, mt: 0.7 }}>
+              {t("managePurchasesTrackDeliveries")}
             </Typography>
           </Box>
 
@@ -962,7 +945,7 @@ export default function Myorder() {
               },
             }}
           >
-            {loading ? "Refreshing..." : "Refresh Orders"}
+            {loading ? t("refreshing") : t("refreshOrders")}
           </Button>
         </Stack>
 
@@ -995,10 +978,7 @@ export default function Myorder() {
           <Stack
             direction="row"
             spacing={2}
-            sx={{
-              alignItems: "center",
-              position: "relative",
-            }}
+            sx={{ alignItems: "center", position: "relative" }}
           >
             <Avatar
               sx={{
@@ -1015,23 +995,15 @@ export default function Myorder() {
 
             <Box sx={{ minWidth: 0 }}>
               <Typography
-                sx={{
-                  fontSize: { xs: 17, sm: 23 },
-                  fontWeight: 800,
-                }}
+                sx={{ fontSize: { xs: 17, sm: 23 }, fontWeight: 800 }}
               >
-                Your Shopping Dashboard
+                {t("shoppingDashboard")}
               </Typography>
 
               <Typography
-                sx={{
-                  fontSize: 13,
-                  color: "#e0e7ff",
-                  mt: 0.5,
-                }}
+                sx={{ fontSize: 13, color: "#e0e7ff", mt: 0.5 }}
               >
-                All your orders, delivery updates and purchase details in one
-                place.
+                {t("ordersDeliveryUpdatesDescription")}
               </Typography>
             </Box>
           </Stack>
@@ -1039,16 +1011,11 @@ export default function Myorder() {
           <Stack
             direction="row"
             spacing={1}
-            sx={{
-              alignItems: "center",
-              mt: 3,
-              position: "relative",
-            }}
+            sx={{ alignItems: "center", mt: 3, position: "relative" }}
           >
             <Inventory2OutlinedIcon sx={{ fontSize: 18 }} />
-
             <Typography sx={{ fontSize: 13, fontWeight: 700 }}>
-              {totalOrders} Total Orders
+              {totalOrders} {t("totalOrders")}
             </Typography>
           </Stack>
         </Paper>
@@ -1057,7 +1024,7 @@ export default function Myorder() {
         <Grid container spacing={{ xs: 1.5, sm: 2.5 }} sx={{ mb: 4 }}>
           <Grid size={{ xs: 6, sm: 6, md: 3 }}>
             <SummaryCard
-              title="Total Orders"
+              title={t("totalOrders")}
               count={totalOrders}
               icon={<ShoppingBagOutlinedIcon />}
               color="#4f46e5"
@@ -1067,7 +1034,7 @@ export default function Myorder() {
 
           <Grid size={{ xs: 6, sm: 6, md: 3 }}>
             <SummaryCard
-              title="In Progress"
+              title={t("inProgress")}
               count={pendingOrders}
               icon={<PendingActionsIcon />}
               color="#d97706"
@@ -1077,7 +1044,7 @@ export default function Myorder() {
 
           <Grid size={{ xs: 6, sm: 6, md: 3 }}>
             <SummaryCard
-              title="Delivered"
+              title={t("delivered")}
               count={deliveredOrders}
               icon={<DoneAllIcon />}
               color="#059669"
@@ -1087,7 +1054,7 @@ export default function Myorder() {
 
           <Grid size={{ xs: 6, sm: 6, md: 3 }}>
             <SummaryCard
-              title="Cancelled"
+              title={t("cancelled")}
               count={cancelledOrders}
               icon={<CancelOutlinedIcon />}
               color="#dc2626"
@@ -1106,17 +1073,11 @@ export default function Myorder() {
               fontSize: { xs: 20, sm: 24 },
             }}
           >
-            Recent Orders
+            {t("recentOrders")}
           </Typography>
 
-          <Typography
-            sx={{
-              color: "#94a3b8",
-              fontSize: 13,
-              mt: 0.5,
-            }}
-          >
-            View your order details, payment status and delivery progress.
+          <Typography sx={{ color: "#94a3b8", fontSize: 13, mt: 0.5 }}>
+            {t("viewOrderDetailsPaymentDelivery")}
           </Typography>
         </Box>
 
@@ -1132,9 +1093,8 @@ export default function Myorder() {
             }}
           >
             <CircularProgress sx={{ color: "#4f46e5" }} />
-
             <Typography sx={{ color: "#8490a5", mt: 2, fontSize: 14 }}>
-              Loading your orders...
+              {t("loadingYourOrders")}
             </Typography>
           </Paper>
         )}
@@ -1165,12 +1125,9 @@ export default function Myorder() {
 
             <Typography
               variant="h5"
-              sx={{
-                fontWeight: 800,
-                color: "#172554",
-              }}
+              sx={{ fontWeight: 800, color: "#172554" }}
             >
-              No Orders Yet
+              {t("noOrdersYet")}
             </Typography>
 
             <Typography
@@ -1181,8 +1138,7 @@ export default function Myorder() {
                 mb: 3,
               }}
             >
-              Your orders will appear here after you complete your first
-              purchase.
+              {t("ordersAppearAfterPurchase")}
             </Typography>
 
             <Button
@@ -1199,7 +1155,7 @@ export default function Myorder() {
                 "&:hover": { bgcolor: "#4338ca" },
               }}
             >
-              Explore Products
+              {t("exploreProducts")}
             </Button>
           </Paper>
         )}
@@ -1209,17 +1165,24 @@ export default function Myorder() {
           {order.map((item) => {
             const status = item.orderStatus || "Pending";
             const statusStyle = getStatusStyle(status);
-
             const paymentStatus = getPaymentStatus(item);
             const paymentStyle = getPaymentStyle(paymentStatus);
 
             const isPaid = paymentStatus.toLowerCase() === "paid";
             const isPaymentFailed = paymentStatus.toLowerCase() === "failed";
-
             const isCancelled = status.toLowerCase() === "cancelled";
             const isDelivered = status.toLowerCase() === "delivered";
-
             const cancellationRequested = item.cancellation?.requested;
+
+            const translatedStatus = {
+              pending: t("pending"),
+              confirmed: t("confirmed"),
+              processing: t("processing"),
+              shipped: t("shipped"),
+              "out for delivery": t("outForDelivery"),
+              delivered: t("delivered"),
+              cancelled: t("cancelled"),
+            }[status.toLowerCase()] || status;
 
             return (
               <Paper
@@ -1263,7 +1226,7 @@ export default function Myorder() {
                           letterSpacing: 1,
                         }}
                       >
-                        ORDER NUMBER
+                        {t("orderNumber").toUpperCase()}
                       </Typography>
 
                       <Typography
@@ -1294,9 +1257,8 @@ export default function Myorder() {
                         <CalendarMonthIcon
                           sx={{ fontSize: 17, color: "#94a3b8" }}
                         />
-
                         <Typography sx={{ fontSize: 11, color: "#94a3b8" }}>
-                          ORDER DATE
+                          {t("orderDate").toUpperCase()}
                         </Typography>
                       </Stack>
 
@@ -1317,7 +1279,7 @@ export default function Myorder() {
                                 year: "numeric",
                               },
                             )
-                          : "Date unavailable"}
+                          : t("dateUnavailable")}
                       </Typography>
                     </Box>
 
@@ -1338,7 +1300,7 @@ export default function Myorder() {
                           color: "#818cf8",
                         }}
                       >
-                        TOTAL AMOUNT
+                        {t("totalAmount").toUpperCase()}
                       </Typography>
 
                       <Typography
@@ -1360,7 +1322,7 @@ export default function Myorder() {
                     >
                       <Chip
                         icon={isCancelled ? <CloseIcon /> : <CheckCircleIcon />}
-                        label={status}
+                        label={translatedStatus}
                         sx={{
                           height: 35,
                           px: 0.5,
@@ -1368,9 +1330,7 @@ export default function Myorder() {
                           bgcolor: statusStyle.bgcolor,
                           color: statusStyle.color,
                           border: `1px solid ${statusStyle.border}`,
-                          "& .MuiChip-icon": {
-                            color: statusStyle.color,
-                          },
+                          "& .MuiChip-icon": { color: statusStyle.color },
                         }}
                       />
 
@@ -1413,7 +1373,7 @@ export default function Myorder() {
                         mb: 2.5,
                       }}
                     >
-                      Ordered Products
+                      {t("orderedProducts")}
                     </Typography>
 
                     {item.products?.length > 0 ? (
@@ -1480,7 +1440,7 @@ export default function Myorder() {
                                     fontSize: 15,
                                   }}
                                 >
-                                  {p.name || "Product"}
+                                  {p.name || t("product")}
                                 </Typography>
 
                                 <Typography
@@ -1490,7 +1450,7 @@ export default function Myorder() {
                                     mt: 0.8,
                                   }}
                                 >
-                                  Quantity: {quantity}
+                                  {t("quantity")}: {quantity}
                                 </Typography>
 
                                 <Typography
@@ -1512,13 +1472,10 @@ export default function Myorder() {
                                   (alreadyReviewed ? (
                                     <Chip
                                       icon={<CheckCircleIcon />}
-                                      label="Reviewed"
+                                      label={t("reviewed")}
                                       size="small"
                                       color="success"
-                                      sx={{
-                                        mt: 1.5,
-                                        fontWeight: 700,
-                                      }}
+                                      sx={{ mt: 1.5, fontWeight: 700 }}
                                     />
                                   ) : (
                                     <Button
@@ -1539,7 +1496,7 @@ export default function Myorder() {
                                         },
                                       }}
                                     >
-                                      Write a Review
+                                      {t("writeReview")}
                                     </Button>
                                   ))}
                               </Box>
@@ -1555,7 +1512,7 @@ export default function Myorder() {
                       <Typography
                         sx={{ color: "text.secondary", fontSize: 13 }}
                       >
-                        No Products Found
+                        {t("noProductsFound")}
                       </Typography>
                     )}
 
@@ -1578,7 +1535,7 @@ export default function Myorder() {
                             fontWeight: 800,
                           }}
                         >
-                          Cancellation Request Submitted
+                          {t("cancellationRequestSubmitted")}
                         </Typography>
 
                         <Typography
@@ -1588,7 +1545,7 @@ export default function Myorder() {
                             mt: 0.5,
                           }}
                         >
-                          Your cancellation request is awaiting processing.
+                          {t("cancellationAwaitingProcessing")}
                         </Typography>
                       </Paper>
                     )}
@@ -1619,12 +1576,10 @@ export default function Myorder() {
                               bgcolor: "#059669",
                               textTransform: "none",
                               fontWeight: 700,
-                              "&:hover": {
-                                bgcolor: "#047857",
-                              },
+                              "&:hover": { bgcolor: "#047857" },
                             }}
                           >
-                            Add Product
+                            {t("addProduct")}
                           </Button>
 
                           <Button
@@ -1645,7 +1600,7 @@ export default function Myorder() {
                               },
                             }}
                           >
-                            Edit Order
+                            {t("editOrder")}
                           </Button>
                         </>
                       )}
@@ -1667,7 +1622,7 @@ export default function Myorder() {
                             },
                           }}
                         >
-                          {isPaymentFailed ? "Retry Payment" : "Pay Now"}
+                          {isPaymentFailed ? t("retryPayment") : t("payNow")}
                         </Button>
                       )}
 
@@ -1690,7 +1645,7 @@ export default function Myorder() {
                           },
                         }}
                       >
-                        Track Order
+                        {t("trackOrder")}
                       </Button>
 
                       {item.orderStatus === "Delivered" && isPaid && (
@@ -1706,12 +1661,10 @@ export default function Myorder() {
                               bgcolor: "#4f46e5",
                               textTransform: "none",
                               fontWeight: 700,
-                              "&:hover": {
-                                bgcolor: "#4338ca",
-                              },
+                              "&:hover": { bgcolor: "#4338ca" },
                             }}
                           >
-                            Generate Invoice
+                            {t("generateInvoice")}
                           </Button>
 
                           <Button
@@ -1725,43 +1678,13 @@ export default function Myorder() {
                               bgcolor: "#4f46e5",
                               textTransform: "none",
                               fontWeight: 700,
-                              "&:hover": {
-                                bgcolor: "#4338ca",
-                              },
+                              "&:hover": { bgcolor: "#4338ca" },
                             }}
                           >
-                            Return / Refund
+                            {t("returnRefund")}
                           </Button>
                         </>
                       )}
-
-                      {/* <Button
-                        variant="outlined"
-                        color="error"
-                        startIcon={<CancelOutlinedIcon />}
-                        disabled={
-                           isPaid ||
-                          isCancelled ||
-                          isDelivered ||
-                          cancellationRequested
-                        }
-                        onClick={() => handlcancelrequest(item._id)}
-                        sx={{
-                          borderRadius: 2,
-                          px: 2.5,
-                          py: 1.2,
-                          textTransform: "none",
-                          fontWeight: 700,
-                          "&.Mui-disabled": {
-                            borderColor: "#e2e8f0",
-                            color: "#94a3b8",
-                          },
-                        }}
-                      >
-                        {cancellationRequested
-                          ? "Cancellation Requested"
-                          : "Cancel Order"}
-                      </Button> */}
 
                       <Button
                         variant="outlined"
@@ -1788,8 +1711,8 @@ export default function Myorder() {
                         }}
                       >
                         {cancellationRequested
-                          ? "Cancellation Requested"
-                          : "Cancel Order"}
+                          ? t("cancellationRequested")
+                          : t("cancelOrder")}
                       </Button>
                     </Stack>
                   </Box>
@@ -1807,10 +1730,7 @@ export default function Myorder() {
                     <Stack
                       direction="row"
                       spacing={1.2}
-                      sx={{
-                        alignItems: "center",
-                        mb: 2.5,
-                      }}
+                      sx={{ alignItems: "center", mb: 2.5 }}
                     >
                       <Avatar
                         sx={{
@@ -1831,11 +1751,11 @@ export default function Myorder() {
                             fontSize: 14,
                           }}
                         >
-                          Order Tracking
+                          {t("orderTracking")}
                         </Typography>
 
                         <Typography sx={{ fontSize: 11, color: "#94a3b8" }}>
-                          Delivery progress
+                          {t("deliveryProgress")}
                         </Typography>
                       </Box>
                     </Stack>
@@ -1874,8 +1794,8 @@ export default function Myorder() {
                             }}
                           >
                             {isPaymentFailed
-                              ? "Payment Failed"
-                              : "Payment Pending"}
+                              ? t("paymentFailed")
+                              : t("paymentPending")}
                           </Typography>
                         </Stack>
 
@@ -1887,8 +1807,8 @@ export default function Myorder() {
                           }}
                         >
                           {isPaymentFailed
-                            ? "Your payment was unsuccessful. Please retry the payment to continue."
-                            : "Complete your payment to proceed with order processing."}
+                            ? t("paymentUnsuccessfulRetry")
+                            : t("completePaymentToProcessOrder")}
                         </Typography>
 
                         {!isCancelled && (
@@ -1901,7 +1821,7 @@ export default function Myorder() {
                               textTransform: "none",
                             }}
                           >
-                            {isPaymentFailed ? "Retry Payment" : "Pay Now"}
+                            {isPaymentFailed ? t("retryPayment") : t("payNow")}
                           </Button>
                         )}
                       </Paper>
@@ -1923,20 +1843,17 @@ export default function Myorder() {
           maxWidth="sm"
           slotProps={{
             paper: {
-              sx: {
-                borderRadius: 3,
-                p: 1,
-              },
+              sx: { borderRadius: 3, p: 1 },
             },
           }}
         >
           <DialogTitle sx={{ pb: 1 }}>
             <Typography fontSize={21} fontWeight={800} color="#172554">
-              Write a Review
+              {t("writeReview")}
             </Typography>
 
             <Typography fontSize={13} color="text.secondary" mt={0.5}>
-              Share your experience with this product.
+              {t("shareProductExperience")}
             </Typography>
           </DialogTitle>
 
@@ -1953,17 +1870,17 @@ export default function Myorder() {
                 <Typography fontWeight={700} color="#334155">
                   {selectedProduct?.name ||
                     selectedProduct?.productId?.productName ||
-                    "Product"}
+                    t("product")}
                 </Typography>
 
                 <Typography fontSize={12} color="text.secondary">
-                  Order: {selectedReviewOrder?.orderNumber}
+                  {t("order")}: {selectedReviewOrder?.orderNumber}
                 </Typography>
               </Box>
 
               <Box>
                 <Typography fontWeight={700} mb={1}>
-                  Your Rating
+                  {t("yourRating")}
                 </Typography>
 
                 <Rating
@@ -1974,15 +1891,15 @@ export default function Myorder() {
                 />
 
                 <Typography fontSize={12} color="text.secondary" mt={0.5}>
-                  Rate your product experience.
+                  {t("rateProductExperience")}
                 </Typography>
               </Box>
 
               <TextField
                 fullWidth
                 name="reviewTitle"
-                label="Review Title"
-                placeholder="e.g. Excellent Product"
+                label={t("reviewTitle")}
+                placeholder={t("reviewTitlePlaceholder")}
                 value={review.reviewTitle}
                 onChange={handlupdaterating}
               />
@@ -1990,8 +1907,8 @@ export default function Myorder() {
               <TextField
                 fullWidth
                 name="reviewDescription"
-                label="Review Description"
-                placeholder="Tell us about your experience..."
+                label={t("reviewDescription")}
+                placeholder={t("reviewDescriptionPlaceholder")}
                 multiline
                 rows={4}
                 value={review.reviewDescription}
@@ -2010,7 +1927,7 @@ export default function Myorder() {
                 fontWeight: 700,
               }}
             >
-              Cancel
+              {t("cancel")}
             </Button>
 
             <Button
@@ -2023,15 +1940,13 @@ export default function Myorder() {
                 px: 3,
                 textTransform: "none",
                 fontWeight: 700,
-                "&:hover": {
-                  bgcolor: "#4338ca",
-                },
+                "&:hover": { bgcolor: "#4338ca" },
               }}
             >
               {review.loading ? (
                 <CircularProgress size={20} color="inherit" />
               ) : (
-                "Submit Review"
+                t("submitReview")
               )}
             </Button>
           </DialogActions>
@@ -2047,20 +1962,17 @@ export default function Myorder() {
           maxWidth="sm"
           slotProps={{
             paper: {
-              sx: {
-                borderRadius: 3,
-                p: 1,
-              },
+              sx: { borderRadius: 3, p: 1 },
             },
           }}
         >
           <DialogTitle>
             <Typography fontSize={21} fontWeight={800} color="#172554">
-              Add Product
+              {t("addProduct")}
             </Typography>
 
             <Typography fontSize={13} color="text.secondary" mt={0.5}>
-              Search and select a product to add to your order.
+              {t("searchSelectProductToAdd")}
             </Typography>
           </DialogTitle>
 
@@ -2080,7 +1992,9 @@ export default function Myorder() {
                   option?._id === value?._id
                 }
                 noOptionsText={
-                  productsLoading ? "Loading products..." : "No products found"
+                  productsLoading
+                    ? t("loadingProducts")
+                    : t("noProductsFound")
                 }
                 renderOption={(props, option) => {
                   const { key, ...optionProps } = props;
@@ -2115,7 +2029,7 @@ export default function Myorder() {
 
                         <Box sx={{ flex: 1, minWidth: 0 }}>
                           <Typography fontWeight={700} fontSize={14}>
-                            {option?.productName || option?.name || "Product"}
+                            {option?.productName || option?.name || t("product")}
                           </Typography>
 
                           <Typography fontSize={12} color="text.secondary">
@@ -2126,7 +2040,7 @@ export default function Myorder() {
 
                         <Chip
                           size="small"
-                          label={`Stock: ${option?.stock ?? "N/A"}`}
+                          label={`${t("stock")}: ${option?.stock ?? "N/A"}`}
                           variant="outlined"
                         />
                       </Stack>
@@ -2136,8 +2050,8 @@ export default function Myorder() {
                 renderInput={(params) => (
                   <TextField
                     {...params}
-                    label="Search Product"
-                    placeholder="Type product name..."
+                    label={t("searchProduct")}
+                    placeholder={t("typeProductName")}
                   />
                 )}
               />
@@ -2179,7 +2093,7 @@ export default function Myorder() {
                       <Typography fontWeight={800} color="#172554">
                         {selectedAddProduct.productName ||
                           selectedAddProduct.name ||
-                          "Product"}
+                          t("product")}
                       </Typography>
 
                       <Typography fontWeight={800} color="#4338ca" mt={0.5}>
@@ -2190,7 +2104,7 @@ export default function Myorder() {
                       </Typography>
 
                       <Typography fontSize={12} color="#059669" mt={0.5}>
-                        Available Stock: {selectedAddProduct.stock}
+                        {t("availableStock")}: {selectedAddProduct.stock}
                       </Typography>
                     </Box>
                   </Stack>
@@ -2200,7 +2114,7 @@ export default function Myorder() {
               <TextField
                 fullWidth
                 type="number"
-                label="Quantity"
+                label={t("quantity")}
                 value={addProductQuantity}
                 disabled={!selectedAddProduct}
                 onChange={(e) => setAddProductQuantity(e.target.value)}
@@ -2212,13 +2126,16 @@ export default function Myorder() {
                 }}
                 helperText={
                   selectedAddProduct
-                    ? `Maximum available quantity: ${selectedAddProduct.stock}`
-                    : "First select a product."
+                    ? t("maximumAvailableQuantity", {
+                        count: selectedAddProduct.stock,
+                      })
+                    : t("firstSelectProduct")
                 }
               />
 
               <Typography fontSize={12} color="text.secondary">
-                Order: {addProductOrder?.orderNumber || addProductOrder?._id}
+                {t("order")}:{" "}
+                {addProductOrder?.orderNumber || addProductOrder?._id}
               </Typography>
             </Stack>
           </DialogContent>
@@ -2233,7 +2150,7 @@ export default function Myorder() {
                 color: "#64748b",
               }}
             >
-              Cancel
+              {t("cancel")}
             </Button>
 
             <Button
@@ -2254,15 +2171,13 @@ export default function Myorder() {
                 px: 3,
                 textTransform: "none",
                 fontWeight: 700,
-                "&:hover": {
-                  bgcolor: "#047857",
-                },
+                "&:hover": { bgcolor: "#047857" },
               }}
             >
               {addProductLoading ? (
                 <CircularProgress size={20} color="inherit" />
               ) : (
-                "Add Product"
+                t("addProduct")
               )}
             </Button>
           </DialogActions>
@@ -2278,20 +2193,17 @@ export default function Myorder() {
           maxWidth="sm"
           slotProps={{
             paper: {
-              sx: {
-                borderRadius: 3,
-                p: 1,
-              },
+              sx: { borderRadius: 3, p: 1 },
             },
           }}
         >
           <DialogTitle>
             <Typography fontSize={21} fontWeight={800} color="#172554">
-              Edit Order
+              {t("editOrder")}
             </Typography>
 
             <Typography fontSize={13} color="text.secondary" mt={0.5}>
-              Update product quantities or remove products.
+              {t("updateProductQuantitiesRemove")}
             </Typography>
           </DialogTitle>
 
@@ -2345,7 +2257,7 @@ export default function Myorder() {
                   <TextField
                     fullWidth
                     type="number"
-                    label="Quantity"
+                    label={t("quantity")}
                     size="small"
                     value={product.quantity}
                     disabled={editOrderLoading}
@@ -2365,7 +2277,7 @@ export default function Myorder() {
                   fontSize={13}
                   py={3}
                 >
-                  No products available. Add at least one product.
+                  {t("noProductsAvailableAddOne")}
                 </Typography>
               )}
             </Stack>
@@ -2381,7 +2293,7 @@ export default function Myorder() {
                 fontWeight: 700,
               }}
             >
-              Cancel
+              {t("cancel")}
             </Button>
 
             <Button
@@ -2394,15 +2306,13 @@ export default function Myorder() {
                 px: 3,
                 textTransform: "none",
                 fontWeight: 700,
-                "&:hover": {
-                  bgcolor: "#4338ca",
-                },
+                "&:hover": { bgcolor: "#4338ca" },
               }}
             >
               {editOrderLoading ? (
                 <CircularProgress size={20} color="inherit" />
               ) : (
-                "Save Changes"
+                t("saveChanges")
               )}
             </Button>
           </DialogActions>
@@ -2449,7 +2359,7 @@ export default function Myorder() {
 
                 <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                   <Typography sx={{ fontWeight: 800, fontSize: 17 }}>
-                    Order Tracking
+                    {t("orderTracking")}
                   </Typography>
 
                   <Typography
@@ -2484,12 +2394,24 @@ export default function Myorder() {
                   }}
                 >
                   <Typography sx={{ fontWeight: 700, color: "#172033" }}>
-                    Delivery Progress
+                    {t("deliveryProgress")}
                   </Typography>
 
                   <Chip
                     size="small"
-                    label={selectedOrder.orderStatus || "Pending"}
+                    label={
+                      {
+                        pending: t("pending"),
+                        confirmed: t("confirmed"),
+                        processing: t("processing"),
+                        shipped: t("shipped"),
+                        "out for delivery": t("outForDelivery"),
+                        delivered: t("delivered"),
+                        cancelled: t("cancelled"),
+                      }[selectedOrder.orderStatus?.toLowerCase()] ||
+                      selectedOrder.orderStatus ||
+                      t("pending")
+                    }
                     sx={{
                       fontWeight: 700,
                       bgcolor: getStatusStyle(selectedOrder.orderStatus)
@@ -2525,7 +2447,7 @@ export default function Myorder() {
                     "&:hover": { bgcolor: "#4338ca" },
                   }}
                 >
-                  Close
+                  {t("close")}
                 </Button>
               </DialogActions>
             </>

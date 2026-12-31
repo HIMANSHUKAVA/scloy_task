@@ -1,4 +1,6 @@
+
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
@@ -31,70 +33,76 @@ const muted = "#64748b";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
-const productFields = [
-  {
-    name: "productName",
-    label: "Product Name",
-    type: "text",
-    size: 6,
-    placeholder: "Enter product name",
-  },
-  {
-    name: "sku",
-    label: "SKU",
-    type: "text",
-    size: 6,
-    placeholder: "Enter SKU",
-  },
-  {
-    name: "description",
-    label: "Short Description",
-    type: "text",
-    size: 12,
-    placeholder: "Enter product description",
-  },
-  {
-    name: "price",
-    label: "Price (₹)",
-    type: "number",
-    size: 6,
-    placeholder: "Enter price",
-  },
-  {
-    name: "stock",
-    label: "Stock Quantity",
-    type: "number",
-    size: 6,
-    placeholder: "Enter stock quantity",
-  },
-];
-
 export default function Editproduct() {
+  const { t } = useTranslation();
+
   const [product, setProduct] = useState({});
   const [loading, setLoading] = useState(true);
 
   const navigate = useNavigate();
   const { id } = useParams();
 
+  const productFields = [
+    {
+      name: "productName",
+      label: "productName",
+      type: "text",
+      size: 6,
+      placeholder: "enterProductName",
+    },
+    {
+      name: "sku",
+      label: "sku",
+      type: "text",
+      size: 6,
+      placeholder: "enterSku",
+    },
+    {
+      name: "description",
+      label: "shortDescription",
+      type: "text",
+      size: 12,
+      placeholder: "enterProductDescription",
+    },
+    {
+      name: "price",
+      label: "priceRupees",
+      type: "number",
+      size: 6,
+      placeholder: "enterPrice",
+    },
+    {
+      name: "stock",
+      label: "stockQuantity",
+      type: "number",
+      size: 6,
+      placeholder: "enterStockQuantity",
+    },
+  ];
+
   // Fetch Product
   const fetchProduct = useCallback(async () => {
     setLoading(true);
 
     try {
-      const res = await api.get(`/view/product/admin/single-product/${id}`);
+      const res = await api.get(
+        `/view/product/admin/single-product/${id}`
+      );
 
       setProduct(res.data.data || {});
     } catch (er) {
       Swal.fire({
-        title: "Error!",
-        text: er.response?.data?.message || "Unable to fetch product details",
+        title: t("error"),
+        text:
+          er.response?.data?.message ||
+          t("unableToFetchProductDetails"),
         icon: "error",
         confirmButtonColor: primary,
       });
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, t]);
 
   useEffect(() => {
     fetchProduct();
@@ -141,8 +149,8 @@ export default function Editproduct() {
 
     if (!allowedTypes.includes(file.type)) {
       Swal.fire({
-        title: "Invalid Image!",
-        text: "Only JPG, PNG and WEBP images are allowed.",
+        title: t("invalidImage"),
+        text: t("onlyJpgPngWebpAllowed"),
         icon: "warning",
         confirmButtonColor: primary,
       });
@@ -153,8 +161,8 @@ export default function Editproduct() {
 
     if (file.size > 5 * 1024 * 1024) {
       Swal.fire({
-        title: "Image Too Large!",
-        text: "Image size must be below 5 MB.",
+        title: t("imageTooLarge"),
+        text: t("imageSizeMustBeBelow5Mb"),
         icon: "warning",
         confirmButtonColor: primary,
       });
@@ -175,10 +183,13 @@ export default function Editproduct() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!product.productName?.trim() || product.productName.trim().length < 3) {
+    if (
+      !product.productName?.trim() ||
+      product.productName.trim().length < 3
+    ) {
       Swal.fire({
-        title: "Invalid Product Name",
-        text: "Product name must contain at least 3 characters.",
+        title: t("invalidProductName"),
+        text: t("productNameMinimum3Characters"),
         icon: "warning",
         confirmButtonColor: primary,
       });
@@ -187,8 +198,8 @@ export default function Editproduct() {
 
     if (!product.sku?.trim()) {
       Swal.fire({
-        title: "Invalid SKU",
-        text: "SKU is required.",
+        title: t("invalidSku"),
+        text: t("skuRequired"),
         icon: "warning",
         confirmButtonColor: primary,
       });
@@ -202,8 +213,8 @@ export default function Editproduct() {
       !Number.isFinite(Number(product.price))
     ) {
       Swal.fire({
-        title: "Invalid Price",
-        text: "Enter a valid price.",
+        title: t("invalidPrice"),
+        text: t("enterValidPrice"),
         icon: "warning",
         confirmButtonColor: primary,
       });
@@ -217,8 +228,8 @@ export default function Editproduct() {
       Number(product.stock) < 0
     ) {
       Swal.fire({
-        title: "Invalid Stock",
-        text: "Enter a valid stock quantity.",
+        title: t("invalidStock"),
+        text: t("enterValidStockQuantity"),
         icon: "warning",
         confirmButtonColor: primary,
       });
@@ -226,22 +237,22 @@ export default function Editproduct() {
     }
 
     const result = await Swal.fire({
-      title: "Are you sure?",
-      text: "Do you want to update this product?",
+      title: t("areYouSure"),
+      text: t("doYouWantToUpdateProduct"),
       icon: "question",
       showCancelButton: true,
       confirmButtonColor: primary,
       cancelButtonColor: "#d33",
-      confirmButtonText: "Yes, Update!",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("yesUpdate"),
+      cancelButtonText: t("cancel"),
     });
 
     if (!result.isConfirmed) return;
 
     try {
       Swal.fire({
-        title: "Updating Product...",
-        text: "Please wait",
+        title: t("updatingProduct"),
+        text: t("pleaseWait"),
         allowOutsideClick: false,
         allowEscapeKey: false,
         didOpen: () => {
@@ -261,11 +272,14 @@ export default function Editproduct() {
         formData.append("productImage", product.productImage);
       }
 
-      const res = await api.put(`/view/updateproductbyid/${id}`, formData);
+      const res = await api.put(
+        `/view/updateproductbyid/${id}`,
+        formData
+      );
 
       await Swal.fire({
-        title: "Updated!",
-        text: res.data.message || "Product updated successfully",
+        title: t("updated"),
+        text: res.data.message || t("productUpdatedSuccessfully"),
         icon: "success",
         confirmButtonColor: primary,
       });
@@ -273,8 +287,10 @@ export default function Editproduct() {
       navigate("/admin/view-product");
     } catch (er) {
       Swal.fire({
-        title: "Update Failed!",
-        text: er.response?.data?.message || "Something went wrong",
+        title: t("updateFailed"),
+        text:
+          er.response?.data?.message ||
+          t("somethingWentWrong"),
         icon: "error",
         confirmButtonColor: "#d33",
       });
@@ -314,7 +330,7 @@ export default function Editproduct() {
           }}
         >
           <Typography color="text.secondary" fontWeight={600}>
-            Loading product details...
+            {t("loadingProductDetails")}
           </Typography>
         </Box>
       </AdminDrawer>
@@ -333,17 +349,14 @@ export default function Editproduct() {
         }}
       >
         <PageHeader
-          // title="Wholesaler Management"
-          // subtitle="View, search and manage all your wholesalers."
           backPath="/admin/view-product"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
-
-            { label: "Product View", path: "/admin/view-product" },
-
-            { label: "Edit products" },
+            { label: t("dashboard"), path: "/admin/home" },
+            { label: t("productView"), path: "/admin/view-product" },
+            { label: t("editProducts") },
           ]}
         />
+
         {/* Page Heading */}
         <Stack
           direction={{ xs: "column", sm: "row" }}
@@ -375,18 +388,18 @@ export default function Editproduct() {
                 color={dark}
                 letterSpacing="-0.5px"
               >
-                Edit Product
+                {t("editProduct")}
               </Typography>
 
               <Typography variant="body2" color={muted} sx={{ mt: 0.5 }}>
-                Update and manage your existing product details
+                {t("updateManageExistingProductDetails")}
               </Typography>
             </Box>
           </Stack>
 
           <Chip
             icon={<EditIcon />}
-            label="Product Editing"
+            label={t("productEditing")}
             sx={{
               backgroundColor: "#eef2ff",
               color: "#4f46e5",
@@ -433,11 +446,11 @@ export default function Editproduct() {
 
                     <Box>
                       <Typography fontWeight={800} color={dark}>
-                        Product Information
+                        {t("productInformation")}
                       </Typography>
 
                       <Typography variant="caption" color={muted}>
-                        Modify the product information below
+                        {t("modifyProductInformationBelow")}
                       </Typography>
                     </Box>
                   </Stack>
@@ -446,26 +459,34 @@ export default function Editproduct() {
 
                   <Grid container spacing={2.5}>
                     {productFields.map((field) => (
-                      <Grid key={field.name} size={{ xs: 12, sm: field.size }}>
+                      <Grid
+                        key={field.name}
+                        size={{ xs: 12, sm: field.size }}
+                      >
                         <TextField
                           fullWidth
-                          label={field.label}
-                          placeholder={field.placeholder}
+                          label={t(field.label)}
+                          placeholder={t(field.placeholder)}
                           type={field.type}
                           name={field.name}
                           value={product[field.name] ?? ""}
                           onChange={handleFieldChange}
                           sx={inputSx}
+                          multiline={field.name === "description"}
+                          minRows={
+                            field.name === "description" ? 3 : undefined
+                          }
                           slotProps={{
                             inputLabel: {
-                              shrink:
-                                field.type === "number" ? true : undefined,
+                              shrink: true,
                             },
                             htmlInput:
                               field.type === "number"
                                 ? {
-                                    min: field.name === "stock" ? 0 : undefined,
-                                    step: field.name === "stock" ? 1 : "any",
+                                    min:
+                                      field.name === "stock" ? 0 : undefined,
+                                    step:
+                                      field.name === "stock" ? 1 : "any",
                                   }
                                 : {},
                           }}
@@ -482,7 +503,7 @@ export default function Editproduct() {
                       color={dark}
                       sx={{ mb: 1.2 }}
                     >
-                      Change Product Image
+                      {t("changeProductImage")}
                     </Typography>
 
                     <Button
@@ -509,7 +530,7 @@ export default function Editproduct() {
                     >
                       {product.productImage instanceof File
                         ? product.productImage.name
-                        : "Choose a new product image"}
+                        : t("chooseNewProductImage")}
 
                       <input
                         hidden
@@ -524,8 +545,7 @@ export default function Editproduct() {
                       color={muted}
                       sx={{ mt: 1, display: "block" }}
                     >
-                      Leave unchanged to keep the existing product image.
-                      Maximum image size: 5 MB.
+                      {t("keepExistingImageHint")}
                     </Typography>
                   </Box>
 
@@ -550,7 +570,7 @@ export default function Editproduct() {
                         textTransform: "none",
                       }}
                     >
-                      Cancel
+                      {t("cancel")}
                     </Button>
 
                     <Button
@@ -572,7 +592,7 @@ export default function Editproduct() {
                         },
                       }}
                     >
-                      Update Product
+                      {t("updateProduct")}
                     </Button>
                   </Stack>
                 </Box>
@@ -616,10 +636,12 @@ export default function Editproduct() {
                     </Avatar>
 
                     <Box>
-                      <Typography fontWeight={800}>Live Preview</Typography>
+                      <Typography fontWeight={800}>
+                        {t("livePreview")}
+                      </Typography>
 
                       <Typography variant="caption" sx={{ color: "#cbd5e1" }}>
-                        Changes appear instantly
+                        {t("changesAppearInstantly")}
                       </Typography>
                     </Box>
                   </Stack>
@@ -641,7 +663,7 @@ export default function Editproduct() {
                     {imagePreview ? (
                       <img
                         src={imagePreview}
-                        alt="Product Preview"
+                        alt={t("productPreview")}
                         style={{
                           width: "100%",
                           height: "100%",
@@ -656,7 +678,7 @@ export default function Editproduct() {
                         />
 
                         <Typography variant="body2" color="text.secondary">
-                          Product image not available
+                          {t("productImageNotAvailable")}
                         </Typography>
                       </Stack>
                     )}
@@ -664,11 +686,11 @@ export default function Editproduct() {
 
                   <Box sx={{ mt: 2.5 }}>
                     <Typography variant="h6" fontWeight={800} color={dark}>
-                      {product.productName || "Product Name"}
+                      {product.productName || t("productName")}
                     </Typography>
 
                     <Typography variant="body2" color={muted} sx={{ mt: 0.7 }}>
-                      SKU: {product.sku || "SKU"}
+                      {t("sku")}: {product.sku || t("sku")}
                     </Typography>
 
                     <Typography
@@ -694,13 +716,13 @@ export default function Editproduct() {
                         color={muted}
                         fontWeight={600}
                       >
-                        Available Stock
+                        {t("availableStock")}
                       </Typography>
 
                       <Chip
                         size="small"
                         icon={<Inventory2OutlinedIcon />}
-                        label={`${product.stock ?? "0"} Units`}
+                        label={`${product.stock ?? "0"} ${t("units")}`}
                         sx={{
                           backgroundColor: "#eef2ff",
                           color: "#4f46e5",
@@ -717,7 +739,7 @@ export default function Editproduct() {
                       fontWeight={700}
                       sx={{ mt: 2, color: dark }}
                     >
-                      Description
+                      {t("description")}
                     </Typography>
 
                     <Typography
@@ -730,7 +752,7 @@ export default function Editproduct() {
                       }}
                     >
                       {product.description ||
-                        "Product description will appear here."}
+                        t("productDescriptionWillAppearHere")}
                     </Typography>
                   </Box>
                 </Box>

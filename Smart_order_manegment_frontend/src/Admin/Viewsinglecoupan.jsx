@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+
 import AdminDrawer from "./AdminDrawer";
 import PageHeader from "../ReuseComponent/PageHeader";
 import api from "../axiosInstance";
@@ -35,6 +37,8 @@ import PersonOutlineIcon from "@mui/icons-material/PersonOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 
 export default function Viewsinglecoupan() {
+  const { t, i18n } = useTranslation();
+
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -67,10 +71,10 @@ export default function Viewsinglecoupan() {
 
       Swal.fire({
         icon: "error",
-        title: "Unable to Load Coupon",
+        title: t("viewsingleCouponUnableToLoad"),
         text:
           error.response?.data?.message ||
-          "Something went wrong while fetching coupon details.",
+          t("viewsingleCouponFetchError"),
         confirmButtonColor: "#4f46e5",
       });
     } finally {
@@ -85,7 +89,14 @@ export default function Viewsinglecoupan() {
   const formatdate = (date) => {
     if (!date) return "-";
 
-    return new Date(date).toLocaleDateString("en-IN", {
+    const locale =
+      i18n.language?.startsWith("hi")
+        ? "hi-IN"
+        : i18n.language?.startsWith("gu")
+          ? "gu-IN"
+          : "en-IN";
+
+    return new Date(date).toLocaleDateString(locale, {
       day: "2-digit",
       month: "short",
       year: "numeric",
@@ -93,18 +104,25 @@ export default function Viewsinglecoupan() {
   };
 
   const formatcurrency = (amount) => {
-    return `₹${Number(amount || 0).toLocaleString("en-IN")}`;
+    const locale =
+      i18n.language?.startsWith("hi")
+        ? "hi-IN"
+        : i18n.language?.startsWith("gu")
+          ? "gu-IN"
+          : "en-IN";
+
+    return `₹${Number(amount || 0).toLocaleString(locale)}`;
   };
 
   const getusername = (item) => {
-    if (!item?.userId) return "Unknown User";
+    if (!item?.userId) return t("unknown");
 
     if (typeof item.userId === "object") {
       return (
         item.userId.username ||
         item.userId.name ||
         item.userId.email ||
-        "Unknown User"
+        t("unknown")
       );
     }
 
@@ -160,7 +178,7 @@ export default function Viewsinglecoupan() {
           <CircularProgress sx={{ color: "#4f46e5" }} />
 
           <Typography color="text.secondary">
-            Loading coupon details...
+            {t("viewsingleCouponLoading")}
           </Typography>
         </Box>
       </AdminDrawer>
@@ -172,7 +190,7 @@ export default function Viewsinglecoupan() {
       <AdminDrawer>
         <Box sx={{ p: 4, bgcolor: "#f8fafc", minHeight: "100vh" }}>
           <Typography variant="h6" fontWeight={700}>
-            Coupon not found
+            {t("viewsingleCouponNotFound")}
           </Typography>
 
           <Button
@@ -180,7 +198,7 @@ export default function Viewsinglecoupan() {
             startIcon={<ArrowBackIcon />}
             onClick={() => navigate(-1)}
           >
-            Go Back
+            {t("goBack")}
           </Button>
         </Box>
       </AdminDrawer>
@@ -194,14 +212,14 @@ export default function Viewsinglecoupan() {
 
   const detailcards = [
     {
-      title: "Discount Type",
+      title: t("viewsingleCouponDiscountType"),
       value: coupan.discountType,
       icon: <LocalOfferOutlinedIcon />,
       color: "#6366f1",
       bgcolor: "#eef2ff",
     },
     {
-      title: "Discount Value",
+      title: t("viewsingleCouponDiscountValue"),
       value:
         coupan.discountType === "Percentage"
           ? `${coupan.discountValue}%`
@@ -211,20 +229,20 @@ export default function Viewsinglecoupan() {
       bgcolor: "#ecfdf5",
     },
     {
-      title: "Minimum Order",
+      title: t("viewsingleCouponMinimumOrder"),
       value: formatcurrency(coupan.minOrderAmount),
       icon: <ShoppingCartOutlinedIcon />,
       color: "#d97706",
       bgcolor: "#fffbeb",
     },
     {
-      title: "Maximum Discount",
+      title: t("viewsingleCouponMaximumDiscount"),
       value:
         coupan.maxDiscount !== null &&
         coupan.maxDiscount !== undefined &&
         coupan.maxDiscount !== ""
           ? formatcurrency(coupan.maxDiscount)
-          : "Not Set",
+          : t("viewsingleCouponNotSet"),
       icon: <LocalOfferOutlinedIcon />,
       color: "#0891b2",
       bgcolor: "#ecfeff",
@@ -233,14 +251,14 @@ export default function Viewsinglecoupan() {
 
   const summarycards = [
     {
-      title: "Total Usage",
+      title: t("viewsingleCouponTotalUsage"),
       value: `${coupan.usedCount || 0} / ${coupan.usageLimit}`,
       icon: <HistoryOutlinedIcon />,
       color: "#6366f1",
       bgcolor: "#eef2ff",
     },
     {
-      title: "Remaining Usage",
+      title: t("viewsingleCouponRemainingUsage"),
       value: Math.max(
         0,
         Number(coupan.usageLimit || 0) -
@@ -251,7 +269,7 @@ export default function Viewsinglecoupan() {
       bgcolor: "#ecfdf5",
     },
     {
-      title: "Total Discount Given",
+      title: t("viewsingleCouponTotalDiscountGiven"),
       value: formatcurrency(totaldiscount),
       icon: <CurrencyRupeeIcon />,
       color: "#d97706",
@@ -272,13 +290,16 @@ export default function Viewsinglecoupan() {
         }}
       >
         <PageHeader
-          title="Coupon Details"
-          subtitle="View coupon information and usage history"
+          title={t("viewsingleCouponDetailsTitle")}
+          subtitle={t("viewsingleCouponDetailsSubtitle")}
           backPath="/admin/home"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
-            { label: "Coupons", path: "/admin/viewcoupan" },
-            { label: "Coupon Details" },
+            { label: t("dashboard"), path: "/admin/home" },
+            {
+              label: t("viewsingleCouponCoupons"),
+              path: "/admin/viewcoupan",
+            },
+            { label: t("viewsingleCouponDetailsTitle") },
           ]}
         />
 
@@ -330,12 +351,16 @@ export default function Viewsinglecoupan() {
                   color="text.secondary"
                   sx={{ mt: 0.5 }}
                 >
-                  Coupon Information and Usage Overview
+                  {t("viewsingleCouponInformationUsageOverview")}
                 </Typography>
 
                 <Chip
                   size="small"
-                  label={coupan.isActive ? "Active Coupon" : "Inactive Coupon"}
+                  label={
+                    coupan.isActive
+                      ? t("viewsingleCouponActive")
+                      : t("viewsingleCouponInactive")
+                  }
                   sx={{
                     mt: 1,
                     fontWeight: 700,
@@ -414,7 +439,7 @@ export default function Viewsinglecoupan() {
             <LocalOfferOutlinedIcon sx={{ color: "#4f46e5" }} />
 
             <Typography variant="h6" fontWeight={800}>
-              Coupon Information
+              {t("viewsingleCouponInformation")}
             </Typography>
           </Box>
 
@@ -456,13 +481,13 @@ export default function Viewsinglecoupan() {
               </Grid>
             ))}
 
-            <Grid size={{ xs: 12, sm: 6, md: 4 , }}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1 ,mt:2}}>
+            <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1, mt: 2 }}>
                 <CalendarMonthOutlinedIcon color="action" />
 
                 <Box>
                   <Typography variant="body2" color="text.secondary">
-                    Start Date
+                    {t("viewsingleCouponStartDate")}
                   </Typography>
 
                   <Typography fontWeight={700}>
@@ -476,9 +501,9 @@ export default function Viewsinglecoupan() {
               <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                 <CalendarMonthOutlinedIcon color="action" />
 
-                <Box sx={{mt:2}}>
+                <Box sx={{ mt: 2 }}>
                   <Typography variant="body2" color="text.secondary">
-                    Expiry Date
+                    {t("viewsingleCouponExpiryDate")}
                   </Typography>
 
                   <Typography fontWeight={700}>
@@ -489,16 +514,18 @@ export default function Viewsinglecoupan() {
             </Grid>
 
             <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1 , mt:2 }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1, mt: 2 }}>
                 <CheckCircleOutlineIcon color="action" />
 
                 <Box>
                   <Typography variant="body2" color="text.secondary">
-                    Coupon Status
+                    {t("viewsingleCouponStatus")}
                   </Typography>
 
                   <Typography fontWeight={700}>
-                    {coupan.isActive ? "Active" : "Inactive"}
+                    {coupan.isActive
+                      ? t("viewsingleCouponActive")
+                      : t("viewsingleCouponInactive")}
                   </Typography>
                 </Box>
               </Box>
@@ -536,17 +563,17 @@ export default function Viewsinglecoupan() {
                 <HistoryOutlinedIcon sx={{ color: "#4f46e5" }} />
 
                 <Typography variant="h6" fontWeight={800}>
-                  Coupon Usage History
+                  {t("viewsingleCouponUsageHistory")}
                 </Typography>
               </Box>
 
               <Typography variant="body2" color="text.secondary">
-                Customers who have used this coupon
+                {t("viewsingleCouponCustomersUsed")}
               </Typography>
             </Box>
 
             <Chip
-              label={`${usage.length} Records`}
+              label={`${usage.length} ${t("viewsingleCouponRecords")}`}
               sx={{
                 bgcolor: "#eef2ff",
                 color: "#4f46e5",
@@ -577,11 +604,11 @@ export default function Viewsinglecoupan() {
                   }}
                 >
                   <TableCell>#</TableCell>
-                  <TableCell>Customer</TableCell>
-                  <TableCell>Email</TableCell>
-                  <TableCell>Order ID</TableCell>
-                  <TableCell>Discount Received</TableCell>
-                  <TableCell>Used Date</TableCell>
+                  <TableCell>{t("viewsingleCouponCustomer")}</TableCell>
+                  <TableCell>{t("email")}</TableCell>
+                  <TableCell>{t("viewsingleCouponOrderId")}</TableCell>
+                  <TableCell>{t("viewsingleCouponDiscountReceived")}</TableCell>
+                  <TableCell>{t("viewsingleCouponUsedDate")}</TableCell>
                 </TableRow>
               </TableHead>
 
@@ -595,11 +622,11 @@ export default function Viewsinglecoupan() {
                         />
 
                         <Typography fontWeight={700} sx={{ mt: 1 }}>
-                          No Usage History
+                          {t("viewsingleCouponNoUsageHistory")}
                         </Typography>
 
                         <Typography variant="body2" color="text.secondary">
-                          This coupon has not been used yet.
+                          {t("viewsingleCouponNotUsedYet")}
                         </Typography>
                       </Box>
                     </TableCell>
@@ -672,6 +699,7 @@ export default function Viewsinglecoupan() {
               rowsPerPage={rowperpage}
               onRowsPerPageChange={handlerowchange}
               rowsPerPageOptions={[5, 10, 25]}
+              labelRowsPerPage={t("rowsPerPage")}
             />
           )}
         </Paper>

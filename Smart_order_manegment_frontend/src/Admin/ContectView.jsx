@@ -1,7 +1,10 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
+import { useTranslation } from "react-i18next";
+
 import api from "../axiosInstance";
 import Swal from "sweetalert2";
 import PageHeader from "../ReuseComponent/PageHeader";
+
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
@@ -16,7 +19,6 @@ import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
-import IconButton from "@mui/material/IconButton";
 import InputAdornment from "@mui/material/InputAdornment";
 
 import SearchIcon from "@mui/icons-material/Search";
@@ -27,7 +29,7 @@ import SupportAgentIcon from "@mui/icons-material/SupportAgent";
 import AdminDrawer from "../Admin/AdminDrawer";
 
 export default function ContectView() {
-  const api_url = import.meta.env.VITE_API_URL;
+  const { t, i18n } = useTranslation();
 
   // --------------------------------
   // STATES
@@ -61,15 +63,20 @@ export default function ContectView() {
 
       setReply(replyData);
     } catch (error) {
-      // console.log(error.response?.data || error.message);
-
       if (error.response?.data?.code === "SESSION_REPLACED") {
         return;
       }
+
+      Swal.fire({
+        title: t("error"),
+        text:
+          error.response?.data?.message || t("unableToFetchContactMessages"),
+        icon: "error",
+      });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   // --------------------------------
   // USE EFFECT
@@ -88,8 +95,8 @@ export default function ContectView() {
 
     if (!adminReply) {
       Swal.fire({
-        title: "Reply Required",
-        text: "Please enter your reply before updating.",
+        title: t("replyRequired"),
+        text: t("pleaseEnterReplyBeforeUpdating"),
         icon: "warning",
       });
 
@@ -110,17 +117,15 @@ export default function ContectView() {
       );
 
       Swal.fire({
-        title: "Reply Updated!",
-        text: "Admin reply saved successfully.",
+        title: t("replyUpdated"),
+        text: t("adminReplySavedSuccessfully"),
         icon: "success",
         confirmButtonColor: "#253b80",
       });
     } catch (error) {
-      // console.log(error.response?.data || error.message);
-
       Swal.fire({
-        title: "Update Failed!",
-        text: error.response?.data?.message || "Unable to update reply.",
+        title: t("updateFailed"),
+        text: error.response?.data?.message || t("unableToUpdateReply"),
         icon: "error",
       });
     } finally {
@@ -148,30 +153,20 @@ export default function ContectView() {
   // --------------------------------
 
   const FormatDate = (date) => {
-    if (!date) return "N/A";
+    if (!date) return t("notAvailable");
 
     const parsedDate = new Date(date);
 
     if (Number.isNaN(parsedDate.getTime())) {
-      return "N/A";
+      return t("notAvailable");
     }
 
-    return parsedDate.toLocaleDateString("en-IN", {
+    return parsedDate.toLocaleDateString(i18n.language, {
       day: "2-digit",
       month: "short",
       year: "numeric",
     });
   };
-
-  // --------------------------------
-  // STATISTICS
-  // --------------------------------
-
-  const totalMessages = deta.length;
-
-  const pendingMessages = deta.filter((item) => !item.resolved).length;
-
-  const resolvedMessages = deta.filter((item) => item.resolved).length;
 
   // --------------------------------
   // MAIN UI
@@ -191,14 +186,12 @@ export default function ContectView() {
         }}
       >
         {/* HEADER */}
+
         <PageHeader
-          // title="Wholesaler Management"
-          // subtitle="View, search and manage all your wholesalers."
           backPath="/admin/home"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
-
-            { label: "Users Query" },
+            { label: t("dashboard"), path: "/admin/home" },
+            { label: t("usersQuery") },
           ]}
         />
 
@@ -216,12 +209,12 @@ export default function ContectView() {
               <SupportAgentIcon sx={{ fontSize: 32, color: "#253b80" }} />
 
               <Typography variant="h5" fontWeight={800} color="#172554">
-                Contact Management
+                {t("contactManagement")}
               </Typography>
             </Stack>
 
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              Manage customer queries and respond to messages.
+              {t("manageCustomerQueriesAndRespond")}
             </Typography>
           </Box>
 
@@ -239,87 +232,9 @@ export default function ContectView() {
               width: { xs: "100%", sm: "auto" },
             }}
           >
-            Refresh
+            {t("refresh")}
           </Button>
         </Stack>
-
-        {/* SUMMARY CARDS */}
-        {/* 
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "1fr",
-              sm: "repeat(2, minmax(0, 1fr))",
-              md: "repeat(3, minmax(0, 1fr))",
-            },
-            gap: 2,
-            mb: 3,
-          }}
-        >
-          <Paper
-            elevation={0}
-            sx={{
-              p: 2.5,
-              border: "1px solid #e5e7eb",
-              borderRadius: 3,
-            }}
-          >
-            <Typography color="text.secondary" variant="body2">
-              Total Messages
-            </Typography>
-
-            <Typography
-              variant="h4"
-              fontWeight={800}
-              color="#253b80"
-            >
-              {totalMessages}
-            </Typography>
-          </Paper>
-
-          <Paper
-            elevation={0}
-            sx={{
-              p: 2.5,
-              border: "1px solid #e5e7eb",
-              borderRadius: 3,
-            }}
-          >
-            <Typography color="text.secondary" variant="body2">
-              Pending Replies
-            </Typography>
-
-            <Typography
-              variant="h4"
-              fontWeight={800}
-              color="#ed8b00"
-            >
-              {pendingMessages}
-            </Typography>
-          </Paper>
-
-          <Paper
-            elevation={0}
-            sx={{
-              p: 2.5,
-              border: "1px solid #e5e7eb",
-              borderRadius: 3,
-            }}
-          >
-            <Typography color="text.secondary" variant="body2">
-              Resolved Messages
-            </Typography>
-
-            <Typography
-              variant="h4"
-              fontWeight={800}
-              color="#16a34a"
-            >
-              {resolvedMessages}
-            </Typography>
-          </Paper>
-        </Box> */}
 
         {/* MAIN TABLE CARD */}
 
@@ -346,17 +261,17 @@ export default function ContectView() {
           >
             <Box>
               <Typography fontWeight={800} fontSize={18}>
-                Customer Messages
+                {t("customerMessages")}
               </Typography>
 
               <Typography variant="caption" color="text.secondary">
-                View queries and send admin replies
+                {t("viewQueriesAndSendReplies")}
               </Typography>
             </Box>
 
             <TextField
               size="small"
-              placeholder="Search contacts..."
+              placeholder={t("searchContacts")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               sx={{
@@ -368,11 +283,13 @@ export default function ContectView() {
                 },
               }}
               slotProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon color="action" />
-                  </InputAdornment>
-                ),
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon color="action" />
+                    </InputAdornment>
+                  ),
+                },
               }}
             />
           </Stack>
@@ -390,18 +307,18 @@ export default function ContectView() {
               <TableHead>
                 <TableRow>
                   {[
-                    "No.",
-                    "User ID",
-                    "Customer",
-                    "Subject",
-                    "Message",
-                    "Admin Reply",
-                    "Status",
-                    "Date",
-                    "Action",
-                  ].map((heading) => (
+                    t("number"),
+                    t("userId"),
+                    t("customer"),
+                    t("subject"),
+                    t("message"),
+                    t("adminReply"),
+                    t("status"),
+                    t("date"),
+                    t("action"),
+                  ].map((heading, index) => (
                     <TableCell
-                      key={heading}
+                      key={index}
                       sx={{
                         bgcolor: "#172554",
                         color: "#fff",
@@ -422,7 +339,7 @@ export default function ContectView() {
                       <CircularProgress />
 
                       <Typography sx={{ mt: 1 }} color="text.secondary">
-                        Loading contact messages...
+                        {t("loadingContactMessages")}
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -430,11 +347,11 @@ export default function ContectView() {
                   <TableRow>
                     <TableCell colSpan={9} align="center" sx={{ py: 7 }}>
                       <Typography fontWeight={700}>
-                        No Contact Messages Found
+                        {t("noContactMessagesFound")}
                       </Typography>
 
                       <Typography variant="body2" color="text.secondary">
-                        No messages match your search.
+                        {t("noMessagesMatchYourSearch")}
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -519,7 +436,7 @@ export default function ContectView() {
                               color="success.dark"
                               fontWeight={800}
                             >
-                              Admin Response
+                              {t("adminResponse")}
                             </Typography>
 
                             <Typography
@@ -541,7 +458,7 @@ export default function ContectView() {
                             multiline
                             minRows={2}
                             maxRows={4}
-                            placeholder="Write admin reply..."
+                            placeholder={t("writeAdminReply")}
                             value={reply[item._id] ?? ""}
                             onChange={(e) =>
                               setReply((prev) => ({
@@ -557,7 +474,7 @@ export default function ContectView() {
 
                       <TableCell>
                         <Chip
-                          label={item.resolved ? "Resolved" : "Pending"}
+                          label={item.resolved ? t("resolved") : t("pending")}
                           size="small"
                           color={item.resolved ? "success" : "warning"}
                           sx={{ fontWeight: 700 }}
@@ -600,7 +517,9 @@ export default function ContectView() {
                             },
                           }}
                         >
-                          {updatingId === item._id ? "Updating" : "Update"}
+                          {updatingId === item._id
+                            ? t("updating")
+                            : t("update")}
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -620,7 +539,10 @@ export default function ContectView() {
             }}
           >
             <Typography variant="caption" color="text.secondary">
-              Showing {filteredData.length} of {deta.length} contact messages
+              {t("showingContactMessages", {
+                shown: filteredData.length,
+                total: deta.length,
+              })}
             </Typography>
           </Box>
         </Paper>

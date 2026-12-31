@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+
 import Drawers1 from "../Component/Drawers1";
 import PageHeader from "../ReuseComponent/PageHeader";
-
 import Swal from "sweetalert2";
 
 import Box from "@mui/material/Box";
@@ -33,8 +34,12 @@ import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
 import VisibilityOffOutlinedIcon from "@mui/icons-material/VisibilityOffOutlined";
+
 import api from "../axiosInstance";
+
 export default function Myreview() {
+  const { t, i18n } = useTranslation();
+
   const base_url = import.meta.env.VITE_API_URL;
 
   const [deta, setdeta] = useState([]);
@@ -54,6 +59,13 @@ export default function Myreview() {
     reviewTitle: "",
     reviewDescription: "",
   });
+
+  const locale =
+    i18n.language === "hi"
+      ? "hi-IN"
+      : i18n.language === "gu"
+        ? "gu-IN"
+        : "en-IN";
 
   // Fetch My Reviews
   const getMyReviews = useCallback(
@@ -78,20 +90,20 @@ export default function Myreview() {
         setTotalPages(responseData.totalPages || 1);
 
         setTotalReviews(
-          responseData.totalReviews ?? responseData.totalreview ?? 0,
+          responseData.totalReviews ?? responseData.totalreview ?? 0
         );
       } catch (error) {
-        // console.log("My Reviews Error:", error.response?.data || error);
-
         if (error.response?.data?.code === "SESSION_REPLACED") {
           return;
         }
+
+        console.error("My Reviews Error:", error.response?.data || error);
       } finally {
         setLoading(false);
         setRefreshing(false);
       }
     },
-    [page],
+    [page]
   );
 
   useEffect(() => {
@@ -113,37 +125,40 @@ export default function Myreview() {
 
   // Input Change
   const handleChange = (e) => {
-    setReview({
-      ...review,
+    setReview((prev) => ({
+      ...prev,
       [e.target.name]: e.target.value,
-    });
+    }));
   };
 
   // Update Review
   const handleUpdate = async () => {
     if (!review.rating) {
-      Swal.fire("Rating Required", "Please select a rating", "warning");
+      Swal.fire(t("ratingRequired"), t("pleaseSelectRating"), "warning");
       return;
     }
 
     if (!review.reviewTitle.trim()) {
-      Swal.fire("Title Required", "Please enter review title", "warning");
+      Swal.fire(t("titleRequired"), t("pleaseEnterReviewTitle"), "warning");
       return;
     }
 
     try {
       setSaving(true);
 
-      const res = await api.put(`/rating/update/review/${selectedReview._id}`, {
-        rating: Number(review.rating),
-        reviewTitle: review.reviewTitle.trim(),
-        reviewDescription: review.reviewDescription.trim(),
-      });
+      const res = await api.put(
+        `/rating/update/review/${selectedReview._id}`,
+        {
+          rating: Number(review.rating),
+          reviewTitle: review.reviewTitle.trim(),
+          reviewDescription: review.reviewDescription.trim(),
+        }
+      );
 
       Swal.fire({
         icon: "success",
-        title: "Review Updated!",
-        text: res.data.message || "Your review has been updated.",
+        title: t("reviewUpdated"),
+        text: res.data.message || t("yourReviewUpdated"),
         timer: 1500,
         showConfirmButton: false,
       });
@@ -153,12 +168,10 @@ export default function Myreview() {
 
       getMyReviews(true);
     } catch (error) {
-      // console.log("Update Review Error:", error.response?.data || error);
-
       Swal.fire({
         icon: "error",
-        title: "Update Failed",
-        text: error.response?.data?.message || "Unable to update review",
+        title: t("updateFailed"),
+        text: error.response?.data?.message || t("unableUpdateReview"),
       });
     } finally {
       setSaving(false);
@@ -168,14 +181,14 @@ export default function Myreview() {
   // Delete Review
   const handleDelete = async (id) => {
     const result = await Swal.fire({
-      title: "Delete Review?",
-      text: "Are you sure you want to delete this review? This action cannot be undone.",
+      title: t("deleteReviewQuestion"),
+      text: t("areYouSureDeleteReview"),
       icon: "warning",
       showCancelButton: true,
       confirmButtonColor: "#dc2626",
       cancelButtonColor: "#64748b",
-      confirmButtonText: "Yes, Delete",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("yesDelete"),
+      cancelButtonText: t("cancel"),
     });
 
     if (!result.isConfirmed) return;
@@ -185,8 +198,8 @@ export default function Myreview() {
 
       Swal.fire({
         icon: "success",
-        title: "Deleted!",
-        text: "Your review has been deleted.",
+        title: t("deleted"),
+        text: t("yourReviewDeleted"),
         timer: 1500,
         showConfirmButton: false,
       });
@@ -197,19 +210,19 @@ export default function Myreview() {
         getMyReviews(true);
       }
     } catch (error) {
-      // console.log("Delete Review Error:", error.response?.data || error);
-
       Swal.fire({
         icon: "error",
-        title: "Delete Failed",
-        text: error.response?.data?.message || "Unable to delete review",
+        title: t("deleteFailed"),
+        text: error.response?.data?.message || t("unableDeleteReview"),
       });
     }
   };
 
   // Date Format
   const formatDate = (date) => {
-    return new Date(date).toLocaleDateString("en-IN", {
+    if (!date) return t("dateUnavailable");
+
+    return new Date(date).toLocaleDateString(locale, {
       day: "2-digit",
       month: "short",
       year: "numeric",
@@ -239,8 +252,8 @@ export default function Myreview() {
         <PageHeader
           backPath="/home"
           breadcrumbs={[
-            { label: "Dashboard", path: "/home" },
-            { label: "My Reviews" },
+            { label: t("dashboard"), path: "/home" },
+            { label: t("myReviews") },
           ]}
         />
 
@@ -278,11 +291,11 @@ export default function Myreview() {
                 color="#172033"
                 sx={{ fontSize: { xs: 25, md: 32 } }}
               >
-                My Reviews
+                {t("myReviews")}
               </Typography>
 
               <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-                Your feedback helps other customers make better decisions.
+                {t("yourFeedbackHelps")}
               </Typography>
             </Box>
           </Stack>
@@ -312,7 +325,7 @@ export default function Myreview() {
               },
             }}
           >
-            Refresh
+            {refreshing ? t("refreshing") : t("refresh")}
           </Button>
         </Stack>
 
@@ -346,11 +359,7 @@ export default function Myreview() {
 
           <Box>
             <Typography color="text.secondary" fontSize={13}>
-              Total Reviews
-            </Typography>
-
-            <Typography variant="h5" fontWeight={800} color="#172033">
-              {totalReviews}
+              {t("totalReviews", { count: totalReviews })}
             </Typography>
           </Box>
         </Paper>
@@ -377,14 +386,16 @@ export default function Myreview() {
               border: "1px solid #e8eaf2",
             }}
           >
-            <RateReviewIcon sx={{ fontSize: 65, color: "#c7c9d6", mb: 2 }} />
+            <RateReviewIcon
+              sx={{ fontSize: 65, color: "#c7c9d6", mb: 2 }}
+            />
 
             <Typography variant="h5" fontWeight={700}>
-              No Reviews Yet
+              {t("noReviewsYet")}
             </Typography>
 
             <Typography color="text.secondary" sx={{ mt: 1 }}>
-              Your product reviews will appear here.
+              {t("productReviewsAppearHere")}
             </Typography>
 
             <Button
@@ -396,7 +407,7 @@ export default function Myreview() {
                 textTransform: "none",
               }}
             >
-              Explore Products
+              {t("exploreProducts")}
             </Button>
           </Paper>
         ) : (
@@ -442,7 +453,7 @@ export default function Myreview() {
                         <CardMedia
                           component="img"
                           image={getProductImage(item)}
-                          alt={item.productId?.productName || "Product"}
+                          alt={item.productId?.productName || t("product")}
                           onError={(e) => {
                             e.currentTarget.style.display = "none";
                           }}
@@ -462,8 +473,12 @@ export default function Myreview() {
 
                     {/* Review Details */}
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography variant="h6" fontWeight={800} color="#172033">
-                        {item.productId?.productName || "Product"}
+                      <Typography
+                        variant="h6"
+                        fontWeight={800}
+                        color="#172033"
+                      >
+                        {item.productId?.productName || t("product")}
                       </Typography>
 
                       <Typography
@@ -471,10 +486,10 @@ export default function Myreview() {
                         color="text.secondary"
                         sx={{ mt: 0.3 }}
                       >
-                        SKU: {item.productId?.sku || "N/A"}
+                        {t("sku")}: {item.productId?.sku || "N/A"}
                         {" • "}₹
                         {Number(item.productId?.price || 0).toLocaleString(
-                          "en-IN",
+                          locale
                         )}
                       </Typography>
 
@@ -515,7 +530,7 @@ export default function Myreview() {
                           overflowWrap: "anywhere",
                         }}
                       >
-                        {item.reviewDescription || "No description provided."}
+                        {item.reviewDescription || t("noDescriptionProvided")}
                       </Typography>
 
                       <Stack
@@ -552,7 +567,11 @@ export default function Myreview() {
                             <VisibilityOffOutlinedIcon />
                           )
                         }
-                        label={item.reviewStatus}
+                        label={
+                          item.reviewStatus === "Visible"
+                            ? t("visible")
+                            : t("hidden")
+                        }
                         size="small"
                         sx={{
                           borderRadius: 2,
@@ -571,7 +590,7 @@ export default function Myreview() {
                       />
 
                       <Stack direction="row" spacing={1}>
-                        <Tooltip title="Edit Review">
+                        <Tooltip title={t("editReview")}>
                           <IconButton
                             onClick={() => handleEdit(item)}
                             sx={{
@@ -587,7 +606,7 @@ export default function Myreview() {
                           </IconButton>
                         </Tooltip>
 
-                        <Tooltip title="Delete Review">
+                        <Tooltip title={t("deleteReview")}>
                           <IconButton
                             onClick={() => handleDelete(item._id)}
                             sx={{
@@ -666,11 +685,11 @@ export default function Myreview() {
 
               <Box>
                 <Typography variant="h6" fontWeight={800}>
-                  Edit Your Review
+                  {t("editYourReview")}
                 </Typography>
 
                 <Typography variant="caption" color="text.secondary">
-                  Update your product feedback
+                  {t("updateProductFeedback")}
                 </Typography>
               </Box>
             </Stack>
@@ -682,39 +701,39 @@ export default function Myreview() {
             <Stack spacing={2.5}>
               <Box>
                 <Typography fontWeight={700} mb={1}>
-                  Your Rating
+                  {t("yourRating")}
                 </Typography>
 
                 <Rating
                   size="large"
                   value={Number(review.rating)}
                   onChange={(e, newValue) =>
-                    setReview({
-                      ...review,
+                    setReview((prev) => ({
+                      ...prev,
                       rating: newValue || 0,
-                    })
+                    }))
                   }
                 />
               </Box>
 
               <TextField
                 fullWidth
-                label="Review Title"
+                label={t("reviewTitle")}
                 name="reviewTitle"
                 value={review.reviewTitle}
                 onChange={handleChange}
-                placeholder="Enter review title"
+                placeholder={t("enterReviewTitle")}
               />
 
               <TextField
                 fullWidth
                 multiline
                 minRows={4}
-                label="Review Description"
+                label={t("reviewDescription")}
                 name="reviewDescription"
                 value={review.reviewDescription}
                 onChange={handleChange}
-                placeholder="Write your feedback..."
+                placeholder={t("writeYourFeedback")}
               />
             </Stack>
           </DialogContent>
@@ -728,7 +747,7 @@ export default function Myreview() {
                 textTransform: "none",
               }}
             >
-              Cancel
+              {t("cancel")}
             </Button>
 
             <Button
@@ -749,7 +768,7 @@ export default function Myreview() {
               {saving ? (
                 <CircularProgress size={22} color="inherit" />
               ) : (
-                "Update Review"
+                t("updateReview")
               )}
             </Button>
           </DialogActions>

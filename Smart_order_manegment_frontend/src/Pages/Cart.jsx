@@ -1,8 +1,9 @@
+
 import React, { useEffect, useState } from "react";
-import axios from "axios";
 import Swal from "sweetalert2";
 import Drawers1 from "../Component/Drawers1";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
@@ -26,22 +27,25 @@ import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
 import SecurityOutlinedIcon from "@mui/icons-material/SecurityOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
+
 import PageHeader from "../ReuseComponent/PageHeader";
 import api from "../axiosInstance";
+
 export default function Cart() {
   const [deta, setdeta] = useState([]);
   const [loading, setloading] = useState(true);
+
   const navigate = useNavigate();
   const api_url = import.meta.env.VITE_API_URL;
+
+  const { t } = useTranslation();
+
   // Fetch Cart
   const FetchCart = async () => {
     try {
       setloading(true);
 
       const res = await api.get("/cart/user/cartlist");
-
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkZVTEwgQ0FSVCBBUEkgUkVTUE9OU0U6IiwgcmVzLmRhdGEp__*/;
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkNBUlQgUFJPRFVDVFM6IiwgcmVzLmRhdGEuZGF0YSk=__*/;
 
       const products = res.data.data?.flat() || [];
 
@@ -54,7 +58,7 @@ export default function Cart() {
       if (error.response?.data?.code === "SESSION_REPLACED") {
         return;
       }
-      // console.log("Cart Fetch Error:", error);
+
       setdeta([]);
     } finally {
       setloading(false);
@@ -83,8 +87,8 @@ export default function Cart() {
 
         if (newQuantity > availableStock) {
           Swal.fire({
-            title: "Stock Limit!",
-            text: "Available stock limit reached.",
+            title: t("stockLimit"),
+            text: t("availableStockReached"),
             icon: "warning",
             confirmButtonColor: "#253b80",
           });
@@ -101,17 +105,16 @@ export default function Cart() {
   };
 
   // Delete Cart Item
-  // Delete Cart Item
   const HandleDeleteCart = async (id) => {
     const result = await Swal.fire({
-      title: "Remove Product?",
-      text: "Do you want to remove this product from your cart?",
+      title: t("removeProduct"),
+      text: t("removeProductConfirm"),
       icon: "warning",
       showCancelButton: true,
       confirmButtonColor: "#253b80",
       cancelButtonColor: "#94a3b8",
-      confirmButtonText: "Yes, Remove",
-      cancelButtonText: "Keep It",
+      confirmButtonText: t("yesRemove"),
+      cancelButtonText: t("keepIt"),
       reverseButtons: true,
     });
 
@@ -120,12 +123,11 @@ export default function Cart() {
     try {
       const res = await api.delete(`/cart/user/removecart/${id}`);
 
-      // Update Cart Drawer Badge Instantly
       window.dispatchEvent(new Event("cartUpdated"));
 
       await Swal.fire({
-        title: "Removed!",
-        text: res.data.message || "Product removed from cart.",
+        title: t("removed"),
+        text: res.data.message || t("productRemoved"),
         icon: "success",
         confirmButtonColor: "#253b80",
       });
@@ -133,8 +135,8 @@ export default function Cart() {
       FetchCart();
     } catch (error) {
       Swal.fire({
-        title: "Error!",
-        text: error.response?.data?.message || "Something went wrong",
+        title: t("error"),
+        text: error.response?.data?.message || t("somethingWentWrong"),
         icon: "error",
       });
     }
@@ -179,14 +181,13 @@ export default function Cart() {
         }}
       >
         <PageHeader
-          // title="Wholesaler Management"
-          // subtitle="View, search and manage all your wholesalers."
           backPath="/home"
           breadcrumbs={[
-            { label: "Dashboard", path: "/home" },
-            { label: "ADD TO CART" },
+            { label: t("dashboard"), path: "/home" },
+            { label: t("addToCart").toUpperCase() },
           ]}
         />
+
         <Box sx={{ maxWidth: 1500, mx: "auto" }}>
           {/* Header */}
           <Stack
@@ -212,9 +213,7 @@ export default function Cart() {
                   flexShrink: 0,
                 }}
               >
-                <ShoppingCartOutlinedIcon
-                  sx={{ color: "#fff", fontSize: 29 }}
-                />
+                <ShoppingCartOutlinedIcon sx={{ color: "#fff", fontSize: 29 }} />
               </Box>
 
               <Box>
@@ -227,18 +226,18 @@ export default function Cart() {
                     fontSize: { xs: 25, sm: 30, md: 34 },
                   }}
                 >
-                  Shopping Cart
+                  {t("shoppingCart")}
                 </Typography>
 
                 <Typography color="text.secondary" fontSize={14}>
-                  Manage your selected products and checkout
+                  {t("manageSelectedProducts")}
                 </Typography>
               </Box>
             </Stack>
 
             <Chip
               icon={<ShoppingBagOutlinedIcon />}
-              label={`${deta.length} Products`}
+              label={`${deta.length} ${t("products")}`}
               sx={{
                 px: 1.5,
                 py: 2.5,
@@ -266,7 +265,7 @@ export default function Cart() {
               <CircularProgress sx={{ color: "#253b80" }} />
 
               <Typography color="text.secondary" sx={{ mt: 2 }}>
-                Loading your cart...
+                {t("loadingCart")}
               </Typography>
             </Paper>
           ) : deta.length === 0 ? (
@@ -301,11 +300,11 @@ export default function Cart() {
               </Box>
 
               <Typography variant="h5" fontWeight={850} color="#172554">
-                Your Cart is Empty
+                {t("cartEmpty")}
               </Typography>
 
               <Typography color="text.secondary" sx={{ mt: 1 }}>
-                You haven't added any products to your cart yet.
+                {t("cartEmptyDescription")}
               </Typography>
 
               <Button
@@ -318,7 +317,7 @@ export default function Cart() {
                   fontWeight: 700,
                 }}
               >
-                Continue Shopping
+                {t("continueShopping")}
               </Button>
             </Paper>
           ) : (
@@ -345,10 +344,7 @@ export default function Cart() {
                         sx={{
                           p: { xs: 2, sm: 2.5 },
                           display: "flex",
-                          flexDirection: {
-                            xs: "column",
-                            sm: "row",
-                          },
+                          flexDirection: { xs: "column", sm: "row" },
                           gap: 3,
                         }}
                       >
@@ -380,16 +376,17 @@ export default function Cart() {
                             />
                           ) : (
                             <ShoppingBagOutlinedIcon
-                              sx={{
-                                fontSize: 55,
-                                color: "#94a3b8",
-                              }}
+                              sx={{ fontSize: 55, color: "#94a3b8" }}
                             />
                           )}
 
                           <Chip
                             size="small"
-                            label={item.stock > 0 ? "In Stock" : "Out of Stock"}
+                            label={
+                              item.stock > 0
+                                ? t("inStock")
+                                : t("outOfStock")
+                            }
                             color={item.stock > 0 ? "success" : "error"}
                             sx={{
                               position: "absolute",
@@ -432,21 +429,19 @@ export default function Cart() {
                                 variant="caption"
                                 color="text.secondary"
                               >
-                                SKU: {item.sku || "N/A"}
+                                {t("sku")}: {item.sku || "N/A"}
                               </Typography>
                             </Box>
 
                             <IconButton
-                              aria-label="Remove product from cart"
+                              aria-label={t("removeProduct")}
                               onClick={() => HandleDeleteCart(item._id)}
                               sx={{
                                 bgcolor: "#fff1f2",
                                 color: "#e11d48",
                                 borderRadius: 2,
                                 flexShrink: 0,
-                                "&:hover": {
-                                  bgcolor: "#ffe4e6",
-                                },
+                                "&:hover": { bgcolor: "#ffe4e6" },
                               }}
                             >
                               <DeleteOutlineOutlinedIcon />
@@ -465,10 +460,7 @@ export default function Cart() {
                           <Divider sx={{ my: 2 }} />
 
                           <Stack
-                            direction={{
-                              xs: "column",
-                              sm: "row",
-                            }}
+                            direction={{ xs: "column", sm: "row" }}
                             spacing={2}
                             sx={{
                               justifyContent: "space-between",
@@ -486,7 +478,7 @@ export default function Cart() {
                                 color="text.secondary"
                                 fontWeight={700}
                               >
-                                QUANTITY
+                                {t("quantity")}
                               </Typography>
 
                               <Stack
@@ -496,7 +488,7 @@ export default function Cart() {
                               >
                                 <IconButton
                                   size="small"
-                                  aria-label="Decrease quantity"
+                                  aria-label={t("decreaseQuantity")}
                                   disabled={(Number(item.quantity) || 1) <= 1}
                                   onClick={() =>
                                     HandleQuantity(item._id, "remove")
@@ -514,17 +506,14 @@ export default function Cart() {
 
                                 <Typography
                                   fontWeight={800}
-                                  sx={{
-                                    minWidth: 20,
-                                    textAlign: "center",
-                                  }}
+                                  sx={{ minWidth: 20, textAlign: "center" }}
                                 >
                                   {item.quantity || 1}
                                 </Typography>
 
                                 <IconButton
                                   size="small"
-                                  aria-label="Increase quantity"
+                                  aria-label={t("increaseQuantity")}
                                   disabled={
                                     (Number(item.quantity) || 1) >=
                                       Number(item.stock) ||
@@ -549,10 +538,7 @@ export default function Cart() {
                             {/* Item Total */}
                             <Box
                               sx={{
-                                textAlign: {
-                                  xs: "left",
-                                  sm: "right",
-                                },
+                                textAlign: { xs: "left", sm: "right" },
                               }}
                             >
                               <Typography
@@ -560,7 +546,7 @@ export default function Cart() {
                                 color="text.secondary"
                                 fontWeight={700}
                               >
-                                ITEM TOTAL
+                                {t("itemTotal")}
                               </Typography>
 
                               <Typography
@@ -616,7 +602,7 @@ export default function Cart() {
                     </Box>
 
                     <Typography variant="h6" fontWeight={850} color="#172554">
-                      Order Summary
+                      {t("orderSummary")}
                     </Typography>
                   </Stack>
 
@@ -629,9 +615,8 @@ export default function Cart() {
                       spacing={2}
                     >
                       <Typography color="text.secondary">
-                        Total Products
+                        {t("totalProducts")}
                       </Typography>
-
                       <Typography fontWeight={750}>{deta.length}</Typography>
                     </Stack>
 
@@ -641,9 +626,8 @@ export default function Cart() {
                       spacing={2}
                     >
                       <Typography color="text.secondary">
-                        Total Quantity
+                        {t("totalQuantity")}
                       </Typography>
-
                       <Typography fontWeight={750}>{totalItems}</Typography>
                     </Stack>
 
@@ -652,8 +636,9 @@ export default function Cart() {
                       sx={{ justifyContent: "space-between" }}
                       spacing={2}
                     >
-                      <Typography color="text.secondary">Subtotal</Typography>
-
+                      <Typography color="text.secondary">
+                        {t("subtotal")}
+                      </Typography>
                       <Typography fontWeight={750}>
                         ₹{formatPrice(subtotal)}
                       </Typography>
@@ -661,14 +646,14 @@ export default function Cart() {
 
                     <Stack
                       direction="row"
-                      // justifyContent="space-between"
                       sx={{ justifyContent: "space-between" }}
                       spacing={2}
                     >
-                      <Typography color="text.secondary">Shipping</Typography>
-
+                      <Typography color="text.secondary">
+                        {t("shipping")}
+                      </Typography>
                       <Typography color="success.main" fontWeight={750}>
-                        Free
+                        {t("free")}
                       </Typography>
                     </Stack>
                   </Stack>
@@ -684,7 +669,7 @@ export default function Cart() {
                     spacing={2}
                   >
                     <Typography fontWeight={800} color="#172554">
-                      Grand Total
+                      {t("grandTotal")}
                     </Typography>
 
                     <Typography variant="h5" fontWeight={900} color="#253b80">
@@ -719,7 +704,7 @@ export default function Cart() {
                       });
                     }}
                   >
-                    Proceed to Checkout
+                    {t("proceedCheckout")}
                   </Button>
 
                   {hasOutOfStock && (
@@ -728,15 +713,13 @@ export default function Cart() {
                       color="error"
                       sx={{ display: "block", mt: 1 }}
                     >
-                      Remove out-of-stock products before checkout.
+                      {t("removeOutOfStock")}
                     </Typography>
                   )}
 
                   <Stack
                     direction="row"
-                    // alignItems="center"
                     spacing={1}
-                    // justifyContent="center"
                     sx={{
                       mt: 2.5,
                       alignItems: "center",
@@ -744,14 +727,11 @@ export default function Cart() {
                     }}
                   >
                     <SecurityOutlinedIcon
-                      sx={{
-                        fontSize: 17,
-                        color: "#16a34a",
-                      }}
+                      sx={{ fontSize: 17, color: "#16a34a" }}
                     />
 
                     <Typography variant="caption" color="text.secondary">
-                      Secure checkout experience
+                      {t("secureCheckout")}
                     </Typography>
                   </Stack>
 
@@ -760,7 +740,6 @@ export default function Cart() {
                   <Stack
                     direction="row"
                     spacing={1.5}
-                    // alignItems="center"
                     sx={{ alignItems: "center" }}
                   >
                     <LocalShippingOutlinedIcon
@@ -773,11 +752,11 @@ export default function Cart() {
 
                     <Box>
                       <Typography fontWeight={750} fontSize={13}>
-                        Free Shipping
+                        {t("freeShipping")}
                       </Typography>
 
                       <Typography variant="caption" color="text.secondary">
-                        No extra delivery charges
+                        {t("noDeliveryCharges")}
                       </Typography>
                     </Box>
                   </Stack>

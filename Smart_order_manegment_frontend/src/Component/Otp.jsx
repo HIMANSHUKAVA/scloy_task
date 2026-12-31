@@ -1,18 +1,22 @@
-
 import Box from "@mui/material/Box";
 import Container from "@mui/material/Container";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import React, { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import TextField from "@mui/material/TextField";
 import Stack from "@mui/material/Stack";
 import Button from "@mui/material/Button";
-import api from "../axiosInstance"
+import Auth from "../ReuseComponent/AuthLanguageDropdown"
+import api from "../axiosInstance";
 import { useNavigate, useParams } from "react-router-dom";
 import Swal from "sweetalert2";
 
 export default function Otp() {
+  const { t } = useTranslation();
+
   const [otp, setotp] = useState(["", "", "", "", "", ""]);
   const [loading, setloading] = useState(false);
   const [resendloading, setresendloading] = useState(false);
@@ -21,7 +25,6 @@ export default function Otp() {
 
   const { email } = useParams();
 
-  
   const navigate = useNavigate();
 
   // OTP Input Change
@@ -77,8 +80,8 @@ export default function Otp() {
     if (finalotp.length !== 6) {
       Swal.fire({
         icon: "warning",
-        title: "Invalid OTP",
-        text: "Please enter the complete 6-digit OTP.",
+        title: t("otpInvalidTitle"),
+        text: t("otpCompleteSixDigits"),
         confirmButtonColor: "#2563eb",
       });
       return;
@@ -87,18 +90,15 @@ export default function Otp() {
     try {
       setloading(true);
 
-      const res = await api.post(
-        `/editauth/verify-otp`,
-        {
-          email: email,
-          otp: finalotp,
-        }
-      );
+      const res = await api.post(`/editauth/verify-otp`, {
+        email: email,
+        otp: finalotp,
+      });
 
       await Swal.fire({
         icon: "success",
-        title: "OTP Verified",
-        text: res.data.message || "OTP verified successfully.",
+        title: t("otpVerifiedTitle"),
+        text: res.data.message || t("otpVerifiedSuccessfully"),
         confirmButtonColor: "#2563eb",
       });
 
@@ -107,14 +107,12 @@ export default function Otp() {
           resettoken: res.data.resetToken,
         },
       });
-
     } catch (er) {
       Swal.fire({
         icon: "error",
-        title: "Verification Failed",
+        title: t("otpVerificationFailed"),
         text:
-          er.response?.data?.message ||
-          "Invalid OTP. Please try again.",
+          er.response?.data?.message || t("otpInvalidTryAgain"),
         confirmButtonColor: "#2563eb",
       });
     } finally {
@@ -127,30 +125,25 @@ export default function Otp() {
     try {
       setresendloading(true);
 
-      const res = await api.post(
-        `/editauth/forgot-password`,
-        {
-          email: email,
-        }
-      );
+      const res = await api.post(`/editauth/forgot-password`, {
+        email: email,
+      });
 
       setotp(["", "", "", "", "", ""]);
       inputRefs.current[0]?.focus();
 
       Swal.fire({
         icon: "success",
-        title: "OTP Resent",
-        text: res.data.message || "New OTP sent successfully.",
+        title: t("otpResentTitle"),
+        text: res.data.message || t("otpNewSentSuccessfully"),
         confirmButtonColor: "#2563eb",
       });
-
     } catch (er) {
       Swal.fire({
         icon: "error",
-        title: "Resend Failed",
+        title: t("otpResendFailed"),
         text:
-          er.response?.data?.message ||
-          "Unable to resend OTP. Please try again.",
+          er.response?.data?.message || t("otpUnableToResend"),
         confirmButtonColor: "#2563eb",
       });
     } finally {
@@ -169,6 +162,7 @@ export default function Otp() {
         py: 4,
       }}
     >
+      <Auth/>
       <Container maxWidth="sm">
         <Paper
           elevation={0}
@@ -199,11 +193,11 @@ export default function Otp() {
             </Box>
 
             <Typography variant="h4" fontWeight={700} color="#172554">
-              OTP Verification
+              {t("otpVerificationTitle")}
             </Typography>
 
             <Typography color="text.secondary" sx={{ mt: 1 }}>
-              Enter the valid OTP to update your password.
+              {t("otpVerificationSubtitle")}
             </Typography>
           </Box>
 
@@ -228,13 +222,15 @@ export default function Otp() {
                 onKeyDown={(e) => handleKeyDown(index, e)}
                 onPaste={handlePaste}
                 slotProps={{
-                  maxLength: 1,
-                  inputMode: "numeric",
-                  style: {
-                    textAlign: "center",
-                    fontSize: "22px",
-                    fontWeight: 600,
-                    padding: "12px 0",
+                  htmlInput: {
+                    maxLength: 1,
+                    inputMode: "numeric",
+                    style: {
+                      textAlign: "center",
+                      fontSize: "22px",
+                      fontWeight: 600,
+                      padding: "12px 0",
+                    },
                   },
                 }}
                 sx={{
@@ -266,7 +262,7 @@ export default function Otp() {
               },
             }}
           >
-            {loading ? "Verifying..." : "Verify OTP"}
+            {loading ? t("otpVerifying") : t("otpVerifyButton")}
           </Button>
 
           {/* Resend OTP */}
@@ -276,7 +272,7 @@ export default function Otp() {
               color="text.secondary"
               sx={{ mb: 1 }}
             >
-              Didn't receive the OTP?
+              {t("otpNotReceived")}
             </Typography>
 
             <Button
@@ -289,7 +285,7 @@ export default function Otp() {
                 color: "#2563eb",
               }}
             >
-              {resendloading ? "Sending..." : "Resend OTP"}
+              {resendloading ? t("otpSending") : t("otpResendButton")}
             </Button>
           </Box>
         </Paper>

@@ -1,7 +1,8 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import api from "../axiosInstance"
+import api from "../axiosInstance";
 import { useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
@@ -17,7 +18,6 @@ import TextField from "@mui/material/TextField";
 import Rating from "@mui/material/Rating";
 
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
@@ -29,12 +29,13 @@ import PriceSummary from "../ReuseComponent/PriceSummary";
 import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function SingleViewByUser() {
+  const { t } = useTranslation();
+
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
   const [inputQuantity, setInputQuantity] = useState("1");
 
-  // Rating states
   const [ratingData, setRatingData] = useState({
     averageRating: 0,
     totalreview: 0,
@@ -44,7 +45,6 @@ export default function SingleViewByUser() {
   const [ratingLoading, setRatingLoading] = useState(true);
 
   const api_url = import.meta.env.VITE_API_URL;
-
   const navigate = useNavigate();
   const { id } = useParams();
 
@@ -62,10 +62,7 @@ export default function SingleViewByUser() {
       try {
         const res = await api.get(
           `/view/product/user/single-view/${id}`,
-          {
-            
-            signal,
-          }
+          { signal }
         );
 
         const data = res.data?.data || null;
@@ -75,7 +72,6 @@ export default function SingleViewByUser() {
         setInputQuantity("1");
       } catch (error) {
         if (error.code !== "ERR_CANCELED") {
-          void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiUHJvZHVjdCBGZXRjaCBFcnJvcjoiLCBlcnJvcik=__*/;
           setProduct(null);
         }
       } finally {
@@ -84,7 +80,7 @@ export default function SingleViewByUser() {
         }
       }
     },
-    [id]
+    [id, api_url]
   );
 
   // Fetch Product Ratings
@@ -100,10 +96,7 @@ export default function SingleViewByUser() {
       try {
         const res = await api.get(
           `/rating/product/${id}?page=1&limit=5`,
-          {
-            
-            signal,
-          }
+          { signal }
         );
 
         const data = res.data?.data || {};
@@ -115,8 +108,6 @@ export default function SingleViewByUser() {
         });
       } catch (error) {
         if (error.code !== "ERR_CANCELED") {
-          void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiUHJvZHVjdCBSYXRpbmcgRmV0Y2ggRXJyb3I6IiwgZXJyb3Ip__*/;
-
           setRatingData({
             averageRating: 0,
             totalreview: 0,
@@ -240,14 +231,14 @@ export default function SingleViewByUser() {
       <Drawers1>
         <Box sx={{ p: 4, textAlign: "center", mt: 8 }}>
           <Typography variant="h5" fontWeight={700}>
-            Product Not Found
+            {t("productNotFound")}
           </Typography>
 
           <Button
             sx={{ mt: 2, textTransform: "none" }}
             onClick={() => navigate(-1)}
           >
-            Go Back
+            {t("goBack")}
           </Button>
         </Box>
       </Drawers1>
@@ -268,9 +259,9 @@ export default function SingleViewByUser() {
         <PageHeader
           backPath="/view-product"
           breadcrumbs={[
-            { label: "Dashboard", path: "/home" },
-            { label: "view products", path: "/view-product" },
-            { label: "product details" },
+            { label: t("dashboard"), path: "/home" },
+            { label: t("viewProducts"), path: "/view-product" },
+            { label: t("productDetails") },
           ]}
         />
 
@@ -283,7 +274,7 @@ export default function SingleViewByUser() {
           spacing={2}
           mb={3}
         >
-          <Stack direction="row" spacing={2} sx={{alignItems:"center"}}>
+          <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
             <Box
               sx={{
                 width: 52,
@@ -306,11 +297,11 @@ export default function SingleViewByUser() {
                 color="#172554"
                 sx={{ fontSize: { xs: 25, md: 30 } }}
               >
-                Product Details
+                {t("productDetails")}
               </Typography>
 
               <Typography color="text.secondary" fontSize={14}>
-                Explore product information and pricing
+                {t("exploreProductInformation")}
               </Typography>
             </Box>
           </Stack>
@@ -319,10 +310,7 @@ export default function SingleViewByUser() {
         <Grid
           container
           spacing={3}
-          sx={{
-            alignItems: "flex-start",
-            mt: 2,
-          }}
+          sx={{ alignItems: "flex-start", mt: 2 }}
         >
           {/* LEFT SIDE */}
           <Grid size={{ xs: 12, md: 7.5 }}>
@@ -347,12 +335,12 @@ export default function SingleViewByUser() {
                   mb={3}
                 >
                   <Typography variant="h6" fontWeight={800} color="#172554">
-                    Product Overview
+                    {t("productOverview")}
                   </Typography>
 
                   <Chip
                     icon={<VerifiedOutlinedIcon />}
-                    label="Verified Product"
+                    label={t("verifiedProduct")}
                     size="small"
                     sx={{
                       bgcolor: "#ecfdf5",
@@ -376,7 +364,7 @@ export default function SingleViewByUser() {
                     fontWeight={700}
                     letterSpacing={1.2}
                   >
-                    PRODUCT SKU
+                    {t("productSku")}
                   </Typography>
 
                   <Typography
@@ -411,7 +399,7 @@ export default function SingleViewByUser() {
                   >
                     <Box>
                       <Typography fontWeight={800} color="#172554">
-                        Customer Rating
+                        {t("customerRating")}
                       </Typography>
 
                       {ratingLoading ? (
@@ -419,7 +407,7 @@ export default function SingleViewByUser() {
                       ) : (
                         <Stack
                           direction="row"
-                          sx={{alignItems:"center"}}
+                          sx={{ alignItems: "center" }}
                           spacing={1}
                           mt={0.5}
                         >
@@ -437,7 +425,9 @@ export default function SingleViewByUser() {
                     </Box>
 
                     <Chip
-                      label={`${ratingData.totalreview} Reviews`}
+                      label={t("reviewsCount", {
+                        count: ratingData.totalreview,
+                      })}
                       size="small"
                       sx={{
                         bgcolor: "#fef3c7",
@@ -459,11 +449,15 @@ export default function SingleViewByUser() {
                         border: "1px solid #edf0f5",
                       }}
                     >
-                      <Stack direction="row" spacing={1} sx={{alignItems:"center"}}>
+                      <Stack
+                        direction="row"
+                        spacing={1}
+                        sx={{ alignItems: "center" }}
+                      >
                         <LocalOfferOutlinedIcon color="primary" />
 
                         <Typography color="text.secondary" fontSize={13}>
-                          Product Price
+                          {t("productPrice")}
                         </Typography>
                       </Stack>
 
@@ -487,11 +481,15 @@ export default function SingleViewByUser() {
                         border: "1px solid #edf0f5",
                       }}
                     >
-                      <Stack direction="row" spacing={1} sx={{alignItems:"center"}}>
+                      <Stack
+                        direction="row"
+                        spacing={1}
+                        sx={{ alignItems: "center" }}
+                      >
                         <Inventory2OutlinedIcon color="primary" />
 
                         <Typography color="text.secondary" fontSize={13}>
-                          Available Stock
+                          {t("availableStock")}
                         </Typography>
                       </Stack>
 
@@ -501,7 +499,7 @@ export default function SingleViewByUser() {
                         color={stock > 0 ? "#059669" : "#dc2626"}
                         mt={1}
                       >
-                        {stock} Units
+                        {t("unitsCount", { count: stock })}
                       </Typography>
                     </Box>
                   </Grid>
@@ -510,15 +508,15 @@ export default function SingleViewByUser() {
                 <Divider sx={{ my: 3 }} />
 
                 <Typography variant="h6" fontWeight={800} mb={2}>
-                  Product Information
+                  {t("productInformation")}
                 </Typography>
 
                 <Stack spacing={2}>
                   {[
-                    ["Product Name", product.productName],
-                    ["SKU", product.sku],
-                    ["Available Units", product.stock],
-                    ["Unit Price", `₹${product.price || 0}`],
+                    [t("productName"), product.productName],
+                    [t("sku"), product.sku],
+                    [t("availableUnits"), product.stock],
+                    [t("unitPrice"), `₹${product.price || 0}`],
                   ].map(([label, value]) => (
                     <Stack
                       key={label}
@@ -559,7 +557,7 @@ export default function SingleViewByUser() {
                 <Divider sx={{ my: 3 }} />
 
                 <Typography variant="h6" fontWeight={800} mb={1}>
-                  Description
+                  {t("description")}
                 </Typography>
 
                 <Typography
@@ -570,7 +568,7 @@ export default function SingleViewByUser() {
                     whiteSpace: "pre-wrap",
                   }}
                 >
-                  {product.description || "No description available."}
+                  {product.description || t("noDescriptionAvailable")}
                 </Typography>
               </Paper>
 
@@ -584,11 +582,11 @@ export default function SingleViewByUser() {
                 }}
               >
                 <Typography variant="h6" fontWeight={800} color="#172554">
-                  Select Quantity
+                  {t("selectQuantity")}
                 </Typography>
 
                 <Typography color="text.secondary" fontSize={13} mt={0.5}>
-                  Choose how many units you want to purchase.
+                  {t("choosePurchaseQuantity")}
                 </Typography>
 
                 <Stack
@@ -614,7 +612,7 @@ export default function SingleViewByUser() {
                       disabled={quantity <= 1 || stock <= 0}
                       onClick={() => handleQuantityChange(quantity - 1)}
                       sx={{ borderRadius: 0 }}
-                      aria-label="Decrease quantity"
+                      aria-label={t("decreaseQuantity")}
                     >
                       <RemoveIcon />
                     </IconButton>
@@ -630,9 +628,7 @@ export default function SingleViewByUser() {
                       disabled={stock <= 0}
                       sx={{
                         width: 85,
-                        "& fieldset": {
-                          border: "none",
-                        },
+                        "& fieldset": { border: "none" },
                         "& input": {
                           textAlign: "center",
                           fontWeight: 800,
@@ -643,7 +639,7 @@ export default function SingleViewByUser() {
                           min: 1,
                           max: stock,
                           step: 1,
-                          "aria-label": "Product quantity",
+                          "aria-label": t("productQuantity"),
                         },
                       }}
                     />
@@ -652,7 +648,7 @@ export default function SingleViewByUser() {
                       disabled={quantity >= stock || stock <= 0}
                       onClick={() => handleQuantityChange(quantity + 1)}
                       sx={{ borderRadius: 0 }}
-                      aria-label="Increase quantity"
+                      aria-label={t("increaseQuantity")}
                     >
                       <AddIcon />
                     </IconButton>
@@ -671,22 +667,20 @@ export default function SingleViewByUser() {
                       fontWeight: 800,
                       bgcolor: "#4f46e5",
                       boxShadow: "0 6px 15px rgba(79,70,229,0.2)",
-                      "&:hover": {
-                        bgcolor: "#3730a3",
-                      },
+                      "&:hover": { bgcolor: "#3730a3" },
                     }}
                   >
-                    Update Quantity
+                    {t("updateQuantity")}
                   </Button>
                 </Stack>
 
                 <Typography color="text.secondary" fontSize={12} mt={2}>
-                  Maximum available quantity: {stock} units
+                  {t("maximumAvailableQuantity", { count: stock })}
                 </Typography>
 
                 {stock <= 0 && (
                   <Chip
-                    label="Currently Out of Stock"
+                    label={t("currentlyOutOfStock")}
                     color="error"
                     sx={{ mt: 2 }}
                   />
@@ -704,7 +698,7 @@ export default function SingleViewByUser() {
                 }}
               >
                 <Typography variant="h6" fontWeight={800} color="#172554">
-                  Customer Reviews
+                  {t("customerReviews")}
                 </Typography>
 
                 <Divider sx={{ my: 2 }} />
@@ -722,11 +716,11 @@ export default function SingleViewByUser() {
                 ) : ratingData.reviews.length === 0 ? (
                   <Box sx={{ py: 3, textAlign: "center" }}>
                     <Typography fontWeight={700}>
-                      No Reviews Yet
+                      {t("noReviewsYet")}
                     </Typography>
 
                     <Typography color="text.secondary" fontSize={13} mt={0.5}>
-                      Be the first to review this product.
+                      {t("beFirstToReview")}
                     </Typography>
                   </Box>
                 ) : (
@@ -745,12 +739,15 @@ export default function SingleViewByUser() {
                           direction={{ xs: "column", sm: "row" }}
                           sx={{
                             justifyContent: "space-between",
-                            alignItems: { xs: "flex-start", sm: "center" },
+                            alignItems: {
+                              xs: "flex-start",
+                              sm: "center",
+                            },
                           }}
                           spacing={1}
                         >
                           <Typography fontWeight={800} color="#172554">
-                            {review.userId?.username || "Customer"}
+                            {review.userId?.username || t("customer")}
                           </Typography>
 
                           <Rating
@@ -771,7 +768,7 @@ export default function SingleViewByUser() {
                           sx={{ lineHeight: 1.7 }}
                         >
                           {review.reviewDescription ||
-                            "No additional description."}
+                            t("noAdditionalDescription")}
                         </Typography>
 
                         <Typography
@@ -808,7 +805,7 @@ export default function SingleViewByUser() {
                 }}
               >
                 <Chip
-                  label="PRODUCT IMAGE"
+                  label={t("productImage")}
                   size="small"
                   sx={{
                     position: "absolute",
@@ -839,7 +836,7 @@ export default function SingleViewByUser() {
                     <Box
                       component="img"
                       src={imageUrl}
-                      alt={product.productName || "Product"}
+                      alt={product.productName || t("product")}
                       onError={(event) => {
                         event.currentTarget.style.display = "none";
                       }}
@@ -849,9 +846,7 @@ export default function SingleViewByUser() {
                         objectFit: "contain",
                         p: 2,
                         transition: "transform 0.35s ease",
-                        "&:hover": {
-                          transform: "scale(1.06)",
-                        },
+                        "&:hover": { transform: "scale(1.06)" },
                       }}
                     />
                   ) : (
@@ -867,7 +862,7 @@ export default function SingleViewByUser() {
                       />
 
                       <Typography color="text.secondary">
-                        No Product Image
+                        {t("noProductImage")}
                       </Typography>
                     </Stack>
                   )}
@@ -890,7 +885,7 @@ export default function SingleViewByUser() {
                 >
                   {imagePath
                     ? String(imagePath).split("/").pop()
-                    : "No image uploaded"}
+                    : t("noImageUploaded")}
                 </Typography>
               </Paper>
 

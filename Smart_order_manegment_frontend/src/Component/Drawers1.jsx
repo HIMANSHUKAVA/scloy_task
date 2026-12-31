@@ -1,4 +1,6 @@
+
 import React, { useEffect, useState, useRef } from "react";
+
 import AssignmentReturnIcon from "@mui/icons-material/AssignmentReturn";
 import Box from "@mui/material/Box";
 import EditIcon from "@mui/icons-material/Edit";
@@ -19,7 +21,9 @@ import RateReviewIcon from "@mui/icons-material/RateReview";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme } from "@mui/material/styles";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+
 import api from "../axiosInstance";
+
 import MenuIcon from "@mui/icons-material/Menu";
 import GridViewIcon from "@mui/icons-material/GridView";
 import InfoIcon from "@mui/icons-material/Info";
@@ -29,15 +33,30 @@ import LogoutIcon from "@mui/icons-material/Logout";
 import WorkIcon from "@mui/icons-material/Work";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
-
 import AccountCircleIcon from "@mui/icons-material/AccountCircle";
+
 import Swal from "sweetalert2";
-import axios from "axios";
 import Badge from "@mui/material/Badge";
 
+// Language imports
+import FormControl from "@mui/material/FormControl";
+import Select from "@mui/material/Select";
+import MenuItem from "@mui/material/MenuItem";
+import { useTranslation } from "react-i18next";
+
 export default function Drawers1({ children }) {
-  // const [open, setOpen] = useState(true);
   const [open, setOpen] = useState(false);
+
+  // i18n connection
+  const { t, i18n } = useTranslation();
+
+  const handleLanguageChange = (event) => {
+    const selectedLanguage = event.target.value;
+
+    i18n.changeLanguage(selectedLanguage);
+
+    localStorage.setItem("appLanguage", selectedLanguage);
+  };
 
   const theme = useTheme();
   const mobile = useMediaQuery(theme.breakpoints.down("sm"));
@@ -47,16 +66,13 @@ export default function Drawers1({ children }) {
 
   const [cart, setcart] = useState([]);
   const [wish, setwish] = useState([]);
+
   async function getcardeta() {
     try {
       const res = await api.get(`/cart/user/cartlist`);
-      // cart detail
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coImNhcnQgZGV0YSA6ICIsIHJlcy5kYXRhLmRhdGEp__*/;
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coImNhcnQgZGV0YSBsZW5ndGggIiwgcmVzLmRhdGEuZGF0YS5sZW5ndGgp__*/;
-
       setcart(res.data.data || []);
     } catch (er) {
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coZXIubWVzc2FnZSk=__*/;
+      // Cart loading error
     }
   }
 
@@ -64,10 +80,8 @@ export default function Drawers1({ children }) {
     try {
       const res = await api.get(`/wish/user/viewlist`);
       setwish(res.data.deta || []);
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIldpc2hsaXN0IERhdGE6IiwgcmVzLmRhdGEuZGV0YSk=__*/;
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIldpc2hsaXN0IERhdGEgTGVuZ3RoIDoiLCByZXMuZGF0YS5kZXRhLmxlbmd0aCk=__*/;
     } catch (er) {
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coZXIubWVzc2FnZSk=__*/;
+      // Wishlist loading error
     }
   }
 
@@ -76,12 +90,10 @@ export default function Drawers1({ children }) {
     getwishlist();
 
     const handleCartUpdate = () => {
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkNhcnQgVXBkYXRlZCBFdmVudCBSZWNlaXZlZCIp__*/;
       getcardeta();
     };
 
     const handleWishUpdate = () => {
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIldpc2hsaXN0IFVwZGF0ZWQgRXZlbnQgUmVjZWl2ZWQiKQ==__*/;
       getwishlist();
     };
 
@@ -117,56 +129,54 @@ export default function Drawers1({ children }) {
     }
   }, [mobile]);
 
+  // Translated menu items
   const menuItems = [
     {
-      text: "Dashboard",
+      text: t("dashboard"),
       icon: <GridViewIcon />,
       to: "/home",
     },
     {
-      text: "About",
+      text: t("about"),
       icon: <InfoIcon />,
       to: "/about",
     },
     {
-      text: "Contact",
+      text: t("contact"),
       icon: <PhoneIcon />,
       to: "/contect",
     },
     {
-      text: "Products",
+      text: t("products"),
       icon: <Inventory2Icon />,
       to: "/view-product",
       state: { from: "drawer" },
     },
     {
-      text: "My Orders",
+      text: t("myOrders"),
       icon: <WorkIcon />,
       to: "/user/myorder",
     },
     {
-      text: "My Reviews",
+      text: t("myReviews"),
       to: "/user/review",
       icon: <RateReviewIcon />,
     },
-
     {
-      text: "Return Request",
+      text: t("returnRequest"),
       to: "/user/viewreturn",
-      icon: <RateReviewIcon />,
+      icon: <AssignmentReturnIcon />,
     },
   ];
 
-  const api_url = import.meta.env.VITE_API_URL;
-
   const handleLogout = async () => {
     const result = await Swal.fire({
-      title: "Logout?",
-      text: "Are you sure you want to logout?",
+      title: t("logoutConfirmTitle"),
+      text: t("logoutConfirmText"),
       icon: "question",
       showCancelButton: true,
-      confirmButtonText: "Yes, Logout",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("yesLogout"),
+      cancelButtonText: t("cancel"),
       confirmButtonColor: "#4f46e5",
       cancelButtonColor: "#64748b",
       background: "#ffffff",
@@ -176,29 +186,25 @@ export default function Drawers1({ children }) {
     if (!result.isConfirmed) return;
 
     try {
-      // First complete logout API
       await api.post("/auth/logout", {});
 
-      // Then clear local storage
       localStorage.removeItem("username");
       localStorage.removeItem("email");
       localStorage.removeItem("userid");
       localStorage.removeItem("userId");
 
-      // Finally redirect
       navigate("/", { replace: true });
     } catch (error) {
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiTG9nb3V0IEVycm9yOiIsIGVycm9yKQ==__*/;
-
       Swal.fire({
         icon: "error",
-        title: "Logout Failed",
+        title: t("logoutFailed"),
         text:
           error.response?.data?.message ||
-          "Unable to logout. Please try again.",
+          t("logoutError"),
       });
     }
   };
+
   const handleWishlist = () => {
     navigate("/wishlist");
     if (mobile) setOpen(false);
@@ -272,7 +278,7 @@ export default function Drawers1({ children }) {
             letterSpacing: 1.2,
           }}
         >
-          MAIN MENU
+          {t("mainMenu")}
         </Typography>
       )}
 
@@ -281,7 +287,7 @@ export default function Drawers1({ children }) {
           const active = location.pathname === item.to;
 
           return (
-            <ListItem key={item.text} disablePadding sx={{ mb: 0.8 }}>
+            <ListItem key={item.to} disablePadding sx={{ mb: 0.8 }}>
               <Tooltip title={!open ? item.text : ""} placement="right">
                 <ListItemButton
                   component={Link}
@@ -389,6 +395,7 @@ export default function Drawers1({ children }) {
               <EditIcon sx={{ fontSize: 12 }} />
             </IconButton>
           </Box>
+
           {open && (
             <Box sx={{ minWidth: 0 }}>
               <Typography
@@ -400,7 +407,7 @@ export default function Drawers1({ children }) {
                 {localStorage.getItem("username") || "User"}
               </Typography>
               <Typography fontSize={11} color="#9ca3af">
-                Customer Account
+                {t("customerAccount")}
               </Typography>
             </Box>
           )}
@@ -432,7 +439,7 @@ export default function Drawers1({ children }) {
 
           {open && (
             <ListItemText
-              primary="Logout"
+              primary={t("logout")}
               slotProps={{
                 primary: {
                   sx: {
@@ -481,16 +488,43 @@ export default function Drawers1({ children }) {
 
           <Box>
             <Typography fontSize={18} fontWeight={800} color="#172033">
-              My Dashboard
+              {t("myDashboard")}
             </Typography>
             <Typography fontSize={11} color="#94a3b8">
-              Welcome to your account
+              {t("welcomeAccount")}
             </Typography>
           </Box>
 
           <Box sx={{ flexGrow: 1 }} />
 
-          <Tooltip title="Wishlist">
+          {/* Language Dropdown */}
+          <FormControl
+            size="small"
+            sx={{
+              minWidth: { xs: 95, sm: 120 },
+              mr: { xs: 1, sm: 2 },
+              "& .MuiOutlinedInput-root": {
+                borderRadius: 2,
+                bgcolor: "#f8fafc",
+              },
+            }}
+          >
+            <Select
+              value={i18n.resolvedLanguage || "en"}
+              onChange={handleLanguageChange}
+              aria-label={t("language")}
+              sx={{
+                fontSize: 13,
+                fontWeight: 600,
+              }}
+            >
+              <MenuItem value="en">English</MenuItem>
+              <MenuItem value="gu">ગુજરાતી</MenuItem>
+              <MenuItem value="hi">हिन्दी</MenuItem>
+            </Select>
+          </FormControl>
+
+          <Tooltip title={t("wishlist")}>
             <IconButton
               onClick={handleWishlist}
               sx={{
@@ -515,7 +549,8 @@ export default function Drawers1({ children }) {
               </Badge>
             </IconButton>
           </Tooltip>
-          <Tooltip title="Shopping Cart">
+
+          <Tooltip title={t("shoppingCart")}>
             <IconButton
               onClick={handleCart}
               sx={{
@@ -547,7 +582,6 @@ export default function Drawers1({ children }) {
         variant={mobile ? "temporary" : "permanent"}
         open={mobile ? open : true}
         onClose={() => setOpen(false)}
-        // ModalProps={{ keepMounted: true }}
         sx={{
           width: mobile ? 260 : drawerWidth,
           flexShrink: 0,

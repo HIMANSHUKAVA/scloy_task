@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import AdminDrawer from "../Admin/AdminDrawer";
 import PageHeader from "../ReuseComponent/PageHeader";
 import api from "../axiosInstance";
@@ -45,6 +46,7 @@ import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 
 export default function Viewcoupan() {
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
 
   const [coupan, setcoupan] = useState([]);
   const [page, setpage] = useState(0);
@@ -110,13 +112,20 @@ export default function Viewcoupan() {
 
   const totalusage = coupan.reduce(
     (total, item) => total + Number(item.usedCount || 0),
-    0
+    0,
   );
 
   const formatdate = (date) => {
     if (!date) return "-";
 
-    return new Date(date).toLocaleDateString("en-IN", {
+    const locale =
+      i18n.language === "hi"
+        ? "hi-IN"
+        : i18n.language === "gu"
+          ? "gu-IN"
+          : "en-IN";
+
+    return new Date(date).toLocaleDateString(locale, {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",
@@ -145,14 +154,19 @@ export default function Viewcoupan() {
     const newstatus = !item.isActive;
 
     Swal.fire({
-      title: newstatus ? "Activate Coupon?" : "Deactivate Coupon?",
-      text: `Are you sure you want to ${
-        newstatus ? "activate" : "deactivate"
-      } ${item.couponCode}?`,
+      title: newstatus
+        ? t("viewCouponActivateQuestion")
+        : t("viewCouponDeactivateQuestion"),
+      text: t("viewCouponConfirmStatusChange", {
+        action: newstatus
+          ? t("viewCouponActivate")
+          : t("viewCouponDeactivate"),
+        code: item.couponCode,
+      }),
       icon: "question",
       showCancelButton: true,
-      confirmButtonText: "Yes, Continue",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("viewCouponYesContinue"),
+      cancelButtonText: t("cancel"),
       confirmButtonColor: "#4f46e5",
     }).then((result) => {
       if (result.isConfirmed) {
@@ -163,8 +177,9 @@ export default function Viewcoupan() {
           .then((res) => {
             Swal.fire({
               icon: "success",
-              title: "Status Updated",
-              text: res.data.message || "Coupon status updated successfully.",
+              title: t("viewCouponStatusUpdated"),
+              text:
+                res.data.message || t("viewCouponStatusUpdatedSuccessfully"),
               confirmButtonColor: "#4f46e5",
             });
 
@@ -173,10 +188,10 @@ export default function Viewcoupan() {
           .catch((er) => {
             Swal.fire({
               icon: "error",
-              title: "Failed",
+              title: t("viewCouponFailed"),
               text:
                 er.response?.data?.message ||
-                "Unable to update coupon status.",
+                t("viewCouponUnableToUpdateStatus"),
               confirmButtonColor: "#4f46e5",
             });
           });
@@ -186,12 +201,12 @@ export default function Viewcoupan() {
 
   const handledelete = (item) => {
     Swal.fire({
-      title: "Delete Coupon?",
-      text: `Are you sure you want to delete ${item.couponCode}?`,
+      title: t("viewCouponDeleteQuestion"),
+      text: t("viewCouponConfirmDelete", { code: item.couponCode }),
       icon: "warning",
       showCancelButton: true,
-      confirmButtonText: "Yes, Delete",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("viewCouponYesDelete"),
+      cancelButtonText: t("cancel"),
       confirmButtonColor: "#dc2626",
     }).then((result) => {
       if (result.isConfirmed) {
@@ -200,8 +215,8 @@ export default function Viewcoupan() {
           .then((res) => {
             Swal.fire({
               icon: "success",
-              title: "Deleted!",
-              text: res.data.message || "Coupon deleted successfully.",
+              title: t("viewCouponDeleted"),
+              text: res.data.message || t("viewCouponDeletedSuccessfully"),
               confirmButtonColor: "#4f46e5",
             });
 
@@ -210,10 +225,10 @@ export default function Viewcoupan() {
           .catch((er) => {
             Swal.fire({
               icon: "error",
-              title: "Failed",
+              title: t("viewCouponFailed"),
               text:
                 er.response?.data?.message ||
-                "Unable to delete coupon.",
+                t("viewCouponUnableToDelete"),
               confirmButtonColor: "#4f46e5",
             });
           });
@@ -262,8 +277,8 @@ export default function Viewcoupan() {
     ) {
       Swal.fire({
         icon: "warning",
-        title: "Validation Error",
-        text: "Please fill all required fields.",
+        title: t("validationError"),
+        text: t("viewCouponFillRequiredFields"),
         confirmButtonColor: "#4f46e5",
       });
       return;
@@ -278,8 +293,8 @@ export default function Viewcoupan() {
     ) {
       Swal.fire({
         icon: "warning",
-        title: "Invalid Values",
-        text: "Please enter valid coupon amounts and usage limit.",
+        title: t("viewCouponInvalidValues"),
+        text: t("viewCouponEnterValidAmountsAndUsage"),
         confirmButtonColor: "#4f46e5",
       });
       return;
@@ -291,8 +306,8 @@ export default function Viewcoupan() {
     ) {
       Swal.fire({
         icon: "warning",
-        title: "Invalid Discount",
-        text: "Percentage cannot exceed 100.",
+        title: t("viewCouponInvalidDiscount"),
+        text: t("viewCouponPercentageCannotExceed100"),
         confirmButtonColor: "#4f46e5",
       });
       return;
@@ -301,8 +316,8 @@ export default function Viewcoupan() {
     if (new Date(editcoupan.expiryDate) <= new Date(editcoupan.startDate)) {
       Swal.fire({
         icon: "warning",
-        title: "Invalid Dates",
-        text: "Expiry date must be after start date.",
+        title: t("viewCouponInvalidDates"),
+        text: t("viewCouponExpiryMustBeAfterStart"),
         confirmButtonColor: "#4f46e5",
       });
       return;
@@ -327,8 +342,8 @@ export default function Viewcoupan() {
       .then((res) => {
         Swal.fire({
           icon: "success",
-          title: "Coupon Updated!",
-          text: res.data.message || "Coupon updated successfully.",
+          title: t("viewCouponUpdated"),
+          text: res.data.message || t("viewCouponUpdatedSuccessfully"),
           confirmButtonColor: "#4f46e5",
         });
 
@@ -338,10 +353,10 @@ export default function Viewcoupan() {
       .catch((er) => {
         Swal.fire({
           icon: "error",
-          title: "Update Failed",
+          title: t("viewCouponUpdateFailed"),
           text:
             er.response?.data?.message ||
-            "Unable to update coupon.",
+            t("viewCouponUnableToUpdate"),
           confirmButtonColor: "#4f46e5",
         });
       })
@@ -360,28 +375,28 @@ export default function Viewcoupan() {
 
   const summarycard = [
     {
-      title: "Total Coupons",
+      title: t("viewCouponTotalCoupons"),
       count: totalcoupan,
       icon: <ConfirmationNumberOutlinedIcon />,
       color: "#6366f1",
       bgcolor: "#eef2ff",
     },
     {
-      title: "Active Coupons",
+      title: t("viewCouponActiveCoupons"),
       count: activecoupan,
       icon: <CheckCircleOutlineIcon />,
       color: "#059669",
       bgcolor: "#ecfdf5",
     },
     {
-      title: "Inactive Coupons",
+      title: t("viewCouponInactiveCoupons"),
       count: inactivecoupan,
       icon: <PauseCircleOutlineIcon />,
       color: "#e11d48",
       bgcolor: "#fff1f2",
     },
     {
-      title: "Total Usage",
+      title: t("viewCouponTotalUsage"),
       count: totalusage,
       icon: <BarChartOutlinedIcon />,
       color: "#d97706",
@@ -404,8 +419,8 @@ export default function Viewcoupan() {
         <PageHeader
           backPath="/admin/home"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
-            { label: "Coupons" },
+            { label: t("dashboard"), path: "/admin/home" },
+            { label: t("viewCouponBreadcrumb") },
           ]}
         />
 
@@ -443,10 +458,10 @@ export default function Viewcoupan() {
 
               <Box>
                 <Typography variant="h5" fontWeight={800} color="#111827">
-                  Coupon Management
+                  {t("viewCouponManagement")}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  Add, manage and track your coupons
+                  {t("viewCouponManagementDescription")}
                 </Typography>
               </Box>
             </Box>
@@ -465,7 +480,7 @@ export default function Viewcoupan() {
                 "&:hover": { bgcolor: "#4338ca" },
               }}
             >
-              Add Coupon
+              {t("viewCouponAddCoupon")}
             </Button>
           </Box>
 
@@ -530,7 +545,7 @@ export default function Viewcoupan() {
             <TextField
               fullWidth
               size="small"
-              placeholder="Search by coupon code..."
+              placeholder={t("viewCouponSearchPlaceholder")}
               value={serchdeta}
               onChange={(e) => {
                 setserchdeta(e.target.value);
@@ -556,11 +571,11 @@ export default function Viewcoupan() {
                 setpage(0);
               }}
               sx={{ minWidth: { xs: "100%", md: 190 } }}
-              label="Coupon Status"
+              label={t("viewCouponStatusLabel")}
             >
-              <MenuItem value="All">All Status</MenuItem>
-              <MenuItem value="Active">Active</MenuItem>
-              <MenuItem value="Inactive">Inactive</MenuItem>
+              <MenuItem value="All">{t("allStatus")}</MenuItem>
+              <MenuItem value="Active">{t("viewCouponActive")}</MenuItem>
+              <MenuItem value="Inactive">{t("viewCouponInactive")}</MenuItem>
             </TextField>
 
             <Button
@@ -574,7 +589,7 @@ export default function Viewcoupan() {
                 fontWeight: 600,
               }}
             >
-              Reset
+              {t("reset")}
             </Button>
           </Box>
 
@@ -599,15 +614,15 @@ export default function Viewcoupan() {
                   }}
                 >
                   <TableCell>#</TableCell>
-                  <TableCell>Coupon Code</TableCell>
-                  <TableCell>Discount Type</TableCell>
-                  <TableCell>Discount Value</TableCell>
-                  <TableCell>Min Order</TableCell>
-                  <TableCell>Max Discount</TableCell>
-                  <TableCell>Status</TableCell>
-                  <TableCell>Usage</TableCell>
-                  <TableCell>Expiry Date</TableCell>
-                  <TableCell align="center">Actions</TableCell>
+                  <TableCell>{t("viewCouponCode")}</TableCell>
+                  <TableCell>{t("viewCouponDiscountType")}</TableCell>
+                  <TableCell>{t("viewCouponDiscountValue")}</TableCell>
+                  <TableCell>{t("viewCouponMinimumOrder")}</TableCell>
+                  <TableCell>{t("viewCouponMaximumDiscount")}</TableCell>
+                  <TableCell>{t("status")}</TableCell>
+                  <TableCell>{t("viewCouponUsage")}</TableCell>
+                  <TableCell>{t("viewCouponExpiryDate")}</TableCell>
+                  <TableCell align="center">{t("actions")}</TableCell>
                 </TableRow>
               </TableHead>
 
@@ -620,7 +635,7 @@ export default function Viewcoupan() {
                         sx={{ my: 4, color: "#4f46e5" }}
                       />
                       <Typography color="text.secondary">
-                        Loading coupons...
+                        {t("viewCouponLoading")}
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -632,10 +647,10 @@ export default function Viewcoupan() {
                           sx={{ fontSize: 48, color: "#9ca3af" }}
                         />
                         <Typography fontWeight={700} sx={{ mt: 1 }}>
-                          No Coupons Found
+                          {t("viewCouponNoCouponsFound")}
                         </Typography>
                         <Typography variant="body2" color="text.secondary">
-                          Try changing your search or filter.
+                          {t("viewCouponTryChangingSearchOrFilter")}
                         </Typography>
                       </Box>
                     </TableCell>
@@ -676,7 +691,11 @@ export default function Viewcoupan() {
                           </Box>
                         </TableCell>
 
-                        <TableCell>{item.discountType}</TableCell>
+                        <TableCell>
+                          {item.discountType === "Percentage"
+                            ? t("viewCouponPercentage")
+                            : t("viewCouponFixed")}
+                        </TableCell>
 
                         <TableCell>
                           <Typography fontWeight={600}>
@@ -689,7 +708,7 @@ export default function Viewcoupan() {
                         <TableCell>
                           ₹
                           {Number(item.minOrderAmount || 0).toLocaleString(
-                            "en-IN"
+                            "en-IN",
                           )}
                         </TableCell>
 
@@ -698,7 +717,7 @@ export default function Viewcoupan() {
                           item.maxDiscount !== undefined &&
                           item.maxDiscount !== ""
                             ? `₹${Number(item.maxDiscount).toLocaleString(
-                                "en-IN"
+                                "en-IN",
                               )}`
                             : "-"}
                         </TableCell>
@@ -706,7 +725,11 @@ export default function Viewcoupan() {
                         <TableCell>
                           <Chip
                             size="small"
-                            label={item.isActive ? "Active" : "Inactive"}
+                            label={
+                              item.isActive
+                                ? t("viewCouponActive")
+                                : t("viewCouponInactive")
+                            }
                             sx={{
                               fontWeight: 700,
                               bgcolor: item.isActive ? "#d1fae5" : "#e5e7eb",
@@ -734,8 +757,8 @@ export default function Viewcoupan() {
                             <Tooltip
                               title={
                                 item.isActive
-                                  ? "Deactivate Coupon"
-                                  : "Activate Coupon"
+                                  ? t("viewCouponDeactivate")
+                                  : t("viewCouponActivate")
                               }
                             >
                               <IconButton
@@ -753,7 +776,7 @@ export default function Viewcoupan() {
                               </IconButton>
                             </Tooltip>
 
-                            <Tooltip title="Edit Coupon">
+                            <Tooltip title={t("viewCouponEdit")}>
                               <IconButton
                                 size="small"
                                 onClick={() => handleedit(item)}
@@ -763,7 +786,7 @@ export default function Viewcoupan() {
                               </IconButton>
                             </Tooltip>
 
-                            <Tooltip title="Usage Details">
+                            <Tooltip title={t("viewCouponUsageDetails")}>
                               <IconButton
                                 size="small"
                                 onClick={() => handleviewusage(item._id)}
@@ -773,7 +796,7 @@ export default function Viewcoupan() {
                               </IconButton>
                             </Tooltip>
 
-                            <Tooltip title="Delete Coupon">
+                            <Tooltip title={t("viewCouponDelete")}>
                               <IconButton
                                 size="small"
                                 onClick={() => handledelete(item)}
@@ -844,10 +867,10 @@ export default function Viewcoupan() {
 
                 <Box>
                   <Typography fontWeight={800} variant="h6">
-                    Edit Coupon
+                    {t("viewCouponEditTitle")}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    Update coupon details
+                    {t("viewCouponUpdateDetails")}
                   </Typography>
                 </Box>
               </Box>
@@ -866,7 +889,7 @@ export default function Viewcoupan() {
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <TextField
                     fullWidth
-                    label="Coupon Code"
+                    label={t("viewCouponCode")}
                     name="couponCode"
                     value={editcoupan.couponCode}
                     onChange={handleeditchange}
@@ -878,14 +901,16 @@ export default function Viewcoupan() {
                   <TextField
                     select
                     fullWidth
-                    label="Discount Type"
+                    label={t("viewCouponDiscountType")}
                     name="discountType"
                     value={editcoupan.discountType}
                     onChange={handleeditchange}
                     required
                   >
-                    <MenuItem value="Percentage">Percentage</MenuItem>
-                    <MenuItem value="Fixed">Fixed</MenuItem>
+                    <MenuItem value="Percentage">
+                      {t("viewCouponPercentage")}
+                    </MenuItem>
+                    <MenuItem value="Fixed">{t("viewCouponFixed")}</MenuItem>
                   </TextField>
                 </Grid>
 
@@ -895,8 +920,8 @@ export default function Viewcoupan() {
                     type="number"
                     label={
                       editcoupan.discountType === "Percentage"
-                        ? "Discount Value (%)"
-                        : "Discount Value (₹)"
+                        ? t("viewCouponDiscountValuePercent")
+                        : t("viewCouponDiscountValueRupees")
                     }
                     name="discountValue"
                     value={editcoupan.discountValue}
@@ -912,7 +937,7 @@ export default function Viewcoupan() {
                   <TextField
                     fullWidth
                     type="number"
-                    label="Minimum Order Amount (₹)"
+                    label={t("viewCouponMinimumOrderAmount")}
                     name="minOrderAmount"
                     value={editcoupan.minOrderAmount}
                     onChange={handleeditchange}
@@ -927,14 +952,14 @@ export default function Viewcoupan() {
                   <TextField
                     fullWidth
                     type="number"
-                    label="Maximum Discount (₹)"
+                    label={t("viewCouponMaximumDiscountAmount")}
                     name="maxDiscount"
                     value={editcoupan.maxDiscount}
                     onChange={handleeditchange}
                     slotProps={{
                       htmlInput: { min: 0 },
                     }}
-                    helperText="Optional. Leave empty for no maximum cap."
+                    helperText={t("viewCouponMaximumDiscountHint")}
                   />
                 </Grid>
 
@@ -942,7 +967,7 @@ export default function Viewcoupan() {
                   <TextField
                     fullWidth
                     type="date"
-                    label="Start Date"
+                    label={t("viewCouponStartDate")}
                     name="startDate"
                     value={editcoupan.startDate}
                     onChange={handleeditchange}
@@ -957,7 +982,7 @@ export default function Viewcoupan() {
                   <TextField
                     fullWidth
                     type="date"
-                    label="Expiry Date"
+                    label={t("viewCouponExpiryDate")}
                     name="expiryDate"
                     value={editcoupan.expiryDate}
                     onChange={handleeditchange}
@@ -972,7 +997,7 @@ export default function Viewcoupan() {
                   <TextField
                     fullWidth
                     type="number"
-                    label="Usage Limit"
+                    label={t("viewCouponUsageLimit")}
                     name="usageLimit"
                     value={editcoupan.usageLimit}
                     onChange={handleeditchange}
@@ -987,7 +1012,7 @@ export default function Viewcoupan() {
                   <TextField
                     select
                     fullWidth
-                    label="Coupon Status"
+                    label={t("viewCouponStatusLabel")}
                     name="isActive"
                     value={String(editcoupan.isActive)}
                     onChange={(e) =>
@@ -997,8 +1022,12 @@ export default function Viewcoupan() {
                       }))
                     }
                   >
-                    <MenuItem value="true">Active</MenuItem>
-                    <MenuItem value="false">Inactive</MenuItem>
+                    <MenuItem value="true">
+                      {t("viewCouponActive")}
+                    </MenuItem>
+                    <MenuItem value="false">
+                      {t("viewCouponInactive")}
+                    </MenuItem>
                   </TextField>
                 </Grid>
               </Grid>
@@ -1017,7 +1046,7 @@ export default function Viewcoupan() {
                   fontWeight: 600,
                 }}
               >
-                Cancel
+                {t("cancel")}
               </Button>
 
               <Button
@@ -1040,7 +1069,7 @@ export default function Viewcoupan() {
                   "&:hover": { bgcolor: "#4338ca" },
                 }}
               >
-                {editloading ? "Updating..." : "Save Changes"}
+                {editloading ? t("updating") : t("saveChanges")}
               </Button>
             </DialogActions>
           </Box>

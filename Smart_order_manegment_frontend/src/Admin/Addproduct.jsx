@@ -1,4 +1,6 @@
+
 import React, { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
@@ -20,7 +22,7 @@ import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 
-import api from "../axiosInstance"
+import api from "../axiosInstance";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 import AdminDrawer from "./AdminDrawer";
@@ -30,63 +32,64 @@ const primary = "#6366f1";
 const dark = "#111827";
 const muted = "#64748b";
 
-
-
 export default function Addproduct() {
-  const [product, setProduct] = useState({
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+
+  const initialProduct = {
     productName: "",
     sku: "",
     price: "",
     stock: "",
     description: "",
     productImage: null,
-  });
+  };
 
+  const [product, setProduct] = useState(initialProduct);
   const [errors, setErrors] = useState({});
-
-  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
 
   const productFields = [
     {
       name: "productName",
-      label: "Product Name",
+      label: "productName",
       type: "text",
       size: 6,
-      placeholder: "Enter product name",
+      placeholder: "enterProductName",
     },
     {
       name: "sku",
-      label: "SKU",
+      label: "sku",
       type: "text",
       size: 6,
-      placeholder: "e.g. PRD-001",
+      placeholder: "enterSku",
     },
     {
       name: "description",
-      label: "Short Description",
+      label: "shortDescription",
       type: "text",
       size: 12,
-      placeholder: "Write a short product description",
+      placeholder: "writeProductDescription",
     },
     {
       name: "price",
-      label: "Price (₹)",
+      label: "priceRupee",
       type: "number",
       size: 6,
-      placeholder: "Enter price",
+      placeholder: "enterPrice",
     },
     {
       name: "stock",
-      label: "Stock Quantity",
+      label: "stockQuantity",
       type: "number",
       size: 6,
-      placeholder: "Enter available stock",
+      placeholder: "enterAvailableStock",
     },
   ];
 
+  // Image preview
   const imagePreview = useMemo(() => {
     if (!product.productImage) return "";
-
     return URL.createObjectURL(product.productImage);
   }, [product.productImage]);
 
@@ -98,34 +101,28 @@ export default function Addproduct() {
     };
   }, [imagePreview]);
 
+  // Reset form
   const handlreset = () => {
-    setProduct({
-      productName: "",
-      sku: "",
-      price: "",
-      stock: "",
-      description: "",
-      productImage: null,
-    });
-
+    setProduct(initialProduct);
     setErrors({});
   };
 
+  // Validation
   const validateProduct = () => {
     const validationErrors = {};
 
     if (!product.productName.trim()) {
-      validationErrors.productName = "Product name is required";
+      validationErrors.productName = t("productNameRequired");
     } else if (product.productName.trim().length < 3) {
-      validationErrors.productName = "Minimum 3 characters required";
+      validationErrors.productName = t("minimumThreeCharacters");
     }
 
     if (!product.sku.trim()) {
-      validationErrors.sku = "SKU is required";
+      validationErrors.sku = t("skuRequired");
     }
 
     if (!product.price || Number(product.price) <= 0) {
-      validationErrors.price = "Enter a valid price";
+      validationErrors.price = t("validPriceRequired");
     }
 
     if (
@@ -133,25 +130,26 @@ export default function Addproduct() {
       !Number.isInteger(Number(product.stock)) ||
       Number(product.stock) < 0
     ) {
-      validationErrors.stock = "Enter valid stock quantity";
+      validationErrors.stock = t("validStockRequired");
     }
 
     if (!product.productImage) {
-      validationErrors.productImage = "Product image is required";
+      validationErrors.productImage = t("productImageRequired");
     } else {
       const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
       if (!allowedTypes.includes(product.productImage.type)) {
-        validationErrors.productImage = "Only JPG, PNG and WEBP allowed";
+        validationErrors.productImage = t("allowedImageFormats");
       } else if (product.productImage.size > 5 * 1024 * 1024) {
-        validationErrors.productImage = "Image size must be below 5 MB";
+        validationErrors.productImage = t("imageSizeLimit");
       }
     }
 
     return validationErrors;
   };
 
-  const handleSubmit = (e) => {
+  // Submit product
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     const validationErrors = validateProduct();
@@ -171,9 +169,11 @@ export default function Addproduct() {
     formData.append("stock", product.stock);
     formData.append("productImage", product.productImage);
 
+    setLoading(true);
+
     Swal.fire({
-      title: "Adding Product...",
-      text: "Please wait while your product is being added.",
+      title: t("addingProduct"),
+      text: t("pleaseWaitProductAdding"),
       allowOutsideClick: false,
       allowEscapeKey: false,
       didOpen: () => {
@@ -181,28 +181,30 @@ export default function Addproduct() {
       },
     });
 
-    api
-      .post(`/view/addproduct`, formData)
-      .then((res) => {
-        Swal.fire({
-          title: "Success!",
-          text: res.data.message,
-          icon: "success",
-          confirmButtonColor: "#6366f1",
-        });
+    try {
+      const res = await api.post("/view/addproduct", formData);
 
-        navigate("/admin/view-product");
-      })
-      .catch((er) => {
-        Swal.fire({
-          title: "Error!",
-          text: er.response?.data?.message || "Something went wrong",
-          icon: "error",
-          confirmButtonColor: "#d33",
-        });
+      Swal.fire({
+        title: t("success"),
+        text: res.data.message || t("productAddedSuccessfully"),
+        icon: "success",
+        confirmButtonColor: primary,
       });
+
+      navigate("/admin/view-product");
+    } catch (er) {
+      Swal.fire({
+        title: t("error"),
+        text: er.response?.data?.message || t("somethingWentWrong"),
+        icon: "error",
+        confirmButtonColor: "#d33",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
+  // Image change
   const handleImageChange = (e) => {
     const file = e.target.files?.[0];
 
@@ -221,6 +223,7 @@ export default function Addproduct() {
     e.target.value = "";
   };
 
+  // Input change
   const handleFieldChange = (e) => {
     const { name, value } = e.target;
 
@@ -267,16 +270,11 @@ export default function Addproduct() {
         }}
       >
         <PageHeader
-          // title="Wholesaler Management"
-          // subtitle="View, search and manage all your wholesalers."
           backPath="/admin/view-product"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
-
-            { label: "Product View", path: "/admin/view-product" },
-            {
-              label: "Add product",
-            },
+            { label: t("dashboard"), path: "/admin/home" },
+            { label: t("productView"), path: "/admin/view-product" },
+            { label: t("addProduct") },
           ]}
         />
 
@@ -311,18 +309,18 @@ export default function Addproduct() {
                 color={dark}
                 letterSpacing="-0.5px"
               >
-                Add New Product
+                {t("addNewProduct")}
               </Typography>
 
               <Typography variant="body2" color={muted} sx={{ mt: 0.5 }}>
-                Create and manage products in your store inventory
+                {t("manageProductsDescription")}
               </Typography>
             </Box>
           </Stack>
 
           <Chip
             icon={<Inventory2OutlinedIcon />}
-            label="Product Management"
+            label={t("productManagement")}
             sx={{
               backgroundColor: "#eef2ff",
               color: "#4f46e5",
@@ -367,11 +365,11 @@ export default function Addproduct() {
 
                     <Box>
                       <Typography fontWeight={800} color={dark}>
-                        Product Information
+                        {t("productInformation")}
                       </Typography>
 
                       <Typography variant="caption" color={muted}>
-                        Enter the basic details of your product
+                        {t("enterBasicProductDetails")}
                       </Typography>
                     </Box>
                   </Stack>
@@ -380,12 +378,15 @@ export default function Addproduct() {
 
                   <Grid container spacing={2.5}>
                     {productFields.map((field) => (
-                      <Grid key={field.name} size={{ xs: 12, sm: field.size }}>
+                      <Grid
+                        key={field.name}
+                        size={{ xs: 12, sm: field.size }}
+                      >
                         <TextField
                           fullWidth
-                          label={field.label}
+                          label={t(field.label)}
                           type={field.type}
-                          placeholder={field.placeholder}
+                          placeholder={t(field.placeholder)}
                           name={field.name}
                           value={product[field.name]}
                           error={Boolean(errors[field.name])}
@@ -400,8 +401,10 @@ export default function Addproduct() {
                             htmlInput:
                               field.type === "number"
                                 ? {
-                                    min: field.name === "stock" ? 0 : undefined,
-                                    step: field.name === "stock" ? 1 : "any",
+                                    min:
+                                      field.name === "stock" ? 0 : undefined,
+                                    step:
+                                      field.name === "stock" ? 1 : "any",
                                   }
                                 : {},
                           }}
@@ -418,7 +421,7 @@ export default function Addproduct() {
                       color={dark}
                       sx={{ mb: 1.2 }}
                     >
-                      Product Image
+                      {t("productImage")}
                     </Typography>
 
                     <Button
@@ -447,7 +450,7 @@ export default function Addproduct() {
                     >
                       {product.productImage
                         ? product.productImage.name
-                        : "Choose product image (JPG, PNG, WEBP)"}
+                        : t("chooseProductImage")}
 
                       <input
                         hidden
@@ -472,7 +475,7 @@ export default function Addproduct() {
                       color={muted}
                       sx={{ mt: 1, display: "block" }}
                     >
-                      Maximum image size: 5 MB
+                      {t("maximumImageSize")}
                     </Typography>
                   </Box>
 
@@ -488,6 +491,7 @@ export default function Addproduct() {
                       variant="outlined"
                       startIcon={<RestartAltIcon />}
                       onClick={handlreset}
+                      disabled={loading}
                       sx={{
                         borderRadius: 2.5,
                         px: 3,
@@ -498,18 +502,20 @@ export default function Addproduct() {
                         textTransform: "none",
                       }}
                     >
-                      Reset Form
+                      {t("resetForm")}
                     </Button>
 
                     <Button
                       variant="contained"
                       startIcon={<AddIcon />}
                       type="submit"
+                      disabled={loading}
                       sx={{
                         borderRadius: 2.5,
                         px: 3.5,
                         py: 1.2,
-                        background: "linear-gradient(135deg, #6366f1, #4f46e5)",
+                        background:
+                          "linear-gradient(135deg, #6366f1, #4f46e5)",
                         fontWeight: 700,
                         textTransform: "none",
                         boxShadow: "0 6px 16px rgba(99,102,241,0.25)",
@@ -520,7 +526,7 @@ export default function Addproduct() {
                         },
                       }}
                     >
-                      Add Product
+                      {loading ? t("processing") : t("addProduct")}
                     </Button>
                   </Stack>
                 </Box>
@@ -564,9 +570,11 @@ export default function Addproduct() {
                     </Avatar>
 
                     <Box>
-                      <Typography fontWeight={800}>Live Preview</Typography>
+                      <Typography fontWeight={800}>
+                        {t("livePreview")}
+                      </Typography>
                       <Typography variant="caption" sx={{ color: "#cbd5e1" }}>
-                        Preview your product card
+                        {t("previewProductCard")}
                       </Typography>
                     </Box>
                   </Stack>
@@ -588,7 +596,7 @@ export default function Addproduct() {
                     {product.productImage ? (
                       <img
                         src={imagePreview}
-                        alt="Product Preview"
+                        alt={t("productPreview")}
                         style={{
                           width: "100%",
                           height: "100%",
@@ -603,7 +611,7 @@ export default function Addproduct() {
                         />
 
                         <Typography variant="body2" color="text.secondary">
-                          Product image will appear here
+                          {t("productImageWillAppear")}
                         </Typography>
                       </Stack>
                     )}
@@ -611,11 +619,11 @@ export default function Addproduct() {
 
                   <Box sx={{ mt: 2.5 }}>
                     <Typography variant="h6" fontWeight={800} color={dark}>
-                      {product.productName || "Product Name"}
+                      {product.productName || t("productName")}
                     </Typography>
 
                     <Typography variant="body2" color={muted} sx={{ mt: 0.7 }}>
-                      SKU: {product.sku || "SKU"}
+                      {t("sku")}: {product.sku || "SKU"}
                     </Typography>
 
                     <Typography
@@ -641,13 +649,13 @@ export default function Addproduct() {
                         color={muted}
                         fontWeight={600}
                       >
-                        Available Stock
+                        {t("availableStock")}
                       </Typography>
 
                       <Chip
                         size="small"
                         icon={<Inventory2OutlinedIcon />}
-                        label={`${product.stock || "0"} Units`}
+                        label={`${product.stock || "0"} ${t("units")}`}
                         sx={{
                           backgroundColor: "#eef2ff",
                           color: "#4f46e5",
@@ -662,7 +670,7 @@ export default function Addproduct() {
                       fontWeight={700}
                       sx={{ mt: 2, color: dark }}
                     >
-                      Description
+                      {t("description")}
                     </Typography>
 
                     <Typography
@@ -674,13 +682,13 @@ export default function Addproduct() {
                         overflowWrap: "anywhere",
                       }}
                     >
-                      {product.description ||
-                        "Product description will appear here once you enter it."}
+                      {product.description || t("productDescriptionPlaceholder")}
                     </Typography>
                   </Box>
                 </Box>
               </Paper>
 
+              {/* Product Tip */}
               <Paper
                 elevation={0}
                 sx={{
@@ -696,7 +704,7 @@ export default function Addproduct() {
                   fontWeight={800}
                   color="#4338ca"
                 >
-                  Product Setup Tip
+                  {t("productSetupTip")}
                 </Typography>
 
                 <Typography
@@ -708,8 +716,7 @@ export default function Addproduct() {
                     lineHeight: 1.7,
                   }}
                 >
-                  Use a clear product image and a unique SKU to make inventory
-                  management easier.
+                  {t("productSetupTipDescription")}
                 </Typography>
               </Paper>
             </Grid>

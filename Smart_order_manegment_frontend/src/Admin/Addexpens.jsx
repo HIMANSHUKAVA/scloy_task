@@ -1,4 +1,7 @@
+
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
+
 import AdminDrawer from "./AdminDrawer";
 import Box from "@mui/material/Box";
 import PageHeader from "../ReuseComponent/PageHeader";
@@ -13,20 +16,23 @@ import EditNoteIcon from "@mui/icons-material/EditNote";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import Grid from "@mui/material/Grid";
-import Select from "@mui/material/Select";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
-import TagOutlinedIcon from "@mui/icons-material/TagOutlined";
 import InputAdornment from "@mui/material/InputAdornment";
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import Button from "@mui/material/Button";
 import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
 import RefreshOutlinedIcon from "@mui/icons-material/RefreshOutlined";
-import api from "../axiosInstance"
+
+import api from "../axiosInstance";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
+
 export default function Addexpens() {
-  const intialstate = {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+
+  const initialState = {
     Expense_Title: "",
     Expense_Category: "",
     Amount: "",
@@ -36,21 +42,25 @@ export default function Addexpens() {
     Reference_ID: "",
   };
 
-  const [expense, setexpense] = useState(intialstate);
+  const [expense, setexpense] = useState(initialState);
   const [validat, setvalidat] = useState({});
-
   const [diabled, setdiabled] = useState(false);
-  // Update State
-  const handlchangeevent = (e) => {
-    setexpense({
-      ...expense,
-      [e.target.name]: e.target.value,
-    });
 
-    setvalidat({
-      ...validat,
-      [e.target.name]: "",
-    });
+  const primary = "#6366f1";
+
+  // Update state
+  const handlchangeevent = (e) => {
+    const { name, value } = e.target;
+
+    setexpense((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    setvalidat((prev) => ({
+      ...prev,
+      [name]: "",
+    }));
   };
 
   // Validation
@@ -58,21 +68,24 @@ export default function Addexpens() {
     let error = {};
 
     if (!expense.Expense_Title.trim()) {
-      error.Expense_Title = "Expense title is required";
+      error.Expense_Title = t("expenseTitleRequired");
     }
 
     if (!expense.Expense_Category) {
-      error.Expense_Category = "Please select expense category";
+      error.Expense_Category = t("expenseCategoryRequired");
     }
 
     if (!expense.Amount) {
-      error.Amount = "Amount is required";
-    } else if (Number(expense.Amount) <= 0 || isNaN(Number(expense.Amount))) {
-      error.Amount = "Amount must be greater than 0";
+      error.Amount = t("amountRequired");
+    } else if (
+      Number(expense.Amount) <= 0 ||
+      isNaN(Number(expense.Amount))
+    ) {
+      error.Amount = t("amountGreaterThanZero");
     }
 
     if (!expense.Expense_Date) {
-      error.Expense_Date = "Expense date is required";
+      error.Expense_Date = t("expenseDateRequired");
     } else {
       const selectedDate = new Date(expense.Expense_Date);
       const today = new Date();
@@ -81,12 +94,12 @@ export default function Addexpens() {
       today.setHours(0, 0, 0, 0);
 
       if (selectedDate > today) {
-        error.Expense_Date = "Future date is not allowed";
+        error.Expense_Date = t("futureDateNotAllowed");
       }
     }
 
     if (!expense.Payment_Method) {
-      error.Payment_Method = "Please select payment method";
+      error.Payment_Method = t("paymentMethodRequired");
     }
 
     setvalidat(error);
@@ -94,17 +107,17 @@ export default function Addexpens() {
     return Object.keys(error).length === 0;
   };
 
+  // Expense fields
   const ExpenseFields = [
     {
       name: "Expense_Title",
-      label: "Expense Title",
+      label: "expenseTitle",
       type: "text",
       icon: <ReceiptLongIcon />,
-      required: true,
     },
     {
       name: "Expense_Category",
-      label: "Expense Category",
+      label: "expenseCategory",
       type: "select",
       cat: [
         "Office Rent",
@@ -118,49 +131,63 @@ export default function Addexpens() {
         "Miscellaneous",
         "Other",
       ],
-      required: true,
       icon: <DashboardIcon />,
     },
     {
       name: "Amount",
-      label: "Amount",
+      label: "amount",
       type: "number",
-      required: true,
       icon: <CurrencyRupeeIcon />,
     },
     {
       name: "Expense_Date",
-      label: "Expense Date",
+      label: "expenseDate",
       type: "date",
-      required: true,
       icon: <CalendarMonthIcon />,
     },
     {
       name: "Payment_Method",
-      label: "Payment Method",
+      label: "paymentMethod",
       type: "select",
       cat: ["Cash", "UPI", "Bank Transfer", "Card"],
-      required: true,
       icon: <PaymentIcon />,
     },
     {
       name: "Reference_ID",
-      label: "Reference ID (optional)",
+      label: "referenceIdOptional",
       type: "text",
-      required: false,
       icon: <TagIcon />,
     },
     {
       name: "Description",
-      label: "Description",
+      label: "description",
       type: "text",
-      required: false,
       icon: <EditNoteIcon />,
     },
   ];
-  const primary = "#6366f1";
-  const dark = "#111827";
-  const muted = "#64748b";
+
+  // Category translation keys
+  const categoryKeys = {
+    "Office Rent": "officeRent",
+    "Employee Salary": "employeeSalary",
+    "Electricity Bill": "electricityBill",
+    "Internet Bill": "internetBill",
+    Transportation: "transportation",
+    Packaging: "packaging",
+    Marketing: "marketing",
+    Maintenance: "maintenance",
+    Miscellaneous: "miscellaneous",
+    Other: "other",
+  };
+
+  // Payment method translation keys
+  const paymentKeys = {
+    Cash: "cash",
+    UPI: "upi",
+    "Bank Transfer": "bankTransfer",
+    Card: "card",
+  };
+
   const inputSx = {
     "& .MuiOutlinedInput-root": {
       borderRadius: 2.5,
@@ -181,17 +208,15 @@ export default function Addexpens() {
     },
   };
 
-  const api_url = import.meta.env.VITE_API_URL;
-  const navigate = useNavigate();
-
+  // Submit expense
   const handlsubmit = async (e) => {
     e.preventDefault();
 
     if (!validation()) {
       Swal.fire({
         icon: "warning",
-        title: "Validation Error",
-        text: "Please fill all required fields correctly.",
+        title: t("validationError"),
+        text: t("fillRequiredFields"),
         confirmButtonColor: primary,
       });
       return;
@@ -200,25 +225,25 @@ export default function Addexpens() {
     setdiabled(true);
 
     try {
-      const res = await api.post(`/expense/admin/add`, expense);
+      const res = await api.post("/expense/admin/add", expense);
 
       Swal.fire({
         icon: "success",
-        title: "Expense Added!",
-        text: res.data.message || "Expense added successfully.",
+        title: t("expenseAdded"),
+        text: res.data.message || t("expenseAddedSuccessfully"),
         confirmButtonColor: primary,
       });
 
-      setexpense(intialstate);
+      setexpense(initialState);
       setvalidat({});
       navigate("/admin/home");
     } catch (er) {
       Swal.fire({
         icon: "error",
-        title: "Something Went Wrong!",
+        title: t("somethingWentWrong"),
         text:
           er.response?.data?.message ||
-          "Unable to add expense. Please try again.",
+          t("unableToAddExpense"),
         confirmButtonColor: primary,
       });
     } finally {
@@ -226,30 +251,32 @@ export default function Addexpens() {
     }
   };
 
+  // Reset form
   const handlereset = () => {
     Swal.fire({
-      title: "Are you sure?",
-      text: "All entered expense details will be cleared!",
+      title: t("areYouSure"),
+      text: t("clearExpenseDetails"),
       icon: "warning",
       showCancelButton: true,
       confirmButtonColor: primary,
       cancelButtonColor: "#64748b",
-      confirmButtonText: "Yes, Reset",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("yesReset"),
+      cancelButtonText: t("cancel"),
     }).then((result) => {
       if (result.isConfirmed) {
-        setexpense(intialstate);
+        setexpense(initialState);
         setvalidat({});
 
         Swal.fire({
           icon: "success",
-          title: "Reset Successful!",
-          text: "All fields have been cleared.",
+          title: t("resetSuccessful"),
+          text: t("allFieldsCleared"),
           confirmButtonColor: primary,
         });
       }
     });
   };
+
   return (
     <AdminDrawer>
       <Box
@@ -263,18 +290,21 @@ export default function Addexpens() {
         }}
       >
         <PageHeader
-          title="Add Expense"
-          subtitle="add business expenses"
+          title={t("addExpense")}
+          subtitle={t("addBusinessExpenses")}
           backPath="/admin/expense"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
-            {label : "view expenses" , path : "/admin/expense"},
-            { label: "Add Expense" },
+            { label: t("dashboard"), path: "/admin/home" },
+            {
+              label: t("viewExpenses"),
+              path: "/admin/expense",
+            },
+            { label: t("addExpense") },
           ]}
         />
 
         <Paper component="form" onSubmit={handlsubmit}>
-          {/* expense details */}
+          {/* Expense Details */}
           <Stack
             direction="row"
             spacing={2}
@@ -294,25 +324,27 @@ export default function Addexpens() {
             </Box>
 
             <Box>
-              <Typography variant="h4">Expense Detail</Typography>
+              <Typography variant="h4">
+                {t("expenseDetail")}
+              </Typography>
+
               <Typography variant="body2">
-                Fill in the Details to Add and Expense
+                {t("fillExpenseDetails")}
               </Typography>
             </Box>
           </Stack>
 
-          {/* grid layout */}
+          {/* Form Fields */}
           <Grid container spacing={2} sx={{ mt: 1, m: 3 }}>
-            {ExpenseFields.map((field, index) => (
+            {ExpenseFields.map((field) => (
               <Grid size={{ xs: 12, md: 6 }} key={field.name}>
-                {/* TextField yaha aayega */}
                 {field.type === "select" ? (
                   <TextField
                     select
                     sx={inputSx}
                     fullWidth
                     name={field.name}
-                    label={field.label}
+                    label={t(field.label)}
                     value={expense[field.name]}
                     slotProps={{
                       input: {
@@ -325,13 +357,20 @@ export default function Addexpens() {
                     }}
                     onChange={handlchangeevent}
                     error={Boolean(validat[field.name])}
-                    helperText={validat[field.name]}
+                    helperText={validat[field.name] || ""}
                   >
-                    {field.cat.map((item) => (
-                      <MenuItem key={item} value={item}>
-                        {item}
-                      </MenuItem>
-                    ))}
+                    {field.cat.map((item) => {
+                      const translationKey =
+                        field.name === "Expense_Category"
+                          ? categoryKeys[item]
+                          : paymentKeys[item];
+
+                      return (
+                        <MenuItem key={item} value={item}>
+                          {t(translationKey)}
+                        </MenuItem>
+                      );
+                    })}
                   </TextField>
                 ) : (
                   <TextField
@@ -345,19 +384,23 @@ export default function Addexpens() {
                           </InputAdornment>
                         ),
                       },
+                      inputLabel:
+                        field.type === "date" ? { shrink: true } : {},
                     }}
                     sx={inputSx}
-                    label={field.label}
+                    label={t(field.label)}
                     type={field.type}
                     value={expense[field.name]}
                     onChange={handlchangeevent}
                     error={Boolean(validat[field.name])}
-                    helperText={validat[field.name]}
+                    helperText={validat[field.name] || ""}
                   />
                 )}
               </Grid>
             ))}
           </Grid>
+
+          {/* Buttons */}
           <Box
             sx={{
               display: "flex",
@@ -386,7 +429,7 @@ export default function Addexpens() {
               type="submit"
               disabled={diabled}
             >
-              {diabled ? "processing" : "Add Expense"}
+              {diabled ? t("processing") : t("addExpense")}
             </Button>
 
             <Button
@@ -407,7 +450,7 @@ export default function Addexpens() {
               }}
               onClick={handlereset}
             >
-              Reset
+              {t("reset")}
             </Button>
           </Box>
         </Paper>

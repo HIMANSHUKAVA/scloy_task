@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
@@ -9,18 +10,20 @@ import Container from "@mui/material/Container";
 import InputAdornment from "@mui/material/InputAdornment";
 import IconButton from "@mui/material/IconButton";
 import Alert from "@mui/material/Alert";
-
+import Auth from "../ReuseComponent/AuthLanguageDropdown"
 import PersonIcon from "@mui/icons-material/Person";
 import EmailIcon from "@mui/icons-material/Email";
 import LockIcon from "@mui/icons-material/Lock";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
+
 import api from "../axiosInstance";
-// import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 
 export default function Ragister() {
+  const { t } = useTranslation();
+
   const [deta, setdeta] = useState({
     username: "",
     email: "",
@@ -40,67 +43,68 @@ export default function Ragister() {
     switch (name) {
       case "username":
         if (!value.trim()) {
-          return "Username is required";
+          return t("registerUsernameRequired");
         }
 
         if (value.trim().length < 3) {
-          return "Username must be at least 3 characters";
+          return t("registerUsernameMinLength");
         }
 
         if (!/^[a-zA-Z ]+$/.test(value.trim())) {
-          return "Username can contain only letters and spaces";
+          return t("registerUsernameLettersOnly");
         }
 
         return "";
 
       case "email":
         if (!value.trim()) {
-          return "Email is required";
+          return t("registerEmailRequired");
         }
 
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) {
-          return "Please enter a valid email address";
+          return t("registerValidEmail");
         }
 
         return "";
 
       case "password":
         if (!value) {
-          return "Password is required";
+          return t("registerPasswordRequired");
         }
 
         if (value.length < 8) {
-          return "Password must contain at least 8 characters";
+          return t("registerPasswordMinLength");
         }
 
         if (!/[A-Z]/.test(value)) {
-          return "At least one uppercase letter is required";
+          return t("registerPasswordUppercase");
         }
 
         if (!/[a-z]/.test(value)) {
-          return "At least one lowercase letter is required";
+          return t("registerPasswordLowercase");
         }
 
         if (!/[0-9]/.test(value)) {
-          return "At least one number is required";
+          return t("registerPasswordNumber");
         }
 
         if (!/[^A-Za-z0-9]/.test(value)) {
-          return "At least one special character is required";
+          return t("registerPasswordSpecialCharacter");
         }
 
         return "";
 
       case "Phone":
         if (!value.trim()) {
-          return "Phone number is required";
+          return t("registerPhoneRequired");
         }
 
         if (!/^[6-9][0-9]{9}$/.test(value.trim())) {
-          return "Enter a valid Indian mobile number";
+          return t("registerValidIndianPhone");
         }
 
         return "";
+
       default:
         return "";
     }
@@ -141,7 +145,6 @@ export default function Ragister() {
     return Object.values(newErrors).every((item) => item === "");
   };
 
-  const api_url = import.meta.env.VITE_API_URL;
   // Submit form
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -167,6 +170,7 @@ export default function Ragister() {
       localStorage.setItem("username", res.data.data.username);
       localStorage.setItem("email", res.data.data.email);
       localStorage.setItem("userId", res.data.data.id);
+
       setdeta({
         username: "",
         email: "",
@@ -179,15 +183,15 @@ export default function Ragister() {
       Swal.fire({
         text: res.data.message,
         icon: "success",
-        title: "Ragisterd",
+        title: t("registerSuccessTitle"),
       });
 
       navigate("/home");
     } catch (er) {
       Swal.fire({
         icon: "error",
-        title: "Ragisterd Failed!",
-        text: er.response?.data?.message || "Registration failed",
+        title: t("registerFailedTitle"),
+        text: er.response?.data?.message || t("registerFailedMessage"),
       });
     } finally {
       setLoading(false);
@@ -205,6 +209,7 @@ export default function Ragister() {
         py: 4,
       }}
     >
+      <Auth/>
       <Container maxWidth="sm">
         <Paper
           elevation={0}
@@ -216,7 +221,6 @@ export default function Ragister() {
           }}
         >
           {/* Heading */}
-
           <Box sx={{ textAlign: "center", mb: 4 }}>
             <Box
               sx={{
@@ -236,16 +240,15 @@ export default function Ragister() {
             </Box>
 
             <Typography variant="h4" fontWeight={700} color="#172554">
-              Create Account
+              {t("registerCreateAccount")}
             </Typography>
 
             <Typography color="text.secondary" sx={{ mt: 1 }}>
-              Register to get started
+              {t("registerSubtitle")}
             </Typography>
           </Box>
 
           {/* Registration Form */}
-
           <Box component="form" onSubmit={handleSubmit} noValidate>
             {error && (
               <Alert severity="error" sx={{ mb: 2 }}>
@@ -254,15 +257,14 @@ export default function Ragister() {
             )}
 
             {/* Username */}
-
             <Typography fontWeight={600} sx={{ mb: 1 }}>
-              Username
+              {t("registerUsername")}
             </Typography>
 
             <TextField
               fullWidth
               name="username"
-              placeholder="Enter your name"
+              placeholder={t("registerEnterName")}
               value={deta.username}
               onChange={handlchaneevent}
               error={Boolean(errors.username)}
@@ -281,16 +283,15 @@ export default function Ragister() {
             />
 
             {/* Email */}
-
             <Typography fontWeight={600} sx={{ mb: 1 }}>
-              Email Address
+              {t("registerEmailAddress")}
             </Typography>
 
             <TextField
               fullWidth
               type="email"
               name="email"
-              placeholder="Enter your email"
+              placeholder={t("registerEnterEmail")}
               value={deta.email}
               onChange={handlchaneevent}
               error={Boolean(errors.email)}
@@ -308,19 +309,22 @@ export default function Ragister() {
               sx={{ mb: 2.5 }}
             />
 
+            {/* Phone */}
             <Typography fontWeight={600} sx={{ mb: 1 }}>
-              Phone Number
+              {t("registerPhoneNumber")}
             </Typography>
 
             <TextField
               fullWidth
               type="tel"
               name="Phone"
-              placeholder="Enter your 10 digit phone number"
+              placeholder={t("registerEnterPhone")}
               value={deta.Phone}
               onChange={handlchaneevent}
               error={Boolean(errors.Phone)}
-              helperText={errors.Phone || "Enter 10 digit Indian mobile number"}
+              helperText={
+                errors.Phone || t("registerPhoneHint")
+              }
               required
               slotProps={{
                 input: {
@@ -337,23 +341,22 @@ export default function Ragister() {
               }}
               sx={{ mb: 2.5 }}
             />
-            {/* Password */}
 
+            {/* Password */}
             <Typography fontWeight={600} sx={{ mb: 1 }}>
-              Password
+              {t("registerPassword")}
             </Typography>
 
             <TextField
               fullWidth
               type={showpassword ? "text" : "password"}
               name="password"
-              placeholder="Enter your password"
+              placeholder={t("registerEnterPassword")}
               value={deta.password}
               onChange={handlchaneevent}
               error={Boolean(errors.password)}
               helperText={
-                errors.password ||
-                "Min 8 characters, uppercase, lowercase, number & special character"
+                errors.password || t("registerPasswordHint")
               }
               required
               slotProps={{
@@ -370,7 +373,7 @@ export default function Ragister() {
                         type="button"
                         onClick={() => setshowpassword(!showpassword)}
                         edge="end"
-                        aria-label="Toggle password visibility"
+                        aria-label={t("registerTogglePasswordVisibility")}
                       >
                         {showpassword ? (
                           <VisibilityOffIcon />
@@ -386,7 +389,6 @@ export default function Ragister() {
             />
 
             {/* Submit Button */}
-
             <Button
               type="submit"
               fullWidth
@@ -404,17 +406,18 @@ export default function Ragister() {
                 },
               }}
             >
-              {loading ? "Registering..." : "Create Account"}
+              {loading
+                ? t("registerRegistering")
+                : t("registerCreateAccount")}
             </Button>
           </Box>
 
           {/* Login Link */}
-
           <Typography
             color="text.secondary"
             sx={{ mt: 3, textAlign: "center" }}
           >
-            Already have an account?{" "}
+            {t("registerAlreadyHaveAccount")}{" "}
             <Box
               component={Link}
               to="/"
@@ -427,7 +430,7 @@ export default function Ragister() {
                 },
               }}
             >
-              Login Now
+              {t("registerLoginNow")}
             </Box>
           </Typography>
         </Paper>

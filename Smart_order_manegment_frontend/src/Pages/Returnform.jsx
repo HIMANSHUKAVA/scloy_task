@@ -1,5 +1,5 @@
-
 import React, { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Drawers1 from "../Component/Drawers1";
 import { useParams, useNavigate } from "react-router-dom";
 import api from "../axiosInstance";
@@ -30,12 +30,10 @@ import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 
 export default function Returnform() {
+  const { t } = useTranslation();
+
   const { id } = useParams();
   const navigate = useNavigate();
-
-  // =========================
-  // STATES
-  // =========================
 
   const [orderdeta, setorderdeta] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -47,9 +45,7 @@ export default function Returnform() {
   const [description, setDescription] = useState("");
   const [images, setImages] = useState([]);
 
-  // =========================
   // PRODUCT HELPERS
-  // =========================
 
   const getProductId = (item) => {
     return String(item.productId?._id || item.productId || "");
@@ -106,9 +102,7 @@ export default function Returnform() {
     }`;
   };
 
-  // =========================
   // FETCH SINGLE ORDER
-  // =========================
 
   useEffect(() => {
     const fetchOrder = async () => {
@@ -120,7 +114,7 @@ export default function Returnform() {
         const data = res.data?.deta || res.data?.data;
 
         if (!data) {
-          throw new Error("Order details not found");
+          throw new Error(t("orderDetailsNotFound"));
         }
 
         setorderdeta(data);
@@ -131,15 +125,13 @@ export default function Returnform() {
           setSelectedProduct(getProductId(orderProducts[0]));
         }
       } catch (error) {
-        void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coIkZldGNoIE9yZGVyIEVycm9yOiIsIGVycm9yKQ==__*/;
-
         Swal.fire({
           icon: "error",
-          title: "Order Not Found",
+          title: t("orderNotFound"),
           text:
             error.response?.data?.message ||
             error.message ||
-            "Unable to fetch order details.",
+            t("unableToFetchOrderDetails"),
           confirmButtonColor: "#4f46e5",
         });
       } finally {
@@ -150,11 +142,9 @@ export default function Returnform() {
     if (id) {
       fetchOrder();
     }
-  }, [id]);
+  }, [id, t]);
 
-  // =========================
   // IMAGE PREVIEW
-  // =========================
 
   const imagePreviews = useMemo(() => {
     return images.map((file) => ({
@@ -171,9 +161,7 @@ export default function Returnform() {
     };
   }, [imagePreviews]);
 
-  // =========================
   // IMAGE VALIDATION
-  // =========================
 
   const handleImageUpload = (event) => {
     const selectedFiles = Array.from(event.target.files || []);
@@ -190,14 +178,14 @@ export default function Returnform() {
     selectedFiles.forEach((file) => {
       if (!allowedTypes.includes(file.type)) {
         errors.push(
-          `${file.name}: Only JPG and PNG images are allowed.`
+          t("onlyJpgPngAllowed", { name: file.name })
         );
         return;
       }
 
       if (file.size > 5 * 1024 * 1024) {
         errors.push(
-          `${file.name}: Image size must be below 5MB.`
+          t("imageSizeLimit", { name: file.name })
         );
         return;
       }
@@ -209,7 +197,7 @@ export default function Returnform() {
     const filesToAdd = validFiles.slice(0, remainingSlots);
 
     if (validFiles.length > remainingSlots) {
-      errors.push("Maximum 5 images can be uploaded.");
+      errors.push(t("maximumFiveImages"));
     }
 
     if (filesToAdd.length > 0) {
@@ -221,7 +209,7 @@ export default function Returnform() {
     if (errors.length > 0) {
       Swal.fire({
         icon: "warning",
-        title: "Image Validation",
+        title: t("imageValidation"),
         text: errors.join("\n"),
         confirmButtonColor: "#4f46e5",
       });
@@ -232,15 +220,13 @@ export default function Returnform() {
     setImages((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // =========================
   // FORM VALIDATION
-  // =========================
 
   const validateForm = () => {
     if (!orderdeta) {
       Swal.fire(
-        "Error",
-        "Order details are not available.",
+        t("error"),
+        t("orderDetailsNotAvailable"),
         "error"
       );
       return false;
@@ -249,8 +235,8 @@ export default function Returnform() {
     if (!selectedProduct || !currentProduct) {
       Swal.fire({
         icon: "warning",
-        title: "Select Product",
-        text: "Please select a product for your return request.",
+        title: t("selectProduct"),
+        text: t("pleaseSelectProduct"),
         confirmButtonColor: "#4f46e5",
       });
       return false;
@@ -258,8 +244,8 @@ export default function Returnform() {
 
     if (!["Return", "Replacement"].includes(requestType)) {
       Swal.fire(
-        "Invalid Request",
-        "Select a valid request type.",
+        t("invalidRequest"),
+        t("selectValidRequestType"),
         "warning"
       );
       return false;
@@ -268,8 +254,8 @@ export default function Returnform() {
     if (!reason.trim()) {
       Swal.fire({
         icon: "warning",
-        title: "Reason Required",
-        text: "Please select a reason for your return.",
+        title: t("reasonRequired"),
+        text: t("pleaseSelectReturnReason"),
         confirmButtonColor: "#4f46e5",
       });
       return false;
@@ -278,8 +264,8 @@ export default function Returnform() {
     if (!description.trim()) {
       Swal.fire({
         icon: "warning",
-        title: "Description Required",
-        text: "Please enter the reason in the description.",
+        title: t("descriptionRequired"),
+        text: t("pleaseEnterDescription"),
         confirmButtonColor: "#4f46e5",
       });
       return false;
@@ -288,8 +274,8 @@ export default function Returnform() {
     if (description.trim().length < 10) {
       Swal.fire({
         icon: "warning",
-        title: "Description Too Short",
-        text: "Please enter at least 10 characters.",
+        title: t("descriptionTooShort"),
+        text: t("minimumTenCharacters"),
         confirmButtonColor: "#4f46e5",
       });
       return false;
@@ -297,8 +283,8 @@ export default function Returnform() {
 
     if (description.trim().length > 500) {
       Swal.fire(
-        "Invalid Description",
-        "Maximum 500 characters allowed.",
+        t("invalidDescription"),
+        t("maximumFiveHundredCharacters"),
         "warning"
       );
       return false;
@@ -306,8 +292,8 @@ export default function Returnform() {
 
     if (images.length > 5) {
       Swal.fire(
-        "Image Limit",
-        "Maximum 5 images are allowed.",
+        t("imageLimit"),
+        t("maximumFiveImagesAllowed"),
         "warning"
       );
       return false;
@@ -316,9 +302,7 @@ export default function Returnform() {
     return true;
   };
 
-  // =========================
   // SUBMIT RETURN REQUEST
-  // =========================
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -346,23 +330,21 @@ export default function Returnform() {
 
       await Swal.fire({
         icon: "success",
-        title: "Request Submitted!",
+        title: t("requestSubmitted"),
         text:
           res.data?.message ||
-          "Your return request has been submitted successfully.",
+          t("returnRequestSubmittedSuccessfully"),
         confirmButtonColor: "#4f46e5",
       });
 
       navigate("/user/myorder");
     } catch (error) {
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coCiAgICAgICAgIlJldHVybiBSZXF1ZXN0IEVycm9yOiIsCiAgICAgICAgZXJyb3IucmVzcG9uc2U/LmRhdGEgfHwgZXJyb3IKICAgICAgKQ==__*/;
-
       Swal.fire({
         icon: "error",
-        title: "Request Failed",
+        title: t("requestFailed"),
         text:
           error.response?.data?.message ||
-          "Unable to submit your return request. Please try again.",
+          t("unableToSubmitReturnRequest"),
         confirmButtonColor: "#d33",
       });
     } finally {
@@ -370,9 +352,7 @@ export default function Returnform() {
     }
   };
 
-  // =========================
   // LOADING UI
-  // =========================
 
   if (loading) {
     return (
@@ -391,9 +371,7 @@ export default function Returnform() {
     );
   }
 
-  // =========================
   // MAIN UI
-  // =========================
 
   return (
     <Drawers1>
@@ -414,8 +392,8 @@ export default function Returnform() {
         <PageHeader
           backPath="/user/myorder"
           breadcrumbs={[
-            { label: "My Order", path: "/user/myorder" },
-            { label: "Return / Refund Request" },
+            { label: t("myOrder"), path: "/user/myorder" },
+            { label: t("returnRefundRequest") },
           ]}
         />
 
@@ -454,14 +432,11 @@ export default function Returnform() {
                 color: "#15172e",
               }}
             >
-              Return / Refund Request
+              {t("returnRefundRequest")}
             </Typography>
 
-            <Typography
-              color="text.secondary"
-              sx={{ mt: 0.5 }}
-            >
-              Raise a return or replacement request for your order.
+            <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+              {t("raiseReturnReplacementRequest")}
             </Typography>
           </Box>
         </Stack>
@@ -513,18 +488,18 @@ export default function Returnform() {
 
               <Box sx={{ flex: 1 }}>
                 <Typography fontWeight={800} fontSize={18}>
-                  Order Details
+                  {t("orderDetails")}
                 </Typography>
 
                 <Typography fontWeight={600} color="#30334b">
-                  Order #{orderdeta?.orderNumber || id}
+                  {t("order")} #{orderdeta?.orderNumber || id}
                 </Typography>
 
                 <Typography
                   variant="body2"
                   color="text.secondary"
                 >
-                  Placed on:{" "}
+                  {t("placedOn")}:{" "}
                   {orderdeta?.createdAt
                     ? new Date(
                         orderdeta.createdAt
@@ -535,7 +510,7 @@ export default function Returnform() {
 
               <Chip
                 icon={<CheckCircleIcon />}
-                label={orderdeta?.orderStatus || "Order"}
+                label={orderdeta?.orderStatus || t("order")}
                 sx={{
                   bgcolor: "#dcfce7",
                   color: "#15803d",
@@ -553,7 +528,7 @@ export default function Returnform() {
               {/* SELECT PRODUCT */}
 
               <Typography fontWeight={700} sx={{ mb: 1 }}>
-                Select Product{" "}
+                {t("selectProduct")}{" "}
                 <Box component="span" sx={{ color: "error.main" }}>
                   *
                 </Box>
@@ -563,9 +538,7 @@ export default function Returnform() {
                 select
                 fullWidth
                 value={selectedProduct}
-                onChange={(e) =>
-                  setSelectedProduct(e.target.value)
-                }
+                onChange={(e) => setSelectedProduct(e.target.value)}
                 disabled={products.length === 0}
                 sx={{
                   "& .MuiOutlinedInput-root": {
@@ -591,7 +564,7 @@ export default function Returnform() {
                 fontWeight={700}
                 sx={{ mt: 3, mb: 1.5 }}
               >
-                Request Type{" "}
+                {t("requestType")}{" "}
                 <Box component="span" sx={{ color: "error.main" }}>
                   *
                 </Box>
@@ -610,22 +583,20 @@ export default function Returnform() {
                 {[
                   {
                     value: "Return",
-                    title: "Return",
-                    subtitle: "Get a refund",
+                    title: t("return"),
+                    subtitle: t("getRefund"),
                     icon: <ReplayIcon />,
                   },
                   {
                     value: "Replacement",
-                    title: "Replacement",
-                    subtitle: "Get a new product",
+                    title: t("replacement"),
+                    subtitle: t("getNewProduct"),
                     icon: <SwapHorizIcon />,
                   },
                 ].map((option) => (
                   <Paper
                     key={option.value}
-                    onClick={() =>
-                      setRequestType(option.value)
-                    }
+                    onClick={() => setRequestType(option.value)}
                     elevation={0}
                     sx={{
                       p: 1.5,
@@ -683,7 +654,7 @@ export default function Returnform() {
                 fontWeight={700}
                 sx={{ mt: 3, mb: 1 }}
               >
-                Reason for Return{" "}
+                {t("reasonForReturn")}{" "}
                 <Box component="span" sx={{ color: "error.main" }}>
                   *
                 </Box>
@@ -702,27 +673,27 @@ export default function Returnform() {
                 }}
               >
                 <MenuItem value="Defective Product">
-                  Defective Product
+                  {t("defectiveProduct")}
                 </MenuItem>
 
                 <MenuItem value="Wrong Product Delivered">
-                  Wrong Product Delivered
+                  {t("wrongProductDelivered")}
                 </MenuItem>
 
                 <MenuItem value="Product Not as Described">
-                  Product Not as Described
+                  {t("productNotAsDescribed")}
                 </MenuItem>
 
                 <MenuItem value="Damaged Product">
-                  Damaged Product
+                  {t("damagedProduct")}
                 </MenuItem>
 
                 <MenuItem value="Quality Issue">
-                  Quality Issue
+                  {t("qualityIssue")}
                 </MenuItem>
 
                 <MenuItem value="Other">
-                  Other
+                  {t("other")}
                 </MenuItem>
               </TextField>
 
@@ -732,7 +703,7 @@ export default function Returnform() {
                 fontWeight={700}
                 sx={{ mt: 3, mb: 1 }}
               >
-                Description{" "}
+                {t("description")}{" "}
                 <Box component="span" sx={{ color: "error.main" }}>
                   *
                 </Box>
@@ -743,7 +714,7 @@ export default function Returnform() {
                 multiline
                 minRows={4}
                 maxRows={6}
-                placeholder="Please explain why you want to return or replace this product..."
+                placeholder={t("returnDescriptionPlaceholder")}
                 value={description}
                 onChange={(e) =>
                   setDescription(e.target.value.slice(0, 500))
@@ -779,12 +750,12 @@ export default function Returnform() {
                 fontWeight={700}
                 sx={{ mt: 2, mb: 1 }}
               >
-                Upload Images{" "}
+                {t("uploadImages")}{" "}
                 <Typography
                   component="span"
                   color="text.secondary"
                 >
-                  (Optional)
+                  ({t("optional")})
                 </Typography>
               </Typography>
 
@@ -813,14 +784,14 @@ export default function Returnform() {
                 <CloudUploadOutlinedIcon sx={{ fontSize: 35 }} />
 
                 <Typography fontWeight={700}>
-                  Click to upload images
+                  {t("clickToUploadImages")}
                 </Typography>
 
                 <Typography
                   variant="caption"
                   color="text.secondary"
                 >
-                  PNG, JPG, JPEG (Maximum 5 images, 5MB each)
+                  {t("imageUploadLimit")}
                 </Typography>
 
                 <input
@@ -855,7 +826,7 @@ export default function Returnform() {
                       <Box
                         component="img"
                         src={item.url}
-                        alt="Uploaded product"
+                        alt={t("uploadedProductImage")}
                         sx={{
                           width: "100%",
                           height: "100%",
@@ -917,7 +888,7 @@ export default function Returnform() {
                     fontWeight: 700,
                   }}
                 >
-                  Cancel
+                  {t("cancel")}
                 </Button>
 
                 <Button
@@ -926,10 +897,7 @@ export default function Returnform() {
                   disabled={submitting}
                   startIcon={
                     submitting ? (
-                      <CircularProgress
-                        size={18}
-                        color="inherit"
-                      />
+                      <CircularProgress size={18} color="inherit" />
                     ) : (
                       <SendOutlinedIcon />
                     )
@@ -951,8 +919,8 @@ export default function Returnform() {
                   }}
                 >
                   {submitting
-                    ? "Submitting..."
-                    : "Submit Return Request"}
+                    ? t("submitting")
+                    : t("submitReturnRequest")}
                 </Button>
               </Stack>
             </form>
@@ -999,7 +967,7 @@ export default function Returnform() {
                   </Box>
 
                   <Typography fontWeight={800} fontSize={18}>
-                    Product Preview
+                    {t("productPreview")}
                   </Typography>
                 </Stack>
               </Box>
@@ -1063,12 +1031,12 @@ export default function Returnform() {
                       variant="body2"
                       sx={{ mt: 1 }}
                     >
-                      Quantity: {currentProduct.quantity || 1}
+                      {t("quantity")}: {currentProduct.quantity || 1}
                     </Typography>
                   </>
                 ) : (
                   <Typography color="text.secondary">
-                    Product details are not available.
+                    {t("productDetailsNotAvailable")}
                   </Typography>
                 )}
               </Box>
@@ -1097,16 +1065,16 @@ export default function Returnform() {
                   color="#3924a8"
                   fontSize={17}
                 >
-                  Return & Refund Policy
+                  {t("returnRefundPolicy")}
                 </Typography>
               </Stack>
 
               <Stack spacing={1.5} sx={{ mt: 2 }}>
                 {[
-                  "Return requests are subject to the return window.",
-                  "Refunds are processed after approval and verification.",
-                  "Product should be returned with its accessories.",
-                  "Replacement depends on product availability.",
+                  t("returnPolicyPoint1"),
+                  t("returnPolicyPoint2"),
+                  t("returnPolicyPoint3"),
+                  t("returnPolicyPoint4"),
                 ].map((item, index) => (
                   <Stack
                     key={index}
@@ -1148,29 +1116,17 @@ export default function Returnform() {
                 fontSize={17}
                 sx={{ mb: 2 }}
               >
-                How It Works?
+                {t("howItWorks")}
               </Typography>
 
               {[
-                [
-                  "01",
-                  "Submit Request",
-                  "Fill and submit the return form.",
-                ],
-                [
-                  "02",
-                  "Admin Review",
-                  "Your request will be reviewed.",
-                ],
-                [
-                  "03",
-                  "Product Return",
-                  "Follow the return instructions.",
-                ],
+                ["01", t("submitRequest"), t("submitRequestDescription")],
+                ["02", t("adminReview"), t("adminReviewDescription")],
+                ["03", t("productReturn"), t("productReturnDescription")],
                 [
                   "04",
-                  "Refund / Replacement",
-                  "Receive your refund or replacement.",
+                  t("refundReplacement"),
+                  t("refundReplacementDescription"),
                 ],
               ].map(([number, title, subtitle], index) => (
                 <Stack

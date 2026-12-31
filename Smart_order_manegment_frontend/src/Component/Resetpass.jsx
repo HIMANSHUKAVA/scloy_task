@@ -1,9 +1,11 @@
-import Typography from "@mui/material/Typography";
 import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import Visibility from "@mui/icons-material/Visibility";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
+import Auth from "../ReuseComponent/AuthLanguageDropdown"
 import InputAdornment from "@mui/material/InputAdornment";
 import IconButton from "@mui/material/IconButton";
 import TextField from "@mui/material/TextField";
@@ -11,15 +13,19 @@ import Container from "@mui/material/Container";
 import Paper from "@mui/material/Paper";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Typography from "@mui/material/Typography";
+
 import Swal from "sweetalert2";
-import api from "../axiosInstance"
+import api from "../axiosInstance";
+
 export default function Resetpass() {
+  const { t } = useTranslation();
+
   const [password, setpassword] = useState("");
   const [confirmpass, setconfirmpass] = useState("");
   const [loading, setloading] = useState(false);
   const [showpassword, setshowpassword] = useState(false);
   const [showconfirmpassword, setshowconfirmpassword] = useState(false);
-  const api_url = import.meta.env.VITE_API_URL;
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -32,8 +38,8 @@ export default function Resetpass() {
     if (!password) {
       Swal.fire({
         icon: "warning",
-        title: "Password Required",
-        text: "Please enter your new password.",
+        title: t("registerPasswordRequired"),
+        text: t("registerPasswordRequired"),
       });
       return;
     }
@@ -41,8 +47,8 @@ export default function Resetpass() {
     if (password.length < 8) {
       Swal.fire({
         icon: "warning",
-        title: "Invalid Password",
-        text: "Password must contain at least 8 characters.",
+        title: t("resetInvalidPasswordTitle"),
+        text: t("registerPasswordMinLength"),
       });
       return;
     }
@@ -50,8 +56,8 @@ export default function Resetpass() {
     if (!/[A-Z]/.test(password)) {
       Swal.fire({
         icon: "warning",
-        title: "Invalid Password",
-        text: "At least one uppercase letter is required.",
+        title: t("resetInvalidPasswordTitle"),
+        text: t("registerPasswordUppercase"),
       });
       return;
     }
@@ -59,8 +65,8 @@ export default function Resetpass() {
     if (!/[a-z]/.test(password)) {
       Swal.fire({
         icon: "warning",
-        title: "Invalid Password",
-        text: "At least one lowercase letter is required.",
+        title: t("resetInvalidPasswordTitle"),
+        text: t("registerPasswordLowercase"),
       });
       return;
     }
@@ -68,8 +74,8 @@ export default function Resetpass() {
     if (!/[0-9]/.test(password)) {
       Swal.fire({
         icon: "warning",
-        title: "Invalid Password",
-        text: "At least one number is required.",
+        title: t("resetInvalidPasswordTitle"),
+        text: t("registerPasswordNumber"),
       });
       return;
     }
@@ -77,8 +83,8 @@ export default function Resetpass() {
     if (!/[^A-Za-z0-9]/.test(password)) {
       Swal.fire({
         icon: "warning",
-        title: "Invalid Password",
-        text: "At least one special character is required.",
+        title: t("resetInvalidPasswordTitle"),
+        text: t("registerPasswordSpecialCharacter"),
       });
       return;
     }
@@ -86,8 +92,8 @@ export default function Resetpass() {
     if (!confirmpass) {
       Swal.fire({
         icon: "warning",
-        title: "Confirm Password Required",
-        text: "Please confirm your new password.",
+        title: t("resetConfirmPasswordRequired"),
+        text: t("resetEnterConfirmPassword"),
       });
       return;
     }
@@ -95,8 +101,8 @@ export default function Resetpass() {
     if (password !== confirmpass) {
       Swal.fire({
         icon: "error",
-        title: "Password Mismatch",
-        text: "Password and confirm password do not match.",
+        title: t("resetPasswordMismatch"),
+        text: t("resetPasswordMismatchMessage"),
       });
       return;
     }
@@ -104,8 +110,8 @@ export default function Resetpass() {
     if (!resttoken) {
       Swal.fire({
         icon: "error",
-        title: "Invalid Session",
-        text: "Please verify your OTP again.",
+        title: t("resetInvalidSession"),
+        text: t("resetVerifyOtpAgain"),
       });
       return;
     }
@@ -121,9 +127,8 @@ export default function Resetpass() {
       .then((res) => {
         Swal.fire({
           icon: "success",
-          title: "Password Reset Successfully",
-          text:
-            res.data.message || "Your password has been updated successfully.",
+          title: t("resetSuccessTitle"),
+          text: res.data.message || t("resetSuccessMessage"),
           confirmButtonColor: "#2563eb",
         }).then(() => {
           navigate("/login");
@@ -132,10 +137,8 @@ export default function Resetpass() {
       .catch((er) => {
         Swal.fire({
           icon: "error",
-          title: "Password Reset Failed",
-          text:
-            er.response?.data?.message ||
-            "Something went wrong. Please try again.",
+          title: t("resetFailedTitle"),
+          text: er.response?.data?.message || t("somethingWentWrong"),
           confirmButtonColor: "#2563eb",
         });
       })
@@ -143,6 +146,7 @@ export default function Resetpass() {
         setloading(false);
       });
   };
+
   return (
     <Box
       sx={{
@@ -154,6 +158,7 @@ export default function Resetpass() {
         py: 4,
       }}
     >
+      <Auth/>
       <Container maxWidth="sm">
         <Paper
           elevation={0}
@@ -183,23 +188,23 @@ export default function Resetpass() {
             </Box>
 
             <Typography variant="h4" fontWeight={700} color="#172554">
-              Reset Password
+              {t("resetPasswordTitle")}
             </Typography>
 
             <Typography color="text.secondary" sx={{ mt: 1 }}>
-              Create a new password for your account
+              {t("resetPasswordSubtitle")}
             </Typography>
           </Box>
 
           <Box component="form" onSubmit={handlsubmit} noValidate>
             <Typography fontWeight={600} color="#334155" sx={{ mb: 1 }}>
-              New Password
+              {t("resetNewPassword")}
             </Typography>
 
             <TextField
               fullWidth
               type={showpassword ? "text" : "password"}
-              placeholder="Enter new password"
+              placeholder={t("resetEnterNewPassword")}
               value={password}
               onChange={(e) => setpassword(e.target.value)}
               sx={{ mb: 3 }}
@@ -215,6 +220,7 @@ export default function Resetpass() {
                       <IconButton
                         onClick={() => setshowpassword(!showpassword)}
                         edge="end"
+                        aria-label={t("registerTogglePasswordVisibility")}
                       >
                         {showpassword ? <VisibilityOff /> : <Visibility />}
                       </IconButton>
@@ -225,13 +231,13 @@ export default function Resetpass() {
             />
 
             <Typography fontWeight={600} color="#334155" sx={{ mb: 1 }}>
-              Confirm Password
+              {t("resetConfirmPassword")}
             </Typography>
 
             <TextField
               fullWidth
               type={showconfirmpassword ? "text" : "password"}
-              placeholder="Confirm new password"
+              placeholder={t("resetConfirmNewPassword")}
               value={confirmpass}
               onChange={(e) => setconfirmpass(e.target.value)}
               sx={{ mb: 3 }}
@@ -249,6 +255,7 @@ export default function Resetpass() {
                           setshowconfirmpassword(!showconfirmpassword)
                         }
                         edge="end"
+                        aria-label={t("registerTogglePasswordVisibility")}
                       >
                         {showconfirmpassword ? (
                           <VisibilityOff />
@@ -279,7 +286,7 @@ export default function Resetpass() {
                 },
               }}
             >
-              {loading ? "Processing..." : "Reset Password"}
+              {loading ? t("resetProcessing") : t("resetButton")}
             </Button>
           </Box>
         </Paper>

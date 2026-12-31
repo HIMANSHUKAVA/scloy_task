@@ -1,4 +1,7 @@
+
 import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+
 import api from "../axiosInstance";
 import AdminDrawer from "./AdminDrawer";
 import PageHeader from "../ReuseComponent/PageHeader";
@@ -25,15 +28,15 @@ function getWholesalerId(item) {
 }
 
 export default function Invoice() {
+  const { t, i18n } = useTranslation();
+
   const [order, setorder] = useState([]);
   const [purchase, setpurchase] = useState([]);
 
-  // Dropdown states
   const [invoiceType, setinvoiceType] = useState("");
   const [selectedParty, setselectedParty] = useState("");
   const [selectedInvoice, setselectedInvoice] = useState("");
 
-  // Invoice data states
   const [purchaseInvoice, setpurchaseInvoice] = useState(null);
   const [orderdeta, setorderdeta] = useState(null);
   const [orderPayment, setorderPayment] = useState(null);
@@ -44,13 +47,9 @@ export default function Invoice() {
     api
       .get(`/order/admin/fetchorderbyadmin`)
       .then((res) => {
-        // console.log(res);
-
         setorder(res.data.deta || res.data.data || []);
       })
-      .catch((er) => {
-        // console.log(er);
-      });
+      .catch(() => {});
   }
 
   // Fetch purchase orders
@@ -60,9 +59,7 @@ export default function Invoice() {
       .then((res) => {
         setpurchase(res.data.data || []);
       })
-      .catch((er) => {
-        // console.log(er);
-      });
+      .catch(() => {});
   }
 
   useEffect(() => {
@@ -81,7 +78,7 @@ export default function Invoice() {
             id: getWholesalerId(item),
             name:
               item.Wholesaler_ID?.Wholesaler_Name ||
-              `Wholesaler ${getWholesalerId(item).slice(-6)}`,
+              `${t("wholesaler")} ${getWholesalerId(item).slice(-6)}`,
           },
         ]),
     ).values(),
@@ -105,19 +102,17 @@ export default function Invoice() {
                 customer?.fullName ||
                 customer?.firstName ||
                 customer?.email ||
-                `Customer ${getCustomerId(item).slice(-6)}`,
+                `${t("customer")} ${getCustomerId(item).slice(-6)}`,
             },
           ];
         }),
     ).values(),
   ];
 
-  // Third dropdown: selected wholesaler na orders
   const filteredPurchase = purchase.filter(
     (item) => getWholesalerId(item) === selectedParty,
   );
 
-  // Third dropdown: selected customer na orders
   const filteredOrders = order.filter(
     (item) => getCustomerId(item) === selectedParty,
   );
@@ -167,9 +162,7 @@ export default function Invoice() {
         setorderPayment(null);
         setactiveStatus("purchase");
       })
-      .catch((er) => {
-        // console.log(er);
-      });
+      .catch(() => {});
   }
 
   // Generate Sales Invoice
@@ -185,15 +178,21 @@ export default function Invoice() {
         setpurchaseInvoice(null);
         setactiveStatus("sales");
       })
-      .catch((er) => {
-        // console.log(er);
-      });
+      .catch(() => {});
   }
 
+  // Date formatting
   function formatDate(value) {
     if (!value) return "-";
 
-    return new Date(value).toLocaleDateString("en-IN", {
+    const dateLocale =
+      i18n.language?.startsWith("hi")
+        ? "hi-IN"
+        : i18n.language?.startsWith("gu")
+          ? "gu-IN"
+          : "en-IN";
+
+    return new Date(value).toLocaleDateString(dateLocale, {
       day: "2-digit",
       month: "short",
       year: "numeric",
@@ -204,7 +203,7 @@ export default function Invoice() {
   const purchaseInvoiceProps = purchaseInvoice
     ? {
         invoiceNo: `INV-${purchaseInvoice.PO_Number}`,
-        partyTitle: "BILL TO",
+        partyTitle: t("billTo"),
 
         billTo: {
           name: "Smart Order Management",
@@ -216,27 +215,27 @@ export default function Invoice() {
 
         details: [
           {
-            label: "Invoice Date",
+            label: t("invoiceDate"),
             value: formatDate(new Date()),
           },
           {
-            label: "PO Number",
+            label: t("poNumber"),
             value: purchaseInvoice.PO_Number,
           },
           {
-            label: "Supplier",
+            label: t("supplier"),
             value: purchaseInvoice.Wholesaler_ID?.Wholesaler_Name || "-",
           },
           {
-            label: "Order Date",
+            label: t("orderDate"),
             value: formatDate(purchaseInvoice.Order_Date),
           },
           {
-            label: "Expected Delivery",
+            label: t("expectedDelivery"),
             value: formatDate(purchaseInvoice.Expected_Delivery_Date),
           },
           {
-            label: "Status",
+            label: t("status"),
             value: purchaseInvoice.Status,
           },
         ],
@@ -249,7 +248,7 @@ export default function Invoice() {
         })),
 
         subtotal: purchaseInvoice.Subtotal,
-        taxLabel: `Tax (${purchaseInvoice.Tax}%)`,
+        taxLabel: `${t("tax")} (${purchaseInvoice.Tax}%)`,
         taxAmount:
           (Number(purchaseInvoice.Subtotal || 0) *
             Number(purchaseInvoice.Tax || 0)) /
@@ -266,7 +265,7 @@ export default function Invoice() {
   const salesInvoiceProps = orderdeta
     ? {
         invoiceNo: `INV-${orderdeta.orderNumber}`,
-        partyTitle: "BILL TO",
+        partyTitle: t("billTo"),
 
         billTo: {
           name:
@@ -274,35 +273,35 @@ export default function Invoice() {
             orderdeta.userId?.username ||
             orderdeta.userId?.fullName ||
             orderdeta.userId?.email ||
-            "Customer",
+            t("customer"),
 
           company: "",
           email: orderdeta.userId?.email || "",
           mobile: orderdeta.userId?.mobile || "",
           address:
             orderdeta.userId?.address ||
-            `Customer ID: ${getCustomerId(orderdeta)}`,
+            `${t("customerId")}: ${getCustomerId(orderdeta)}`,
         },
 
         details: [
           {
-            label: "Invoice Date",
+            label: t("invoiceDate"),
             value: formatDate(orderdeta.createdAt),
           },
           {
-            label: "Order Number",
+            label: t("orderNumber"),
             value: orderdeta.orderNumber,
           },
           {
-            label: "Order Date",
+            label: t("orderDate"),
             value: formatDate(orderdeta.createdAt),
           },
           {
-            label: "Order Status",
+            label: t("orderStatus"),
             value: orderdeta.orderStatus,
           },
           {
-            label: "Payment Status",
+            label: t("paymentStatus"),
             value: orderPayment?.Payment_Status || "-",
           },
         ],
@@ -315,7 +314,7 @@ export default function Invoice() {
         })),
 
         subtotal: orderdeta.subtotal,
-        taxLabel: "Tax",
+        taxLabel: t("tax"),
         taxAmount: orderdeta.taxAmount,
         grandTotal: orderdeta.grandTotal,
 
@@ -338,12 +337,12 @@ export default function Invoice() {
         }}
       >
         <PageHeader
-          title="Invoice View"
-          subtitle="Select invoice type, party and order to generate invoice."
+          title={t("invoiceView")}
+          subtitle={t("selectInvoiceTypePartyAndOrder")}
           backPath="/admin/home"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
-            { label: "View Invoice" },
+            { label: t("dashboard"), path: "/admin/home" },
+            { label: t("viewInvoice") },
           ]}
         />
 
@@ -357,42 +356,46 @@ export default function Invoice() {
           }}
         >
           <Typography variant="h6" fontWeight={700} mb={3}>
-            Generate Invoice
+            {t("generateInvoice")}
           </Typography>
 
           <Grid container spacing={3}>
             {/* First Dropdown: Invoice Type */}
             <Grid size={{ xs: 12, md: 4 }}>
               <FormControl fullWidth>
-                <InputLabel>Select Invoice Type</InputLabel>
+                <InputLabel>{t("selectInvoiceType")}</InputLabel>
 
                 <Select
                   value={invoiceType}
-                  label="Select Invoice Type"
+                  label={t("selectInvoiceType")}
                   onChange={(e) => handleTypeChange(e.target.value)}
                 >
-                  <MenuItem value="purchase">Purchase Order</MenuItem>
+                  <MenuItem value="purchase">
+                    {t("purchaseOrder")}
+                  </MenuItem>
 
-                  <MenuItem value="sales">Sales Order</MenuItem>
+                  <MenuItem value="sales">
+                    {t("salesOrder")}
+                  </MenuItem>
                 </Select>
               </FormControl>
             </Grid>
 
-            {/* Second Dropdown: Wholesaler / Customer */}
+            {/* Second Dropdown */}
             <Grid size={{ xs: 12, md: 4 }}>
               <FormControl fullWidth disabled={!invoiceType}>
                 <InputLabel>
                   {invoiceType === "purchase"
-                    ? "Select Wholesaler"
-                    : "Select Customer"}
+                    ? t("selectWholesaler")
+                    : t("selectCustomer")}
                 </InputLabel>
 
                 <Select
                   value={selectedParty}
                   label={
                     invoiceType === "purchase"
-                      ? "Select Wholesaler"
-                      : "Select Customer"
+                      ? t("selectWholesaler")
+                      : t("selectCustomer")
                   }
                   onChange={(e) => handlePartyChange(e.target.value)}
                 >
@@ -413,14 +416,14 @@ export default function Invoice() {
               </FormControl>
             </Grid>
 
-            {/* Third Dropdown: Orders */}
+            {/* Third Dropdown */}
             <Grid size={{ xs: 12, md: 4 }}>
               <FormControl fullWidth disabled={!selectedParty}>
-                <InputLabel>Select Order</InputLabel>
+                <InputLabel>{t("selectOrder")}</InputLabel>
 
                 <Select
                   value={selectedInvoice}
-                  label="Select Order"
+                  label={t("selectOrder")}
                   onChange={(e) => handleInvoiceChange(e.target.value)}
                 >
                   {invoiceType === "purchase" &&
@@ -457,18 +460,16 @@ export default function Invoice() {
                     : handlgenerateorder
                 }
               >
-                Generate Invoice
+                {t("generateInvoice")}
               </Button>
             </Grid>
           </Grid>
         </Paper>
 
-        {/* Purchase Invoice */}
         {activeStatus === "purchase" && purchaseInvoiceProps && (
           <InvoiceTemplate {...purchaseInvoiceProps} />
         )}
 
-        {/* Sales Invoice */}
         {activeStatus === "sales" && salesInvoiceProps && (
           <InvoiceTemplate {...salesInvoiceProps} />
         )}

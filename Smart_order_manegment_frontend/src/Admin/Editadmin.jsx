@@ -1,8 +1,11 @@
-
 import api from "../axiosInstance";
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+
 import AdminDrawer from "./AdminDrawer";
+import PageHeader from "../ReuseComponent/PageHeader";
+
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
@@ -10,12 +13,15 @@ import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
 import InputAdornment from "@mui/material/InputAdornment";
 import IconButton from "@mui/material/IconButton";
+
 import Visibility from "@mui/icons-material/Visibility";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
+
 import Swal from "sweetalert2";
-import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function Editadmin() {
+  const { t } = useTranslation();
+
   const userId = localStorage.getItem("userId");
   const navigate = useNavigate();
 
@@ -48,11 +54,18 @@ export default function Editadmin() {
         return;
       }
 
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2coZXJyb3Ip__*/;
+      Swal.fire({
+        title: t("error"),
+        text:
+          error.response?.data?.message ||
+          t("unableToLoadAdminDetails"),
+        icon: "error",
+        confirmButtonColor: "#6254e8",
+      });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     fetchAdmin();
@@ -87,7 +100,7 @@ export default function Editadmin() {
       password: "",
       confirmpass:
         confirmpass && value !== confirmpass
-          ? "Passwords do not match"
+          ? t("passwordsDoNotMatch")
           : "",
     }));
   };
@@ -100,7 +113,7 @@ export default function Editadmin() {
     setErrors((prev) => ({
       ...prev,
       confirmpass:
-        value !== newpass ? "Passwords do not match" : "",
+        value !== newpass ? t("passwordsDoNotMatch") : "",
     }));
   };
 
@@ -108,7 +121,7 @@ export default function Editadmin() {
     {
       id: 1,
       name: "username",
-      label: "Enter the username",
+      label: t("enterUsername"),
       type: "text",
       value: deta.username,
       event: handleChange,
@@ -116,7 +129,7 @@ export default function Editadmin() {
     {
       id: 2,
       name: "email",
-      label: "Enter the email",
+      label: t("enterEmail"),
       type: "email",
       value: deta.email,
       event: handleChange,
@@ -124,7 +137,7 @@ export default function Editadmin() {
     {
       id: 3,
       name: "Phone",
-      label: "Enter the phone number",
+      label: t("enterPhoneNumber"),
       type: "tel",
       value: deta.Phone,
       event: handleChange,
@@ -132,7 +145,7 @@ export default function Editadmin() {
     {
       id: 4,
       name: "password",
-      label: "Enter the new password",
+      label: t("enterNewPassword"),
       type: "password",
       value: newpass,
       event: handleNewPassword,
@@ -140,7 +153,7 @@ export default function Editadmin() {
     {
       id: 5,
       name: "confirmpass",
-      label: "Enter the confirm password",
+      label: t("enterConfirmPassword"),
       type: "password",
       value: confirmpass,
       event: handleConfirmPassword,
@@ -151,46 +164,45 @@ export default function Editadmin() {
     const newErrors = {};
 
     if (!deta.username.trim()) {
-      newErrors.username = "Username is required";
+      newErrors.username = t("usernameRequired");
     } else if (deta.username.trim().length < 3) {
-      newErrors.username = "Username must be at least 3 characters";
+      newErrors.username = t("usernameMinLength");
     }
 
     if (!deta.email.trim()) {
-      newErrors.email = "Email is required";
+      newErrors.email = t("emailRequired");
     } else if (
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(deta.email.trim())
     ) {
-      newErrors.email = "Please enter a valid email";
+      newErrors.email = t("validEmailRequired");
     }
 
     if (!deta.Phone.trim()) {
-      newErrors.Phone = "Phone number is required";
+      newErrors.Phone = t("phoneNumberRequired");
     } else if (!/^[6-9][0-9]{9}$/.test(deta.Phone.trim())) {
-      newErrors.Phone =
-        "Enter a valid Indian mobile number starting with 6-9";
+      newErrors.Phone = t("validIndianMobileNumber");
     }
 
     if (newpass) {
       if (newpass.length < 8) {
-        newErrors.password = "Password must be at least 8 characters";
+        newErrors.password = t("passwordMinLength");
       } else if (!/[A-Z]/.test(newpass)) {
-        newErrors.password = "At least one uppercase letter required";
+        newErrors.password = t("passwordUppercaseRequired");
       } else if (!/[a-z]/.test(newpass)) {
-        newErrors.password = "At least one lowercase letter required";
+        newErrors.password = t("passwordLowercaseRequired");
       } else if (!/[0-9]/.test(newpass)) {
-        newErrors.password = "At least one number required";
+        newErrors.password = t("passwordNumberRequired");
       } else if (!/[^A-Za-z0-9]/.test(newpass)) {
-        newErrors.password = "At least one special character required";
+        newErrors.password = t("passwordSpecialCharacterRequired");
       }
 
       if (!confirmpass) {
-        newErrors.confirmpass = "Confirm password is required";
+        newErrors.confirmpass = t("confirmPasswordRequired");
       } else if (newpass !== confirmpass) {
-        newErrors.confirmpass = "Passwords do not match";
+        newErrors.confirmpass = t("passwordsDoNotMatch");
       }
     } else if (confirmpass) {
-      newErrors.confirmpass = "Enter a new password first";
+      newErrors.confirmpass = t("enterNewPasswordFirst");
     }
 
     setErrors(newErrors);
@@ -202,23 +214,24 @@ export default function Editadmin() {
     e.preventDefault();
 
     if (!userId) {
-      Swal.fire(
-        "Error",
-        "Admin ID not found. Please login again.",
-        "error"
-      );
+      Swal.fire({
+        title: t("error"),
+        text: t("adminIdNotFoundLoginAgain"),
+        icon: "error",
+        confirmButtonColor: "#6254e8",
+      });
       return;
     }
 
     if (!validate()) return;
 
     const result = await Swal.fire({
-      title: "Are you sure?",
-      text: "Do you want to update your admin profile?",
+      title: t("areYouSure"),
+      text: t("updateAdminProfileConfirmation"),
       icon: "question",
       showCancelButton: true,
-      confirmButtonText: "Yes, Update",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("yesUpdate"),
+      cancelButtonText: t("cancel"),
       confirmButtonColor: "#6254e8",
       cancelButtonColor: "#d33",
     });
@@ -240,23 +253,27 @@ export default function Editadmin() {
 
       await api.put(
         `/auth/admin/updatebyuser/${userId}`,
-        updatedData
+        updatedData,
       );
 
       await Swal.fire({
-        title: "Updated!",
-        text: "Admin profile updated successfully.",
+        title: t("updated"),
+        text: t("adminProfileUpdatedSuccessfully"),
         icon: "success",
         confirmButtonColor: "#6254e8",
       });
 
       navigate("/admin/home");
     } catch (error) {
+      if (error.response?.data?.code === "SESSION_REPLACED") {
+        return;
+      }
+
       Swal.fire({
-        title: "Update Failed!",
+        title: t("updateFailed"),
         text:
           error.response?.data?.message ||
-          "Something went wrong.",
+          t("somethingWentWrong"),
         icon: "error",
         confirmButtonColor: "#6254e8",
       });
@@ -277,18 +294,18 @@ export default function Editadmin() {
         <PageHeader
           backPath="/admin/home"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
-            { label: "Edit AdminDetails" },
+            { label: t("dashboard"), path: "/admin/home" },
+            { label: t("editAdminDetails") },
           ]}
         />
 
         <Box sx={{ mb: 3 }}>
           <Typography variant="h5" fontWeight={700} color="#20243a">
-            Edit Admin
+            {t("editAdmin")}
           </Typography>
 
           <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-            Update admin account credentials
+            {t("updateAdminAccountCredentials")}
           </Typography>
         </Box>
 
@@ -308,7 +325,7 @@ export default function Editadmin() {
         >
           {loading ? (
             <Typography color="text.secondary">
-              Loading admin details...
+              {t("loadingAdminDetails")}
             </Typography>
           ) : (
             <Box
@@ -352,7 +369,7 @@ export default function Editadmin() {
                     helperText={
                       errors[item.name] ||
                       (item.name === "Phone"
-                        ? "Enter 10 digit Indian mobile number"
+                        ? t("enter10DigitIndianMobileNumber")
                         : "")
                     }
                     onChange={item.event}
@@ -374,19 +391,19 @@ export default function Editadmin() {
                                   onClick={() => {
                                     if (isPassword) {
                                       setShowPassword(
-                                        (prev) => !prev
+                                        (prev) => !prev,
                                       );
                                     } else {
                                       setShowConfirmPassword(
-                                        (prev) => !prev
+                                        (prev) => !prev,
                                       );
                                     }
                                   }}
                                   disabled={submitting}
                                   aria-label={
                                     showCurrentPassword
-                                      ? "Hide password"
-                                      : "Show password"
+                                      ? t("hidePassword")
+                                      : t("showPassword")
                                   }
                                 >
                                   {showCurrentPassword ? (
@@ -447,7 +464,7 @@ export default function Editadmin() {
                   },
                 }}
               >
-                {submitting ? "Updating..." : "Update"}
+                {submitting ? t("updating") : t("update")}
               </Button>
             </Box>
           )}

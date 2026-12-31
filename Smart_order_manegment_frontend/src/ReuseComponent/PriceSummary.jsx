@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
@@ -17,6 +19,8 @@ export default function PriceSummary({
   tax = 0,
   productId,
 }) {
+  const { t, i18n } = useTranslation();
+
   const [buttonDisabled, setButtonDisabled] = useState(false);
 
   const navigate = useNavigate();
@@ -28,11 +32,13 @@ export default function PriceSummary({
 
   const { subtotal, taxAmount, grandTotal } = useMemo(() => {
     const calculatedSubtotal = priceValue * quantityValue;
+
     const calculatedTax = Number(
-      ((calculatedSubtotal * taxValue) / 100).toFixed(2),
+      ((calculatedSubtotal * taxValue) / 100).toFixed(2)
     );
+
     const calculatedTotal = Number(
-      (calculatedSubtotal + calculatedTax).toFixed(2),
+      (calculatedSubtotal + calculatedTax).toFixed(2)
     );
 
     return {
@@ -43,7 +49,13 @@ export default function PriceSummary({
   }, [priceValue, quantityValue, taxValue]);
 
   const formatPrice = (value) => {
-    return Number(value).toLocaleString("en-IN", {
+    const locale = i18n.language?.startsWith("hi")
+      ? "hi-IN"
+      : i18n.language?.startsWith("gu")
+        ? "gu-IN"
+        : "en-IN";
+
+    return Number(value).toLocaleString(locale, {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
@@ -55,8 +67,8 @@ export default function PriceSummary({
     if (!productId || !api_url) {
       Swal.fire({
         icon: "error",
-        title: "Unable to Place Order",
-        text: "Product or API information is missing.",
+        title: t("priceSummaryUnableToPlaceOrder"),
+        text: t("priceSummaryProductApiMissing"),
         confirmButtonColor: "#d32f2f",
       });
       return;
@@ -72,8 +84,8 @@ export default function PriceSummary({
     ) {
       Swal.fire({
         icon: "error",
-        title: "Invalid Order Details",
-        text: "Please check the product price, quantity and tax.",
+        title: t("priceSummaryInvalidOrderDetails"),
+        text: t("priceSummaryCheckPriceQuantityTax"),
         confirmButtonColor: "#d32f2f",
       });
       return;
@@ -93,21 +105,24 @@ export default function PriceSummary({
         orderData,
         {
           withCredentials: true,
-        },
+        }
       );
 
       const orderId = res.data?.deta?._id;
 
       if (!orderId) {
         throw new Error(
-          res.data?.message || "Order ID was not returned by the server.",
+          res.data?.message ||
+            t("priceSummaryOrderIdNotReturned")
         );
       }
 
       await Swal.fire({
         icon: "success",
-        title: "Order Placed!",
-        text: res.data?.message || "Your order has been placed successfully.",
+        title: t("priceSummaryOrderPlaced"),
+        text:
+          res.data?.message ||
+          t("priceSummaryOrderPlacedSuccessfully"),
         confirmButtonColor: "#2e7d32",
       });
 
@@ -119,11 +134,11 @@ export default function PriceSummary({
 
       Swal.fire({
         icon: "error",
-        title: "Order Failed!",
+        title: t("priceSummaryOrderFailed"),
         text:
           error.response?.data?.message ||
           error.message ||
-          "Something went wrong. Please try again.",
+          t("priceSummarySomethingWentWrong"),
         confirmButtonColor: "#d32f2f",
       });
     } finally {
@@ -148,7 +163,7 @@ export default function PriceSummary({
           mb: 3,
         }}
       >
-        Price Summary
+        {t("priceSummaryTitle")}
       </Typography>
 
       <Stack spacing={2}>
@@ -159,7 +174,9 @@ export default function PriceSummary({
             gap: 2,
           }}
         >
-          <Typography sx={{ color: "text.secondary" }}>Price</Typography>
+          <Typography sx={{ color: "text.secondary" }}>
+            {t("price")}
+          </Typography>
 
           <Typography sx={{ fontWeight: 600 }}>
             ₹{formatPrice(priceValue)}
@@ -173,9 +190,13 @@ export default function PriceSummary({
             gap: 2,
           }}
         >
-          <Typography sx={{ color: "text.secondary" }}>Quantity</Typography>
+          <Typography sx={{ color: "text.secondary" }}>
+            {t("quantity")}
+          </Typography>
 
-          <Typography sx={{ fontWeight: 600 }}>{quantityValue}</Typography>
+          <Typography sx={{ fontWeight: 600 }}>
+            {quantityValue}
+          </Typography>
         </Box>
 
         <Box
@@ -185,7 +206,9 @@ export default function PriceSummary({
             gap: 2,
           }}
         >
-          <Typography sx={{ color: "text.secondary" }}>Subtotal</Typography>
+          <Typography sx={{ color: "text.secondary" }}>
+            {t("subtotal")}
+          </Typography>
 
           <Typography sx={{ fontWeight: 600 }}>
             ₹{formatPrice(subtotal)}
@@ -200,7 +223,7 @@ export default function PriceSummary({
           }}
         >
           <Typography sx={{ color: "text.secondary" }}>
-            Tax ({taxValue}%)
+            {t("priceSummaryTax")} ({taxValue}%)
           </Typography>
 
           <Typography sx={{ fontWeight: 600 }}>
@@ -218,7 +241,9 @@ export default function PriceSummary({
             gap: 2,
           }}
         >
-          <Typography sx={{ fontWeight: "bold" }}>Grand Total</Typography>
+          <Typography sx={{ fontWeight: "bold" }}>
+            {t("grandTotal")}
+          </Typography>
 
           <Typography
             variant="h6"
@@ -253,7 +278,9 @@ export default function PriceSummary({
             },
           }}
         >
-          {buttonDisabled ? "Order Processing..." : "Place Order"}
+          {buttonDisabled
+            ? t("priceSummaryOrderProcessing")
+            : t("priceSummaryPlaceOrder")}
         </Button>
       </Stack>
     </Paper>

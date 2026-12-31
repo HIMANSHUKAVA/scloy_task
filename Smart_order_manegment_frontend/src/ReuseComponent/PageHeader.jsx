@@ -1,4 +1,3 @@
-
 import Box from "@mui/material/Box";
 import Breadcrumbs from "@mui/material/Breadcrumbs";
 import Button from "@mui/material/Button";
@@ -6,6 +5,7 @@ import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import NavigateNextRoundedIcon from "@mui/icons-material/NavigateNextRounded";
@@ -17,6 +17,7 @@ export default function PageHeader({
   backPath,
 }) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   return (
     <Box sx={{ mb: 3 }}>
@@ -26,12 +27,20 @@ export default function PageHeader({
           width: "100%",
           justifyContent: "space-between",
           alignItems: "center",
+          gap: 1,
         }}
       >
         {/* LEFT: BREADCRUMBS */}
         <Breadcrumbs
           separator={<NavigateNextRoundedIcon sx={{ fontSize: 16 }} />}
           aria-label="breadcrumb"
+          sx={{
+            minWidth: 0,
+            overflow: "hidden",
+            "& .MuiBreadcrumbs-ol": {
+              flexWrap: "wrap",
+            },
+          }}
         >
           {breadcrumbs.map((item, index) => {
             const isLast = index === breadcrumbs.length - 1;
@@ -69,7 +78,7 @@ export default function PageHeader({
           startIcon={<ArrowBackRoundedIcon />}
           onClick={() => (backPath ? navigate(backPath) : navigate(-1))}
           sx={{
-            ml: "auto", 
+            ml: "auto",
             flexShrink: 0,
             textTransform: "none",
             fontWeight: 700,
@@ -79,7 +88,7 @@ export default function PageHeader({
             px: 2,
           }}
         >
-          Back
+          {t("back")}
         </Button>
       </Stack>
 

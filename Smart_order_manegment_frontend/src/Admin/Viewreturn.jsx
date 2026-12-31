@@ -1,5 +1,7 @@
+
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import AdminDrawer from "./AdminDrawer";
 import api from "../axiosInstance";
 import Swal from "sweetalert2";
@@ -58,6 +60,14 @@ const fireSwal = (options) => {
 
 export default function Viewreturn() {
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
+
+  const locale =
+    i18n.language?.startsWith("hi")
+      ? "hi-IN"
+      : i18n.language?.startsWith("gu")
+        ? "gu-IN"
+        : "en-IN";
 
   const [deta, setdeta] = useState([]);
   const [rowperpage, setrowperpage] = useState(5);
@@ -74,6 +84,43 @@ export default function Viewreturn() {
 
   const [openrejectdialog, setopenrejectdialog] = useState(false);
   const [rejectreason, setrejectreason] = useState("");
+
+  // =====================================
+  // TRANSLATION HELPERS
+  // =====================================
+
+  const getstatuslabel = (value) => {
+    const statusLabels = {
+      Requested: "viewReturnRequested",
+      Pending: "viewReturnPending",
+      Approved: "approved",
+      "Product Received": "viewReturnProductReceived",
+      Completed: "completed",
+      Rejected: "rejected",
+      Cancelled: "viewReturnCancelled",
+    };
+
+    return statusLabels[value] ? t(statusLabels[value]) : value || t("notAvailable");
+  };
+
+  const getrequesttypelabel = (value) => {
+    const typeLabels = {
+      Return: "viewReturnType",
+      Replacement: "viewReplacementType",
+    };
+
+    return typeLabels[value] ? t(typeLabels[value]) : value || t("notAvailable");
+  };
+
+  const formatdate = (value) => {
+    if (!value) return t("notAvailable");
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) return t("notAvailable");
+
+    return date.toLocaleString(locale);
+  };
 
   // =====================================
   // GET PRODUCT FROM ORDER
@@ -118,6 +165,7 @@ export default function Viewreturn() {
 
     return Number(((paidAmount * productTotal) / orderSubtotal).toFixed(2));
   };
+
   // =====================================
   // FETCH RETURNS
   // =====================================
@@ -140,14 +188,14 @@ export default function Viewreturn() {
 
       return records;
     } catch (error) {
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiRmV0Y2ggUmV0dXJuIEVycm9yOiIsIGVycm9yKQ==__*/;
+      void 0;
 
       fireSwal({
         icon: "error",
-        title: "Unable to Load Returns",
+        title: t("viewReturnUnableToLoad"),
         text:
           error.response?.data?.message ||
-          "Something went wrong while fetching return requests.",
+          t("viewReturnFetchError"),
       });
 
       return [];
@@ -259,8 +307,8 @@ export default function Viewreturn() {
       title,
       text: message,
       showCancelButton: true,
-      confirmButtonText: "Yes, Continue",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("viewReturnYesContinue"),
+      cancelButtonText: t("viewReturnCancel"),
       confirmButtonColor: "#4f46e5",
     });
 
@@ -281,17 +329,17 @@ export default function Viewreturn() {
 
       fireSwal({
         icon: "success",
-        title: "Success",
-        text: res.data.message || "Action completed successfully.",
+        title: t("success"),
+        text: res.data.message || t("viewReturnActionSuccess"),
       });
     } catch (error) {
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiUmV0dXJuIEFjdGlvbiBFcnJvcjoiLCBlcnJvcik=__*/;
+      void 0;
 
       fireSwal({
         icon: "error",
-        title: "Action Failed",
+        title: t("viewReturnActionFailed"),
         text:
-          error.response?.data?.message || "Unable to complete this action.",
+          error.response?.data?.message || t("viewReturnUnableToComplete"),
       });
     } finally {
       setactionloading(false);
@@ -306,8 +354,8 @@ export default function Viewreturn() {
     handleaction(
       id,
       `/r/api/admin/return/approve/${id}`,
-      "Approve Return Request?",
-      "Are you sure you want to approve this request?",
+      t("viewReturnApproveTitle"),
+      t("viewReturnApproveConfirmation"),
     );
   };
 
@@ -328,8 +376,8 @@ export default function Viewreturn() {
     if (!selected?._id || !rejectreason.trim() || actionloading) {
       fireSwal({
         icon: "warning",
-        title: "Reason Required",
-        text: "Please enter a reason for rejecting this return request.",
+        title: t("viewReturnReasonRequired"),
+        text: t("viewReturnEnterRejectionReason"),
       });
 
       return;
@@ -354,17 +402,17 @@ export default function Viewreturn() {
 
       fireSwal({
         icon: "success",
-        title: "Request Rejected",
-        text: res.data.message || "Return request rejected successfully.",
+        title: t("viewReturnRequestRejected"),
+        text: res.data.message || t("viewReturnRejectedSuccessfully"),
       });
     } catch (error) {
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiUmVqZWN0IFJldHVybiBFcnJvcjoiLCBlcnJvcik=__*/;
+      void 0;
 
       fireSwal({
         icon: "error",
-        title: "Reject Failed",
+        title: t("viewReturnRejectFailed"),
         text:
-          error.response?.data?.message || "Unable to reject return request.",
+          error.response?.data?.message || t("viewReturnUnableToReject"),
       });
     } finally {
       setactionloading(false);
@@ -379,8 +427,8 @@ export default function Viewreturn() {
     handleaction(
       id,
       `/r/api/admin/return/received/${id}`,
-      "Confirm Product Received?",
-      "Confirm that the returned product has been received.",
+      t("viewReturnConfirmProductReceived"),
+      t("viewReturnProductReceivedConfirmation"),
     );
   };
 
@@ -392,8 +440,8 @@ export default function Viewreturn() {
     handleaction(
       id,
       `/r/api/admin/return/complete/${id}`,
-      "Complete Replacement?",
-      "Confirm that the replacement process has been completed.",
+      t("viewReturnCompleteReplacement"),
+      t("viewReturnReplacementConfirmation"),
     );
   };
 
@@ -409,8 +457,8 @@ export default function Viewreturn() {
     if (!Number.isFinite(amount) || amount <= 0) {
       fireSwal({
         icon: "warning",
-        title: "Invalid Refund Amount",
-        text: "Refund amount could not be calculated from the order details.",
+        title: t("viewReturnInvalidRefundAmount"),
+        text: t("viewReturnRefundAmountCalculationError"),
       });
 
       return;
@@ -418,10 +466,10 @@ export default function Viewreturn() {
 
     const result = await fireSwal({
       icon: "question",
-      title: "Initiate Cashfree Refund?",
+      title: t("viewReturnInitiateCashfreeRefund"),
       html: `
         <div style="font-size:15px;margin-top:8px">
-          Refund amount:
+          ${t("viewReturnRefundAmount")}:
           <strong style="font-size:20px;color:#16a34a">
             ₹${amount.toLocaleString("en-IN", {
               minimumFractionDigits: 2,
@@ -430,13 +478,13 @@ export default function Viewreturn() {
           </strong>
           <br/>
           <span style="font-size:13px;color:#64748b">
-            Refund will be initiated to the original payment method through Cashfree.
+            ${t("viewReturnRefundOriginalPaymentInfo")}
           </span>
         </div>
       `,
       showCancelButton: true,
-      confirmButtonText: "Initiate Refund",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("viewReturnInitiateRefund"),
+      cancelButtonText: t("viewReturnCancel"),
       confirmButtonColor: "#16a34a",
     });
 
@@ -444,6 +492,7 @@ export default function Viewreturn() {
 
     try {
       setactionloading(true);
+
       const res = await api.post("/r/api/admin/refund/create", {
         Return_Request_ID: selected._id,
         Refund_Method: "Original Payment",
@@ -462,21 +511,21 @@ export default function Viewreturn() {
         icon: res.data.success === false ? "warning" : "success",
         title:
           res.data.success === false
-            ? "Refund Creation Issue"
-            : "Cashfree Refund Initiated",
+            ? t("viewReturnRefundCreationIssue")
+            : t("viewReturnCashfreeRefundInitiated"),
         text:
           res.data.message ||
-          "Refund request has been sent to Cashfree successfully.",
+          t("viewReturnRefundSentSuccessfully"),
       });
     } catch (error) {
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiQ3JlYXRlIFJlZnVuZCBFcnJvcjoiLCBlcnJvcik=__*/;
+      void 0;
 
       fireSwal({
         icon: "error",
-        title: "Refund Failed",
+        title: t("viewReturnRefundFailed"),
         text:
           error.response?.data?.message ||
-          "Unable to initiate Cashfree refund.",
+          t("viewReturnUnableToInitiateRefund"),
       });
     } finally {
       setactionloading(false);
@@ -526,15 +575,14 @@ export default function Viewreturn() {
           minHeight: "100vh",
         }}
       >
-        {/* HEADER */}
-
         <PageHeader
           backPath="/admin/home"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
-            { label: "user request" },
+            { label: t("dashboard"), path: "/admin/home" },
+            { label: t("viewReturnUserRequest") },
           ]}
         />
+
         <Stack
           direction={{ xs: "column", sm: "row" }}
           spacing={2}
@@ -546,11 +594,11 @@ export default function Viewreturn() {
         >
           <Box>
             <Typography variant="h5" fontWeight={800} color="#111827">
-              Return Management
+              {t("viewReturnManagement")}
             </Typography>
 
             <Typography variant="body2" color="text.secondary">
-              Manage customer return and replacement requests
+              {t("viewReturnManagementSubtitle")}
             </Typography>
           </Box>
 
@@ -575,7 +623,7 @@ export default function Viewreturn() {
                 px: 3,
               }}
             >
-              Refresh
+              {t("refresh")}
             </Button>
 
             <Button
@@ -589,7 +637,7 @@ export default function Viewreturn() {
                 px: 2.5,
               }}
             >
-              Refund View
+              {t("viewReturnRefundView")}
             </Button>
           </Stack>
         </Stack>
@@ -598,16 +646,36 @@ export default function Viewreturn() {
 
         <Grid container spacing={2} sx={{ mb: 3 }}>
           {[
-            { label: "Total Requests", value: totalreturns, color: "#4f46e5" },
-            { label: "Requested", value: requestedreturns, color: "#d97706" },
-            { label: "Approved", value: approvedreturns, color: "#2563eb" },
             {
-              label: "Product Received",
+              label: t("viewReturnTotalRequests"),
+              value: totalreturns,
+              color: "#4f46e5",
+            },
+            {
+              label: t("viewReturnRequested"),
+              value: requestedreturns,
+              color: "#d97706",
+            },
+            {
+              label: t("approved"),
+              value: approvedreturns,
+              color: "#2563eb",
+            },
+            {
+              label: t("viewReturnProductReceived"),
               value: receivedreturns,
               color: "#0891b2",
             },
-            { label: "Completed", value: completedreturns, color: "#16a34a" },
-            { label: "Rejected", value: rejectedreturns, color: "#dc2626" },
+            {
+              label: t("completed"),
+              value: completedreturns,
+              color: "#16a34a",
+            },
+            {
+              label: t("rejected"),
+              value: rejectedreturns,
+              color: "#dc2626",
+            },
           ].map((card) => (
             <Grid key={card.label} size={{ xs: 6, sm: 4, md: 2 }}>
               <Paper
@@ -656,7 +724,7 @@ export default function Viewreturn() {
               <TextField
                 fullWidth
                 size="small"
-                placeholder="Search return, product, order..."
+                placeholder={t("viewReturnSearchPlaceholder")}
                 value={serch}
                 onChange={(e) => setserch(e.target.value)}
                 slotProps={{
@@ -676,17 +744,19 @@ export default function Viewreturn() {
                 select
                 fullWidth
                 size="small"
-                label="Return Status"
+                label={t("viewReturnStatusLabel")}
                 value={status}
                 onChange={(e) => setstatus(e.target.value)}
               >
-                <MenuItem value="All">All Status</MenuItem>
-                <MenuItem value="Requested">Requested</MenuItem>
-                <MenuItem value="Approved">Approved</MenuItem>
-                <MenuItem value="Product Received">Product Received</MenuItem>
-                <MenuItem value="Completed">Completed</MenuItem>
-                <MenuItem value="Rejected">Rejected</MenuItem>
-                <MenuItem value="Cancelled">Cancelled</MenuItem>
+                <MenuItem value="All">{t("allStatus")}</MenuItem>
+                <MenuItem value="Requested">{t("viewReturnRequested")}</MenuItem>
+                <MenuItem value="Approved">{t("approved")}</MenuItem>
+                <MenuItem value="Product Received">
+                  {t("viewReturnProductReceived")}
+                </MenuItem>
+                <MenuItem value="Completed">{t("completed")}</MenuItem>
+                <MenuItem value="Rejected">{t("rejected")}</MenuItem>
+                <MenuItem value="Cancelled">{t("viewReturnCancelled")}</MenuItem>
               </TextField>
             </Grid>
 
@@ -695,13 +765,15 @@ export default function Viewreturn() {
                 select
                 fullWidth
                 size="small"
-                label="Request Type"
+                label={t("viewReturnRequestTypeLabel")}
                 value={requesttype}
                 onChange={(e) => setrequesttype(e.target.value)}
               >
-                <MenuItem value="All">All Types</MenuItem>
-                <MenuItem value="Return">Return</MenuItem>
-                <MenuItem value="Replacement">Replacement</MenuItem>
+                <MenuItem value="All">{t("viewReturnAllTypes")}</MenuItem>
+                <MenuItem value="Return">{t("viewReturnType")}</MenuItem>
+                <MenuItem value="Replacement">
+                  {t("viewReplacementType")}
+                </MenuItem>
               </TextField>
             </Grid>
           </Grid>
@@ -720,11 +792,13 @@ export default function Viewreturn() {
         >
           <Box sx={{ p: 2.5 }}>
             <Typography variant="h6" fontWeight={800}>
-              Return Requests
+              {t("viewReturnRequests")}
             </Typography>
 
             <Typography variant="body2" color="text.secondary">
-              {filterreturns.length} records found
+              {t("viewReturnRecordsFound", {
+                count: filterreturns.length,
+              })}
             </Typography>
           </Box>
 
@@ -742,7 +816,7 @@ export default function Viewreturn() {
               <CircularProgress />
 
               <Typography sx={{ mt: 2 }} color="text.secondary">
-                Loading return requests...
+                {t("viewReturnLoading")}
               </Typography>
             </Box>
           ) : (
@@ -750,20 +824,32 @@ export default function Viewreturn() {
               <Table sx={{ minWidth: 950 }}>
                 <TableHead sx={{ bgcolor: "#f8fafc" }}>
                   <TableRow>
-                    <TableCell sx={{ fontWeight: 800 }}>Return ID</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>
+                      {t("viewReturnId")}
+                    </TableCell>
 
-                    <TableCell sx={{ fontWeight: 800 }}>Order</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>
+                      {t("viewReturnOrder")}
+                    </TableCell>
 
-                    <TableCell sx={{ fontWeight: 800 }}>Product</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>
+                      {t("productName")}
+                    </TableCell>
 
-                    <TableCell sx={{ fontWeight: 800 }}>Request Type</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>
+                      {t("viewReturnRequestTypeLabel")}
+                    </TableCell>
 
-                    <TableCell sx={{ fontWeight: 800 }}>Reason</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>
+                      {t("viewReturnReason")}
+                    </TableCell>
 
-                    <TableCell sx={{ fontWeight: 800 }}>Status</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>
+                      {t("status")}
+                    </TableCell>
 
                     <TableCell align="center" sx={{ fontWeight: 800 }}>
-                      Action
+                      {t("action")}
                     </TableCell>
                   </TableRow>
                 </TableHead>
@@ -774,11 +860,11 @@ export default function Viewreturn() {
                       <TableCell colSpan={7} align="center">
                         <Box sx={{ py: 5 }}>
                           <Typography fontWeight={700}>
-                            No return requests found
+                            {t("viewReturnNoRequestsFound")}
                           </Typography>
 
                           <Typography variant="body2" color="text.secondary">
-                            Try changing your search or filters.
+                            {t("viewReturnChangeSearchOrFilters")}
                           </Typography>
                         </Box>
                       </TableCell>
@@ -791,7 +877,7 @@ export default function Viewreturn() {
                         <TableRow key={item._id} hover>
                           <TableCell>
                             <Typography fontWeight={700}>
-                              {item?._id || "N/A"}
+                              {item?._id || t("notAvailable")}
                             </Typography>
                           </TableCell>
 
@@ -799,7 +885,7 @@ export default function Viewreturn() {
                             <Typography fontWeight={600}>
                               {item?.Order_ID?.orderNumber ||
                                 item?.Order_ID?._id ||
-                                "N/A"}
+                                t("notAvailable")}
                             </Typography>
                           </TableCell>
 
@@ -808,7 +894,7 @@ export default function Viewreturn() {
                               {product?.name ||
                                 product?.productName ||
                                 item?.Product_ID?.productName ||
-                                "N/A"}
+                                t("notAvailable")}
                             </Typography>
 
                             <Typography
@@ -822,7 +908,7 @@ export default function Viewreturn() {
                           <TableCell>
                             <Chip
                               size="small"
-                              label={item?.Request_Type || "N/A"}
+                              label={getrequesttypelabel(item?.Request_Type)}
                               color={
                                 item?.Request_Type === "Return"
                                   ? "warning"
@@ -838,20 +924,20 @@ export default function Viewreturn() {
                               sx={{ maxWidth: 180 }}
                               noWrap
                             >
-                              {item?.Reason || "N/A"}
+                              {item?.Reason || t("notAvailable")}
                             </Typography>
                           </TableCell>
 
                           <TableCell>
                             <Chip
                               size="small"
-                              label={item?.Status || "N/A"}
+                              label={getstatuslabel(item?.Status)}
                               color={getstatuscolor(item?.Status)}
                             />
                           </TableCell>
 
                           <TableCell align="center">
-                            <Tooltip title="View Details">
+                            <Tooltip title={t("viewReturnViewDetails")}>
                               <IconButton
                                 color="primary"
                                 onClick={() => handleview(item)}
@@ -881,6 +967,10 @@ export default function Viewreturn() {
               setrowperpage(Number(event.target.value))
             }
             rowsPerPageOptions={[5, 10, 25, 50]}
+            labelRowsPerPage={t("rowsPerPage")}
+            labelDisplayedRows={({ from, to, count }) =>
+              t("paginationDisplayedRows", { from, to, count })
+            }
           />
         </Paper>
 
@@ -900,69 +990,69 @@ export default function Viewreturn() {
           {selected && (
             <>
               <DialogTitle sx={{ fontWeight: 800 }}>
-                Return Request Details
+                {t("viewReturnRequestDetails")}
               </DialogTitle>
 
               <DialogContent dividers>
                 <Grid container spacing={3}>
                   {[
                     {
-                      label: "Return Request ID",
-                      value: selected?._id || "N/A",
+                      label: t("viewReturnRequestId"),
+                      value: selected?._id || t("notAvailable"),
                     },
                     {
-                      label: "Order Number",
+                      label: t("orderNumber"),
                       value:
                         selected?.Order_ID?.orderNumber ||
                         selected?.Order_ID?._id ||
-                        "N/A",
+                        t("notAvailable"),
                     },
                     {
-                      label: "Product",
+                      label: t("productName"),
                       value:
                         selectedProduct?.name ||
                         selectedProduct?.productName ||
                         selected?.Product_ID?.productName ||
-                        "N/A",
+                        t("notAvailable"),
                     },
                     {
-                      label: "Product SKU",
+                      label: t("viewReturnProductSku"),
                       value:
                         selectedProduct?.sku ||
                         selected?.Product_ID?.sku ||
-                        "N/A",
+                        t("notAvailable"),
                     },
                     {
-                      label: "Return Quantity",
+                      label: t("viewReturnQuantity"),
                       value:
                         selected?.Return_Quantity ??
                         selectedProduct?.quantity ??
-                        "N/A",
+                        t("notAvailable"),
                     },
                     {
-                      label: "Request Type",
-                      value: selected?.Request_Type || "N/A",
+                      label: t("viewReturnRequestTypeLabel"),
+                      value: getrequesttypelabel(selected?.Request_Type),
                     },
                     {
-                      label: "Reason",
-                      value: selected?.Reason || "N/A",
+                      label: t("viewReturnReason"),
+                      value: selected?.Reason || t("notAvailable"),
                     },
                     {
-                      label: "Request Date",
-                      value: selected?.createdAt
-                        ? new Date(selected.createdAt).toLocaleString()
-                        : "N/A",
+                      label: t("viewReturnRequestDate"),
+                      value: formatdate(selected?.createdAt),
                     },
                     {
-                      label: "Refund Status",
-                      value: selected?.Refund_Status || "N/A",
+                      label: t("viewReturnRefundStatus"),
+                      value: selected?.Refund_Status
+                        ? getstatuslabel(selected.Refund_Status)
+                        : t("notAvailable"),
                     },
                     {
-                      label: "Refund ID",
+                      label: t("viewReturnRefundId"),
                       value:
                         selected?.Refund_ID?._id ||
                         selected?.Refund_ID ||
-                        "N/A",
+                        t("notAvailable"),
                     },
                   ].map((field) => (
                     <Grid key={field.label} size={{ xs: 12, sm: 6 }}>
@@ -981,22 +1071,22 @@ export default function Viewreturn() {
 
                   <Grid size={{ xs: 12 }}>
                     <Typography variant="caption" color="text.secondary">
-                      Description
+                      {t("viewReturnDescription")}
                     </Typography>
 
                     <Typography fontWeight={600}>
-                      {selected?.Description || "N/A"}
+                      {selected?.Description || t("notAvailable")}
                     </Typography>
                   </Grid>
 
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <Typography variant="caption" color="text.secondary">
-                      Return Status
+                      {t("viewReturnStatusLabel")}
                     </Typography>
 
                     <Box sx={{ mt: 0.5 }}>
                       <Chip
-                        label={selected?.Status || "N/A"}
+                        label={getstatuslabel(selected?.Status)}
                         color={getstatuscolor(selected?.Status)}
                       />
                     </Box>
@@ -1009,7 +1099,7 @@ export default function Viewreturn() {
                         fontWeight={700}
                         sx={{ mb: 1 }}
                       >
-                        Return Images
+                        {t("viewReturnImages")}
                       </Typography>
 
                       <Grid container spacing={2}>
@@ -1021,7 +1111,7 @@ export default function Viewreturn() {
                             <Box
                               component="img"
                               src={`http://localhost:5600/uploads/products/${encodeURIComponent(image)}`}
-                              alt={`Return image ${index + 1}`}
+                              alt={`${t("viewReturnImage")} ${index + 1}`}
                               onError={(event) => {
                                 event.currentTarget.style.display = "none";
                               }}
@@ -1053,7 +1143,7 @@ export default function Viewreturn() {
                   onClick={() => setopendialog(false)}
                   disabled={actionloading}
                 >
-                  Close
+                  {t("close")}
                 </Button>
 
                 {selected?.Status === "Requested" && (
@@ -1065,7 +1155,7 @@ export default function Viewreturn() {
                       disabled={actionloading}
                       onClick={handlerejectopen}
                     >
-                      Reject
+                      {t("rejected")}
                     </Button>
 
                     <Button
@@ -1075,7 +1165,7 @@ export default function Viewreturn() {
                       disabled={actionloading}
                       onClick={() => handleapprove(selected._id)}
                     >
-                      Approve
+                      {t("approved")}
                     </Button>
                   </>
                 )}
@@ -1088,7 +1178,7 @@ export default function Viewreturn() {
                     disabled={actionloading}
                     onClick={() => handleproductreceived(selected._id)}
                   >
-                    Mark Product Received
+                    {t("viewReturnMarkProductReceived")}
                   </Button>
                 )}
 
@@ -1102,8 +1192,8 @@ export default function Viewreturn() {
                       disabled={actionloading || selectedRefundAmount <= 0}
                       onClick={handlecreaterefund}
                     >
-                      Create Refund ₹
-                      {selectedRefundAmount.toLocaleString("en-IN", {
+                      {t("viewReturnCreateRefund")} ₹
+                      {selectedRefundAmount.toLocaleString(locale, {
                         maximumFractionDigits: 2,
                       })}
                     </Button>
@@ -1118,12 +1208,15 @@ export default function Viewreturn() {
                       disabled={actionloading}
                       onClick={() => handlecomplete(selected._id)}
                     >
-                      Complete Replacement
+                      {t("viewReturnCompleteReplacement")}
                     </Button>
                   )}
 
                 {selected?.Refund_ID && (
-                  <Chip color="info" label="Refund Record Created" />
+                  <Chip
+                    color="info"
+                    label={t("viewReturnRefundRecordCreated")}
+                  />
                 )}
               </DialogActions>
 
@@ -1150,7 +1243,7 @@ export default function Viewreturn() {
           }}
         >
           <DialogTitle sx={{ fontWeight: 800 }}>
-            Reject Return Request
+            {t("viewReturnRejectTitle")}
           </DialogTitle>
 
           <DialogContent>
@@ -1159,8 +1252,8 @@ export default function Viewreturn() {
               multiline
               minRows={3}
               margin="normal"
-              label="Rejection Reason"
-              placeholder="Enter reason for rejecting this request..."
+              label={t("viewReturnRejectionReason")}
+              placeholder={t("viewReturnRejectionPlaceholder")}
               value={rejectreason}
               onChange={(event) => setrejectreason(event.target.value)}
             />
@@ -1172,7 +1265,7 @@ export default function Viewreturn() {
               disabled={actionloading}
               onClick={() => setopenrejectdialog(false)}
             >
-              Cancel
+              {t("viewReturnCancel")}
             </Button>
 
             <Button
@@ -1181,7 +1274,7 @@ export default function Viewreturn() {
               disabled={actionloading || !rejectreason.trim()}
               onClick={handlereject}
             >
-              Reject Request
+              {t("viewReturnRejectRequest")}
             </Button>
           </DialogActions>
         </Dialog>

@@ -1,5 +1,7 @@
+
 import React, { useEffect, useState } from "react";
-import api from "../axiosInstance"
+import { useTranslation } from "react-i18next";
+import api from "../axiosInstance";
 import AdminDrawer from "./AdminDrawer";
 
 import Box from "@mui/material/Box";
@@ -10,9 +12,9 @@ import Typography from "@mui/material/Typography";
 import Grid from "@mui/material/Grid";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
-import InputAdornment from "@mui/material/InputAdornment";
 import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
+import Divider from "@mui/material/Divider";
 
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import CurrencyRupeeIcon from "@mui/icons-material/CurrencyRupee";
@@ -25,15 +27,12 @@ import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 import RefreshOutlinedIcon from "@mui/icons-material/RefreshOutlined";
 
 import { useParams, useNavigate } from "react-router-dom";
-import axios from "axios";
 import Swal from "sweetalert2";
-import Divider from "@mui/material/Divider";
 
 export default function Editexpense() {
   const { id } = useParams();
   const navigate = useNavigate();
-
-  const api_url = import.meta.env.VITE_API_URL;
+  const { t } = useTranslation();
 
   const primary = "#6366f1";
   const dark = "#111827";
@@ -54,32 +53,51 @@ export default function Editexpense() {
   const [loading, setloading] = useState(true);
   const [disabled, setdisabled] = useState(false);
 
+  const expenseCategories = [
+    { value: "Office Rent", label: "officeRent" },
+    { value: "Employee Salary", label: "employeeSalary" },
+    { value: "Electricity Bill", label: "electricityBill" },
+    { value: "Internet Bill", label: "internetBill" },
+    { value: "Transportation", label: "transportation" },
+    { value: "Packaging", label: "packaging" },
+    { value: "Marketing", label: "marketing" },
+    { value: "Maintenance", label: "maintenance" },
+    { value: "Miscellaneous", label: "miscellaneous" },
+    { value: "Other", label: "other" },
+  ];
+
+  const paymentMethods = [
+    { value: "Cash", label: "cash" },
+    { value: "UPI", label: "upi" },
+    { value: "Bank Transfer", label: "bankTransfer" },
+    { value: "Card", label: "card" },
+  ];
+
+  const formatExpenseData = (result) => ({
+    Expense_Title: result.Expense_Title || "",
+    Expense_Category: result.Expense_Category || "",
+    Amount: result.Amount ?? "",
+    Expense_Date: result.Expense_Date
+      ? new Date(result.Expense_Date).toISOString().split("T")[0]
+      : "",
+    Payment_Method: result.Payment_Method || "",
+    Reference_ID: result.Reference_ID || "",
+    Description: result.Description || "",
+  });
+
   // Fetch single expense
   useEffect(() => {
     const fetchExpense = async () => {
       try {
         const res = await api.get(`/expense/admin/single/${id}`);
-
-        const result = res.data.data;
-
-        setdeta({
-          Expense_Title: result.Expense_Title || "",
-          Expense_Category: result.Expense_Category || "",
-          Amount: result.Amount ?? "",
-          Expense_Date: result.Expense_Date
-            ? new Date(result.Expense_Date).toISOString().split("T")[0]
-            : "",
-          Payment_Method: result.Payment_Method || "",
-          Reference_ID: result.Reference_ID || "",
-          Description: result.Description || "",
-        });
+        setdeta(formatExpenseData(res.data.data));
       } catch (error) {
         Swal.fire({
           icon: "error",
-          title: "Unable to Load Expense",
+          title: t("unableToLoadExpense"),
           text:
             error.response?.data?.message ||
-            "Expense record could not be fetched.",
+            t("expenseRecordCouldNotBeFetched"),
           confirmButtonColor: primary,
         });
       } finally {
@@ -88,7 +106,7 @@ export default function Editexpense() {
     };
 
     fetchExpense();
-  }, [id]);
+  }, [id, t]);
 
   // Input change
   const handleChange = (e) => {
@@ -110,31 +128,31 @@ export default function Editexpense() {
     const error = {};
 
     if (!deta.Expense_Title.trim()) {
-      error.Expense_Title = "Expense title is required";
+      error.Expense_Title = t("expenseTitleRequired");
     }
 
     if (!deta.Expense_Category) {
-      error.Expense_Category = "Please select expense category";
+      error.Expense_Category = t("pleaseSelectExpenseCategory");
     }
 
     if (deta.Amount === "" || Number(deta.Amount) <= 0) {
-      error.Amount = "Please enter a valid amount";
+      error.Amount = t("pleaseEnterValidAmount");
     }
 
     if (!deta.Expense_Date) {
-      error.Expense_Date = "Expense date is required";
+      error.Expense_Date = t("expenseDateRequired");
     } else {
       const selectedDate = new Date(`${deta.Expense_Date}T00:00:00`);
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
       if (selectedDate > today) {
-        error.Expense_Date = "Future date is not allowed";
+        error.Expense_Date = t("futureDateNotAllowed");
       }
     }
 
     if (!deta.Payment_Method) {
-      error.Payment_Method = "Please select payment method";
+      error.Payment_Method = t("pleaseSelectPaymentMethod");
     }
 
     setvalidat(error);
@@ -149,8 +167,8 @@ export default function Editexpense() {
     if (!validation()) {
       Swal.fire({
         icon: "warning",
-        title: "Validation Error",
-        text: "Please fill all required fields correctly.",
+        title: t("validationError"),
+        text: t("pleaseFillRequiredFieldsCorrectly"),
         confirmButtonColor: primary,
       });
 
@@ -160,18 +178,15 @@ export default function Editexpense() {
     setdisabled(true);
 
     try {
-      const res = await api.put(
-        `/expense/admin/update/${id}`,
-        {
-          ...deta,
-          Amount: Number(deta.Amount),
-        },
-      );
+      const res = await api.put(`/expense/admin/update/${id}`, {
+        ...deta,
+        Amount: Number(deta.Amount),
+      });
 
       await Swal.fire({
         icon: "success",
-        title: "Expense Updated!",
-        text: res.data.message || "Expense updated successfully.",
+        title: t("expenseUpdated"),
+        text: res.data.message || t("expenseUpdatedSuccessfully"),
         confirmButtonColor: primary,
       });
 
@@ -179,10 +194,10 @@ export default function Editexpense() {
     } catch (error) {
       Swal.fire({
         icon: "error",
-        title: "Update Failed",
+        title: t("updateFailed"),
         text:
           error.response?.data?.message ||
-          "Unable to update expense. Please try again.",
+          t("unableToUpdateExpense"),
         confirmButtonColor: primary,
       });
     } finally {
@@ -193,106 +208,81 @@ export default function Editexpense() {
   // Reset form to original fetched data
   const handleReset = async () => {
     const confirm = await Swal.fire({
-      title: "Reset Changes?",
-      text: "All unsaved changes will be discarded.",
+      title: t("resetChanges"),
+      text: t("unsavedChangesWillBeDiscarded"),
       icon: "warning",
       showCancelButton: true,
       confirmButtonColor: primary,
       cancelButtonColor: "#64748b",
-      confirmButtonText: "Yes, Reset",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("yesReset"),
+      cancelButtonText: t("cancel"),
     });
 
     if (confirm.isConfirmed) {
       try {
         const res = await api.get(`/expense/admin/single/${id}`);
 
-        const result = res.data.data;
-
-        setdeta({
-          Expense_Title: result.Expense_Title || "",
-          Expense_Category: result.Expense_Category || "",
-          Amount: result.Amount ?? "",
-          Expense_Date: result.Expense_Date
-            ? new Date(result.Expense_Date).toISOString().split("T")[0]
-            : "",
-          Payment_Method: result.Payment_Method || "",
-          Reference_ID: result.Reference_ID || "",
-          Description: result.Description || "",
-        });
-
+        setdeta(formatExpenseData(res.data.data));
         setvalidat({});
       } catch (error) {
         Swal.fire({
           icon: "error",
-          title: "Reset Failed",
-          text: "Unable to reload expense details.",
+          title: t("resetFailed"),
+          text: t("unableToReloadExpenseDetails"),
           confirmButtonColor: primary,
         });
       }
     }
   };
 
-  // Expense fields
   const ExpenseFields = [
     {
       name: "Expense_Title",
-      label: "Expense Title",
+      label: "expenseTitle",
       type: "text",
       icon: <ReceiptLongIcon />,
       required: true,
     },
     {
       name: "Expense_Category",
-      label: "Expense Category",
+      label: "expenseCategory",
       type: "select",
-      cat: [
-        "Office Rent",
-        "Employee Salary",
-        "Electricity Bill",
-        "Internet Bill",
-        "Transportation",
-        "Packaging",
-        "Marketing",
-        "Maintenance",
-        "Miscellaneous",
-        "Other",
-      ],
+      options: expenseCategories,
       required: true,
       icon: <DashboardIcon />,
     },
     {
       name: "Amount",
-      label: "Amount",
+      label: "amount",
       type: "number",
       required: true,
       icon: <CurrencyRupeeIcon />,
     },
     {
       name: "Expense_Date",
-      label: "Expense Date",
+      label: "expenseDate",
       type: "date",
       required: true,
       icon: <CalendarMonthIcon />,
     },
     {
       name: "Payment_Method",
-      label: "Payment Method",
+      label: "paymentMethod",
       type: "select",
-      cat: ["Cash", "UPI", "Bank Transfer", "Card"],
+      options: paymentMethods,
       required: true,
       icon: <PaymentIcon />,
     },
     {
       name: "Reference_ID",
-      label: "Reference ID (Optional)",
+      label: "referenceIdOptional",
       type: "text",
       required: false,
       icon: <TagIcon />,
     },
     {
       name: "Description",
-      label: "Description",
+      label: "description",
       type: "text",
       required: false,
       icon: <EditNoteIcon />,
@@ -309,13 +299,13 @@ export default function Editexpense() {
         }}
       >
         <PageHeader
-          title="Edit Expense"
-          subtitle="Update your existing expense details."
+          title={t("editExpense")}
+          subtitle={t("updateExistingExpenseDetails")}
           backPath="/admin/expense"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
-            { label: "view expenses", path: "/admin/expense" },
-            { label: "Edit Expense" },
+            { label: t("dashboard"), path: "/admin/home" },
+            { label: t("viewExpenses"), path: "/admin/expense" },
+            { label: t("editExpense") },
           ]}
         />
 
@@ -342,7 +332,7 @@ export default function Editexpense() {
                 color: dark,
               }}
             >
-              Expense Information
+              {t("expenseInformation")}
             </Typography>
           </Stack>
 
@@ -370,7 +360,7 @@ export default function Editexpense() {
                     <TextField
                       fullWidth
                       name={item.name}
-                      label={item.label}
+                      label={t(item.label)}
                       type={item.type === "select" ? "text" : item.type}
                       select={item.type === "select"}
                       value={deta[item.name] ?? ""}
@@ -402,9 +392,12 @@ export default function Editexpense() {
                       }}
                     >
                       {item.type === "select" &&
-                        item.cat.map((option) => (
-                          <MenuItem key={option} value={option}>
-                            {option}
+                        item.options.map((option) => (
+                          <MenuItem
+                            key={option.value}
+                            value={option.value}
+                          >
+                            {t(option.label)}
                           </MenuItem>
                         ))}
                     </TextField>
@@ -437,7 +430,7 @@ export default function Editexpense() {
                     borderColor: "#cbd5e1",
                   }}
                 >
-                  Reset
+                  {t("reset")}
                 </Button>
 
                 <Button
@@ -453,7 +446,7 @@ export default function Editexpense() {
                     fontWeight: 700,
                   }}
                 >
-                  Cancel
+                  {t("cancel")}
                 </Button>
 
                 <Button
@@ -481,7 +474,7 @@ export default function Editexpense() {
                     },
                   }}
                 >
-                  {disabled ? "Updating..." : "Update Expense"}
+                  {disabled ? t("updating") : t("updateExpense")}
                 </Button>
               </Stack>
             </form>

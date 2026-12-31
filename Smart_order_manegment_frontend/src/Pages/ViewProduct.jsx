@@ -16,7 +16,9 @@ import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
 import Divider from "@mui/material/Divider";
 import Rating from "@mui/material/Rating";
+
 import api from "../axiosInstance";
+
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import AddShoppingCartIcon from "@mui/icons-material/AddShoppingCart";
 import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
@@ -24,13 +26,14 @@ import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 
 import { useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Swal from "sweetalert2";
 
 export default function ViewProduct() {
+  const { t } = useTranslation();
+
   const [deta, setdeta] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  // Product-wise rating data
   const [ratings, setRatings] = useState({});
 
   const navigate = useNavigate();
@@ -47,7 +50,6 @@ export default function ViewProduct() {
         setdeta(re.data.data || []);
       })
       .catch((error) => {
-        // console.log(er);
         if (error.response?.data?.code === "SESSION_REPLACED") {
           return;
         }
@@ -68,27 +70,23 @@ export default function ViewProduct() {
         deta.map(async (item) => {
           try {
             const res = await api.get(
-              `/rating/product/${item._id}?page=1&limit=5`,
+              `/rating/product/${item._id}?page=1&limit=5`
             );
 
             const data = res.data.data;
 
             ratingData[item._id] = {
               averageRating: Number(data?.averageRating) || 0,
-              totalreview: Number(data?.totalreview ?? data?.totalReviews) || 0,
+              totalreview:
+                Number(data?.totalreview ?? data?.totalReviews) || 0,
             };
           } catch (error) {
-            // console.log(
-            //               `Rating fetch failed for product ${item._id}:`,
-            //               error
-            //             );
-
             ratingData[item._id] = {
               averageRating: 0,
               totalreview: 0,
             };
           }
-        }),
+        })
       );
 
       setRatings(ratingData);
@@ -103,8 +101,8 @@ export default function ViewProduct() {
       .post(`/wish/user/add-wish/${id}`, {})
       .then((res) => {
         Swal.fire({
-          title: "Added to Wishlist!",
-          text: res.data.message || "Product added successfully.",
+          title: t("addedToWishlist"),
+          text: res.data.message || t("productAddedSuccessfully"),
           icon: "success",
           timer: 1800,
           showConfirmButton: false,
@@ -114,9 +112,8 @@ export default function ViewProduct() {
       })
       .catch((er) => {
         Swal.fire({
-          title: "Oops!",
-          text:
-            er.response?.data?.message || "Unable to add product to wishlist.",
+          title: t("oops"),
+          text: er.response?.data?.message || t("unableAddWishlist"),
           icon: "error",
           confirmButtonColor: "#4f46e5",
         });
@@ -129,8 +126,8 @@ export default function ViewProduct() {
       .post(`/cart/user/${id}`, {})
       .then((res) => {
         Swal.fire({
-          title: "Added to Cart!",
-          text: res.data.message || "Product added to cart successfully.",
+          title: t("addedToCart"),
+          text: res.data.message || t("productAddedSuccessfully"),
           icon: "success",
           timer: 1800,
           showConfirmButton: false,
@@ -140,8 +137,8 @@ export default function ViewProduct() {
       })
       .catch((er) => {
         Swal.fire({
-          title: "Error!",
-          text: er.response?.data?.message || "Unable to add product to cart.",
+          title: t("error"),
+          text: er.response?.data?.message || t("unableAddCart"),
           icon: "error",
           confirmButtonColor: "#4f46e5",
         });
@@ -172,19 +169,19 @@ export default function ViewProduct() {
           breadcrumbs={
             from === "dashboard"
               ? [
-                  { label: "Dashboard", path: "/home" },
-                  { label: "View Products" },
+                  { label: t("dashboard"), path: "/home" },
+                  { label: t("viewProducts") },
                 ]
               : from === "about"
                 ? [
-                    { label: "Dashboard", path: "/home" },
-                    { label: "About", path: "/about" },
-                    { label: "View Products" },
+                    { label: t("dashboard"), path: "/home" },
+                    { label: t("aboutUs"), path: "/about" },
+                    { label: t("viewProducts") },
                   ]
                 : [
-                    { label: "Dashboard", path: "/home" },
-                    { label: "Products" },
-                    { label: "View Products" },
+                    { label: t("dashboard"), path: "/home" },
+                    { label: t("products") },
+                    { label: t("viewProducts") },
                   ]
           }
         />
@@ -210,7 +207,7 @@ export default function ViewProduct() {
                 mb: 0.7,
               }}
             >
-              Explore Products
+              {t("exploreProducts")}
             </Typography>
 
             <Typography
@@ -220,13 +217,13 @@ export default function ViewProduct() {
                 lineHeight: 1.6,
               }}
             >
-              Discover our collection and find something you love.
+              {t("discoverProductsDesc")}
             </Typography>
           </Box>
 
           <Chip
             icon={<Inventory2OutlinedIcon />}
-            label={`${deta.length} Products`}
+            label={`${deta.length} ${t("products")}`}
             sx={{
               height: 38,
               px: 1,
@@ -287,7 +284,9 @@ export default function ViewProduct() {
                 bgcolor: "rgba(255,255,255,0.15)",
               }}
             >
-              <ShoppingBagOutlinedIcon sx={{ fontSize: { xs: 25, sm: 29 } }} />
+              <ShoppingBagOutlinedIcon
+                sx={{ fontSize: { xs: 25, sm: 29 } }}
+              />
             </Box>
 
             <Box sx={{ minWidth: 0 }}>
@@ -297,7 +296,7 @@ export default function ViewProduct() {
                   fontWeight: 800,
                 }}
               >
-                Our Product Collection
+                {t("ourProductCollection")}
               </Typography>
 
               <Typography
@@ -307,7 +306,7 @@ export default function ViewProduct() {
                   mt: 0.3,
                 }}
               >
-                Quality products, all in one place.
+                {t("qualityProducts")}
               </Typography>
             </Box>
           </Stack>
@@ -332,7 +331,7 @@ export default function ViewProduct() {
             />
 
             <Typography sx={{ color: "#8490a5", fontSize: 14 }}>
-              Loading products...
+              {t("loadingProducts")}
             </Typography>
           </Box>
         ) : deta.length === 0 ? (
@@ -371,7 +370,7 @@ export default function ViewProduct() {
                 fontSize: { xs: 19, sm: 24 },
               }}
             >
-              No Products Found
+              {t("noProductsFound")}
             </Typography>
 
             <Typography
@@ -381,7 +380,7 @@ export default function ViewProduct() {
                 mt: 1,
               }}
             >
-              Products will appear here when they become available.
+              {t("productsAppearHere")}
             </Typography>
           </Box>
         ) : (
@@ -393,7 +392,10 @@ export default function ViewProduct() {
               const totalreview = productRating?.totalreview || 0;
 
               return (
-                <Grid key={item._id} size={{ xs: 12, sm: 6, md: 4, lg: 3 }}>
+                <Grid
+                  key={item._id}
+                  size={{ xs: 12, sm: 6, md: 4, lg: 3 }}
+                >
                   <Card
                     elevation={0}
                     sx={{
@@ -431,7 +433,11 @@ export default function ViewProduct() {
                         image={`${api_url}${item.productImage}`}
                         alt={item.productName}
                         sx={{
-                          height: { xs: 190, sm: 205, md: 215 },
+                          height: {
+                            xs: 190,
+                            sm: 205,
+                            md: 215,
+                          },
                           width: "100%",
                           objectFit: "contain",
                           transition: "transform 0.35s ease",
@@ -446,7 +452,11 @@ export default function ViewProduct() {
 
                       {/* Stock Status */}
                       <Chip
-                        label={item.stock > 0 ? "In Stock" : "Out of Stock"}
+                        label={
+                          item.stock > 0
+                            ? t("inStock")
+                            : t("outOfStock")
+                        }
                         size="small"
                         sx={{
                           position: "absolute",
@@ -454,18 +464,21 @@ export default function ViewProduct() {
                           left: 14,
                           fontWeight: 700,
                           fontSize: 11,
-                          bgcolor: item.stock > 0 ? "#dcfce7" : "#fee2e2",
-                          color: item.stock > 0 ? "#15803d" : "#dc2626",
+                          bgcolor:
+                            item.stock > 0 ? "#dcfce7" : "#fee2e2",
+                          color:
+                            item.stock > 0 ? "#15803d" : "#dc2626",
                           border: "1px solid",
-                          borderColor: item.stock > 0 ? "#bbf7d0" : "#fecaca",
+                          borderColor:
+                            item.stock > 0 ? "#bbf7d0" : "#fecaca",
                         }}
                       />
 
                       {/* Wishlist */}
-                      <Tooltip title="Add to Wishlist">
+                      <Tooltip title={t("addToWishlist")}>
                         <IconButton
                           onClick={() => HandleAddWishlist(item._id)}
-                          aria-label="Add to wishlist"
+                          aria-label={t("addToWishlist")}
                           sx={{
                             position: "absolute",
                             top: 10,
@@ -510,7 +523,10 @@ export default function ViewProduct() {
                       <Stack
                         direction="row"
                         spacing={0.8}
-                        sx={{ mt: 1, alignItems: "center" }}
+                        sx={{
+                          mt: 1,
+                          alignItems: "center",
+                        }}
                       >
                         {totalreview > 0 ? (
                           <>
@@ -538,7 +554,9 @@ export default function ViewProduct() {
                               }}
                             >
                               ({totalreview}{" "}
-                              {totalreview === 1 ? "Review" : "Reviews"})
+                              {t("reviewsCount", {
+                                count: totalreview,
+                              })})
                             </Typography>
                           </>
                         ) : (
@@ -549,7 +567,7 @@ export default function ViewProduct() {
                               fontWeight: 600,
                             }}
                           >
-                            No Reviews Yet
+                            {t("noReviewsYet")}
                           </Typography>
                         )}
                       </Stack>
@@ -567,7 +585,7 @@ export default function ViewProduct() {
                           overflow: "hidden",
                         }}
                       >
-                        {item.description || "No description available"}
+                        {item.description || t("noDescriptionAvailable")}
                       </Typography>
 
                       {/* Price */}
@@ -579,12 +597,15 @@ export default function ViewProduct() {
                             fontWeight: 600,
                           }}
                         >
-                          PRICE
+                          {t("price")}
                         </Typography>
 
                         <Typography
                           sx={{
-                            fontSize: { xs: 22, sm: 25 },
+                            fontSize: {
+                              xs: 22,
+                              sm: 25,
+                            },
                             fontWeight: 800,
                             color: "#4338ca",
                           }}
@@ -593,7 +614,12 @@ export default function ViewProduct() {
                         </Typography>
                       </Box>
 
-                      <Divider sx={{ my: 2, borderColor: "#edf0f5" }} />
+                      <Divider
+                        sx={{
+                          my: 2,
+                          borderColor: "#edf0f5",
+                        }}
+                      />
 
                       {/* SKU and Stock */}
                       <Stack
@@ -604,9 +630,19 @@ export default function ViewProduct() {
                           alignItems: "center",
                         }}
                       >
-                        <Box sx={{ minWidth: 0, flex: 1 }}>
-                          <Typography sx={{ fontSize: 10, color: "#94a3b8" }}>
-                            PRODUCT SKU
+                        <Box
+                          sx={{
+                            minWidth: 0,
+                            flex: 1,
+                          }}
+                        >
+                          <Typography
+                            sx={{
+                              fontSize: 10,
+                              color: "#94a3b8",
+                            }}
+                          >
+                            {t("productSku")}
                           </Typography>
 
                           <Typography
@@ -621,19 +657,30 @@ export default function ViewProduct() {
                           </Typography>
                         </Box>
 
-                        <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-                          <Typography sx={{ fontSize: 10, color: "#94a3b8" }}>
-                            AVAILABLE
+                        <Box
+                          sx={{
+                            textAlign: "right",
+                            flexShrink: 0,
+                          }}
+                        >
+                          <Typography
+                            sx={{
+                              fontSize: 10,
+                              color: "#94a3b8",
+                            }}
+                          >
+                            {t("available")}
                           </Typography>
 
                           <Typography
                             sx={{
                               fontSize: 12,
                               fontWeight: 800,
-                              color: item.stock > 0 ? "#16a34a" : "#dc2626",
+                              color:
+                                item.stock > 0 ? "#16a34a" : "#dc2626",
                             }}
                           >
-                            {item.stock} Units
+                            {item.stock} {t("units")}
                           </Typography>
                         </Box>
                       </Stack>
@@ -653,7 +700,10 @@ export default function ViewProduct() {
                           borderRadius: 2,
                           textTransform: "none",
                           fontWeight: 700,
-                          fontSize: { xs: 13, sm: 14 },
+                          fontSize: {
+                            xs: 13,
+                            sm: 14,
+                          },
                           bgcolor: "#4f46e5",
                           boxShadow: "none",
                           "&:hover": {
@@ -666,7 +716,7 @@ export default function ViewProduct() {
                           },
                         }}
                       >
-                        View Details
+                        {t("viewDetails")}
                       </Button>
 
                       {/* Add To Cart */}
@@ -682,7 +732,10 @@ export default function ViewProduct() {
                           borderRadius: 2,
                           textTransform: "none",
                           fontWeight: 700,
-                          fontSize: { xs: 13, sm: 14 },
+                          fontSize: {
+                            xs: 13,
+                            sm: 14,
+                          },
                           color: "#475569",
                           borderColor: "#dbe1eb",
                           "&:hover": {
@@ -692,7 +745,7 @@ export default function ViewProduct() {
                           },
                         }}
                       >
-                        Add To Cart
+                        {t("addToCart")}
                       </Button>
                     </CardContent>
                   </Card>

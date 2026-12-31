@@ -1,6 +1,8 @@
+
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import api from "../axiosInstance";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
@@ -28,6 +30,7 @@ import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
 import Button from "@mui/material/Button";
 import PageHeader from "../ReuseComponent/PageHeader";
+
 import PaymentsIcon from "@mui/icons-material/Payments";
 import SearchIcon from "@mui/icons-material/Search";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
@@ -36,30 +39,7 @@ import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 
-import Swal from "sweetalert2";
 import AdminDrawer from "./AdminDrawer";
-
-const formatCurrency = (amount) => {
-  return `₹${Number(amount || 0).toLocaleString("en-IN", {
-    maximumFractionDigits: 2,
-  })}`;
-};
-
-const formatDate = (date) => {
-  if (!date) return "-";
-
-  const parsedDate = new Date(date);
-
-  if (Number.isNaN(parsedDate.getTime())) return "-";
-
-  return parsedDate.toLocaleString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-};
 
 const GetStatusColor = (status) => {
   switch (status) {
@@ -77,6 +57,69 @@ const GetStatusColor = (status) => {
 export default function ViewPurchasePayment() {
   const navigate = useNavigate();
   const api_url = import.meta.env.VITE_API_URL;
+  const { t, i18n } = useTranslation();
+
+  const locale =
+    i18n.language?.startsWith("hi")
+      ? "hi-IN"
+      : i18n.language?.startsWith("gu")
+        ? "gu-IN"
+        : "en-IN";
+
+  const formatCurrency = (amount) => {
+    return `₹${Number(amount || 0).toLocaleString(locale, {
+      maximumFractionDigits: 2,
+    })}`;
+  };
+
+  const formatDate = (date) => {
+    if (!date) return "-";
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) return "-";
+
+    return parsedDate.toLocaleString(locale, {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  const translateStatus = (value) => {
+    const statusKeys = {
+      Success: "viewPurchasePaymentSuccess",
+      Pending: "viewPurchasePaymentPending",
+      Failed: "viewPurchasePaymentFailed",
+      Unknown: "viewPurchasePaymentUnknown",
+      Paid: "viewPurchasePaymentPaid",
+      Unpaid: "viewPurchasePaymentUnpaid",
+      Partial: "viewPurchasePaymentPartial",
+      Completed: "viewPurchasePaymentCompleted",
+      Processing: "viewPurchasePaymentProcessing",
+      Delivered: "viewPurchasePaymentDelivered",
+      Cancelled: "viewPurchasePaymentCancelled",
+      Approved: "viewPurchasePaymentApproved",
+      Rejected: "viewPurchasePaymentRejected",
+    };
+
+    return statusKeys[value] ? t(statusKeys[value]) : value || "-";
+  };
+
+  const translatePaymentMethod = (value) => {
+    const methodKeys = {
+      Cash: "viewPurchasePaymentCash",
+      UPI: "viewPurchasePaymentUPI",
+      Card: "viewPurchasePaymentCard",
+      "Bank Transfer": "viewPurchasePaymentBankTransfer",
+      Cheque: "viewPurchasePaymentCheque",
+      Other: "viewPurchasePaymentOther",
+    };
+
+    return methodKeys[value] ? t(methodKeys[value]) : value || "-";
+  };
 
   const [deta, setdeta] = useState([]);
   const [loading, setloading] = useState(true);
@@ -97,12 +140,13 @@ export default function ViewPurchasePayment() {
     setloading(true);
 
     try {
-      const res = await api.get(`/sellarpayment/admin/viewpaymenthistory`);
+      const res = await api.get(
+        `/sellarpayment/admin/viewpaymenthistory`,
+      );
 
       setdeta(Array.isArray(res.data.data) ? res.data.data : []);
     } catch (error) {
       setdeta([]);
-
 
       if (error.response?.data?.code === "SESSION_REPLACED") {
         return;
@@ -144,7 +188,8 @@ export default function ViewPurchasePayment() {
       );
 
       const matchesStatus =
-        statusFilter === "All" || item.Payment_Status === statusFilter;
+        statusFilter === "All" ||
+        item.Payment_Status === statusFilter;
 
       return matchesSearch && matchesStatus;
     });
@@ -270,15 +315,15 @@ export default function ViewPurchasePayment() {
 
   // Table Headers
   const headers = [
-    { label: "PO Number", key: "PO_Number" },
-    { label: "Wholesaler", key: "Wholesaler" },
-    { label: "Grand Total", key: "Grand_Total" },
-    { label: "Total Paid", key: "Total_Paid" },
-    { label: "Remaining", key: "Remaining_Amount" },
-    { label: "Payment Method", key: "Payment_Method" },
-    { label: "Transaction ID", key: "Transaction_ID" },
-    { label: "Payment Date", key: "Payment_Date" },
-    { label: "Payment Status", key: "Payment_Status" },
+    { label: t("viewPurchasePaymentPONumber"), key: "PO_Number" },
+    { label: t("viewPurchasePaymentWholesaler"), key: "Wholesaler" },
+    { label: t("viewPurchasePaymentGrandTotal"), key: "Grand_Total" },
+    { label: t("viewPurchasePaymentTotalPaid"), key: "Total_Paid" },
+    { label: t("viewPurchasePaymentRemaining"), key: "Remaining_Amount" },
+    { label: t("viewPurchasePaymentMethod"), key: "Payment_Method" },
+    { label: t("viewPurchasePaymentTransactionID"), key: "Transaction_ID" },
+    { label: t("viewPurchasePaymentDate"), key: "Payment_Date" },
+    { label: t("viewPurchasePaymentStatus"), key: "Payment_Status" },
   ];
 
   return (
@@ -291,41 +336,23 @@ export default function ViewPurchasePayment() {
         }}
       >
         <PageHeader
-          title="Wholesaler Payment History"
-          subtitle="View all purchase order payment transactions and wholesaler details"
+          title={t("viewPurchasePaymentPageTitle")}
+          subtitle={t("viewPurchasePaymentPageSubtitle")}
           backPath="/admin/viewpurchaseorder"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
-            { label: "purchase order", path: "/admin/viewpurchaseorder" },
-            { label: "payment history" },
+            {
+              label: t("dashboard"),
+              path: "/admin/home",
+            },
+            {
+              label: t("viewPurchasePaymentPurchaseOrder"),
+              path: "/admin/viewpurchaseorder",
+            },
+            {
+              label: t("viewPurchasePaymentHistory"),
+            },
           ]}
         />
-
-        {/* Header */}
-        {/* <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
-          <Box
-            sx={{
-              p: 1.3,
-              borderRadius: 2,
-              bgcolor: "#EEF2FF",
-              color: "#4F46E5",
-              display: "flex",
-            }}
-          >
-            <PaymentsIcon />
-          </Box>
-
-          <Box>
-            <Typography variant="h5" fontWeight={700} color="#1E293B">
-              Wholesaler Payment History
-            </Typography>
-
-            <Typography variant="body2" color="text.secondary">
-              View all purchase order payment transactions and wholesaler
-              details
-            </Typography>
-          </Box>
-        </Stack> */}
 
         {/* Summary Cards */}
         <Box
@@ -358,7 +385,7 @@ export default function ViewPurchasePayment() {
             >
               <Box>
                 <Typography color="text.secondary" variant="body2">
-                  Total Transactions
+                  {t("viewPurchasePaymentTotalTransactions")}
                 </Typography>
 
                 <Typography variant="h5" fontWeight={700} sx={{ mt: 1 }}>
@@ -398,7 +425,7 @@ export default function ViewPurchasePayment() {
             >
               <Box>
                 <Typography color="text.secondary" variant="body2">
-                  Total Payment Amount
+                  {t("viewPurchasePaymentTotalAmount")}
                 </Typography>
 
                 <Typography variant="h5" fontWeight={700} sx={{ mt: 1 }}>
@@ -438,7 +465,7 @@ export default function ViewPurchasePayment() {
             >
               <Box>
                 <Typography color="text.secondary" variant="body2">
-                  Successful Payment
+                  {t("viewPurchasePaymentSuccessfulPayment")}
                 </Typography>
 
                 <Typography
@@ -451,7 +478,9 @@ export default function ViewPurchasePayment() {
                 </Typography>
 
                 <Typography variant="caption" color="text.secondary">
-                  {successfulTransactions} successful transactions
+                  {t("viewPurchasePaymentSuccessfulTransactions", {
+                    count: successfulTransactions,
+                  })}
                 </Typography>
               </Box>
 
@@ -493,18 +522,20 @@ export default function ViewPurchasePayment() {
           >
             <Box>
               <Typography fontWeight={700} color="#1E293B">
-                All Payment Transactions
+                {t("viewPurchasePaymentAllTransactions")}
               </Typography>
 
               <Typography variant="body2" color="text.secondary">
-                {filteredData.length} payment records found
+                {t("viewPurchasePaymentRecordsFound", {
+                  count: filteredData.length,
+                })}
               </Typography>
             </Box>
 
             <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
               <TextField
                 size="small"
-                placeholder="Search PO, wholesaler, transaction..."
+                placeholder={t("viewPurchasePaymentSearchPlaceholder")}
                 value={search}
                 onChange={(e) => {
                   setsearch(e.target.value);
@@ -523,20 +554,28 @@ export default function ViewPurchasePayment() {
               />
 
               <FormControl size="small" sx={{ minWidth: 150 }}>
-                <InputLabel>Payment Status</InputLabel>
+                <InputLabel>{t("viewPurchasePaymentStatus")}</InputLabel>
 
                 <Select
                   value={statusFilter}
-                  label="Payment Status"
+                  label={t("viewPurchasePaymentStatus")}
                   onChange={(e) => {
                     setStatusFilter(e.target.value);
                     setPage(0);
                   }}
                 >
-                  <MenuItem value="All">All Status</MenuItem>
-                  <MenuItem value="Success">Success</MenuItem>
-                  <MenuItem value="Pending">Pending</MenuItem>
-                  <MenuItem value="Failed">Failed</MenuItem>
+                  <MenuItem value="All">
+                    {t("viewPurchasePaymentAllStatus")}
+                  </MenuItem>
+                  <MenuItem value="Success">
+                    {t("viewPurchasePaymentSuccess")}
+                  </MenuItem>
+                  <MenuItem value="Pending">
+                    {t("viewPurchasePaymentPending")}
+                  </MenuItem>
+                  <MenuItem value="Failed">
+                    {t("viewPurchasePaymentFailed")}
+                  </MenuItem>
                 </Select>
               </FormControl>
             </Stack>
@@ -544,12 +583,12 @@ export default function ViewPurchasePayment() {
 
           <Divider />
 
-          {/* Loading */}
+          {/* Loading and Empty State */}
           {loading ? (
             <Box sx={{ py: 8, textAlign: "center" }}>
               <CircularProgress />
               <Typography sx={{ mt: 2 }} color="text.secondary">
-                Loading payment history...
+                {t("viewPurchasePaymentLoading")}
               </Typography>
             </Box>
           ) : filteredData.length === 0 ? (
@@ -557,11 +596,11 @@ export default function ViewPurchasePayment() {
               <ReceiptLongIcon sx={{ fontSize: 48, color: "#94A3B8" }} />
 
               <Typography fontWeight={600} sx={{ mt: 1 }}>
-                No Payment Records Found
+                {t("viewPurchasePaymentNoRecords")}
               </Typography>
 
               <Typography variant="body2" color="text.secondary">
-                No payment transactions match your search.
+                {t("viewPurchasePaymentNoMatchingRecords")}
               </Typography>
             </Box>
           ) : (
@@ -570,7 +609,9 @@ export default function ViewPurchasePayment() {
                 <Table sx={{ minWidth: 1600 }}>
                   <TableHead sx={{ bgcolor: "#F1F5F9" }}>
                     <TableRow>
-                      <TableCell sx={{ fontWeight: 700 }}>Sr.</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>
+                        {t("viewPurchasePaymentSerialNumber")}
+                      </TableCell>
 
                       {headers.map((heading) => (
                         <TableCell
@@ -583,7 +624,9 @@ export default function ViewPurchasePayment() {
                         >
                           <TableSortLabel
                             active={orderBy === heading.key}
-                            direction={orderBy === heading.key ? order : "asc"}
+                            direction={
+                              orderBy === heading.key ? order : "asc"
+                            }
                             onClick={() => HandleSort(heading.key)}
                           >
                             {heading.label}
@@ -591,9 +634,13 @@ export default function ViewPurchasePayment() {
                         </TableCell>
                       ))}
 
-                      <TableCell sx={{ fontWeight: 700 }}>Action</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>
+                        {t("viewPurchasePaymentAction")}
+                      </TableCell>
 
-                      <TableCell sx={{ fontWeight: 700 }}>Details</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>
+                        {t("viewPurchasePaymentDetails")}
+                      </TableCell>
                     </TableRow>
                   </TableHead>
 
@@ -603,7 +650,9 @@ export default function ViewPurchasePayment() {
                       const wholesaler = item.Wholesaler_ID || {};
                       const isExpanded = expandedRow === item._id;
 
-                      const remainingAmount = Number(po.Remaining_Amount || 0);
+                      const remainingAmount = Number(
+                        po.Remaining_Amount || 0,
+                      );
 
                       return (
                         <React.Fragment key={item._id}>
@@ -665,7 +714,9 @@ export default function ViewPurchasePayment() {
                               <Typography
                                 fontWeight={600}
                                 color={
-                                  remainingAmount > 0 ? "#DC2626" : "#16A34A"
+                                  remainingAmount > 0
+                                    ? "#DC2626"
+                                    : "#16A34A"
                                 }
                                 sx={{ whiteSpace: "nowrap" }}
                               >
@@ -676,7 +727,9 @@ export default function ViewPurchasePayment() {
                             {/* Payment Method */}
                             <TableCell>
                               <Chip
-                                label={item.Payment_Method || "-"}
+                                label={translatePaymentMethod(
+                                  item.Payment_Method,
+                                )}
                                 size="small"
                                 variant="outlined"
                                 sx={{ fontWeight: 600 }}
@@ -706,7 +759,9 @@ export default function ViewPurchasePayment() {
                             {/* Payment Status */}
                             <TableCell>
                               <Chip
-                                label={item.Payment_Status || "Unknown"}
+                                label={translateStatus(
+                                  item.Payment_Status || "Unknown",
+                                )}
                                 size="small"
                                 color={GetStatusColor(item.Payment_Status)}
                                 sx={{ fontWeight: 600, minWidth: 85 }}
@@ -739,11 +794,11 @@ export default function ViewPurchasePayment() {
                                     },
                                   }}
                                 >
-                                  Pay Now
+                                  {t("viewPurchasePaymentPayNow")}
                                 </Button>
                               ) : (
                                 <Chip
-                                  label="Fully Paid"
+                                  label={t("viewPurchasePaymentFullyPaid")}
                                   color="success"
                                   size="small"
                                   sx={{ fontWeight: 600 }}
@@ -753,11 +808,17 @@ export default function ViewPurchasePayment() {
 
                             {/* Details */}
                             <TableCell>
-                              <Tooltip title="View payment and wholesaler details">
+                              <Tooltip
+                                title={t(
+                                  "viewPurchasePaymentViewDetailsTooltip",
+                                )}
+                              >
                                 <IconButton
                                   size="small"
                                   onClick={() =>
-                                    setExpandedRow(isExpanded ? null : item._id)
+                                    setExpandedRow(
+                                      isExpanded ? null : item._id,
+                                    )
                                   }
                                 >
                                   {isExpanded ? (
@@ -786,7 +847,7 @@ export default function ViewPurchasePayment() {
                               >
                                 <Box sx={{ p: 3, bgcolor: "#F8FAFC" }}>
                                   <Typography fontWeight={700} sx={{ mb: 2 }}>
-                                    Payment Details
+                                    {t("viewPurchasePaymentDetailsHeading")}
                                   </Typography>
 
                                   <Box
@@ -805,7 +866,7 @@ export default function ViewPurchasePayment() {
                                         variant="caption"
                                         color="text.secondary"
                                       >
-                                        Payment ID
+                                        {t("viewPurchasePaymentPaymentID")}
                                       </Typography>
                                       <Typography
                                         variant="body2"
@@ -820,13 +881,15 @@ export default function ViewPurchasePayment() {
                                         variant="caption"
                                         color="text.secondary"
                                       >
-                                        Purchase Order Status
+                                        {t(
+                                          "viewPurchasePaymentPurchaseOrderStatus",
+                                        )}
                                       </Typography>
                                       <Typography
                                         variant="body2"
                                         fontWeight={600}
                                       >
-                                        {po.Status || "-"}
+                                        {translateStatus(po.Status)}
                                       </Typography>
                                     </Box>
 
@@ -835,13 +898,13 @@ export default function ViewPurchasePayment() {
                                         variant="caption"
                                         color="text.secondary"
                                       >
-                                        PO Payment Status
+                                        {t("viewPurchasePaymentPOPaymentStatus")}
                                       </Typography>
                                       <Typography
                                         variant="body2"
                                         fontWeight={600}
                                       >
-                                        {po.Payment_Status || "-"}
+                                        {translateStatus(po.Payment_Status)}
                                       </Typography>
                                     </Box>
 
@@ -850,7 +913,7 @@ export default function ViewPurchasePayment() {
                                         variant="caption"
                                         color="text.secondary"
                                       >
-                                        Subtotal
+                                        {t("viewPurchasePaymentSubtotal")}
                                       </Typography>
                                       <Typography
                                         variant="body2"
@@ -865,7 +928,7 @@ export default function ViewPurchasePayment() {
                                         variant="caption"
                                         color="text.secondary"
                                       >
-                                        Tax
+                                        {t("viewPurchasePaymentTax")}
                                       </Typography>
                                       <Typography
                                         variant="body2"
@@ -880,7 +943,7 @@ export default function ViewPurchasePayment() {
                                         variant="caption"
                                         color="text.secondary"
                                       >
-                                        Grand Total
+                                        {t("viewPurchasePaymentGrandTotal")}
                                       </Typography>
                                       <Typography
                                         variant="body2"
@@ -895,7 +958,7 @@ export default function ViewPurchasePayment() {
                                         variant="caption"
                                         color="text.secondary"
                                       >
-                                        Contact Person
+                                        {t("viewPurchasePaymentContactPerson")}
                                       </Typography>
                                       <Typography
                                         variant="body2"
@@ -910,7 +973,7 @@ export default function ViewPurchasePayment() {
                                         variant="caption"
                                         color="text.secondary"
                                       >
-                                        Mobile Number
+                                        {t("viewPurchasePaymentMobileNumber")}
                                       </Typography>
                                       <Typography
                                         variant="body2"
@@ -925,7 +988,7 @@ export default function ViewPurchasePayment() {
                                         variant="caption"
                                         color="text.secondary"
                                       >
-                                        Email
+                                        {t("email")}
                                       </Typography>
                                       <Typography
                                         variant="body2"
@@ -940,7 +1003,7 @@ export default function ViewPurchasePayment() {
                                         variant="caption"
                                         color="text.secondary"
                                       >
-                                        Address
+                                        {t("viewPurchasePaymentAddress")}
                                       </Typography>
                                       <Typography
                                         variant="body2"
@@ -955,7 +1018,7 @@ export default function ViewPurchasePayment() {
                                         variant="caption"
                                         color="text.secondary"
                                       >
-                                        GST Number
+                                        {t("viewPurchasePaymentGSTNumber")}
                                       </Typography>
                                       <Typography
                                         variant="body2"
@@ -970,7 +1033,7 @@ export default function ViewPurchasePayment() {
                                         variant="caption"
                                         color="text.secondary"
                                       >
-                                        Paid By
+                                        {t("viewPurchasePaymentPaidBy")}
                                       </Typography>
                                       <Typography
                                         variant="body2"
@@ -987,7 +1050,7 @@ export default function ViewPurchasePayment() {
                                         variant="caption"
                                         color="text.secondary"
                                       >
-                                        Notes
+                                        {t("viewPurchasePaymentNotes")}
                                       </Typography>
                                       <Typography
                                         variant="body2"
@@ -1002,7 +1065,7 @@ export default function ViewPurchasePayment() {
                                         variant="caption"
                                         color="text.secondary"
                                       >
-                                        PO Order Date
+                                        {t("viewPurchasePaymentPOOrderDate")}
                                       </Typography>
                                       <Typography
                                         variant="body2"
@@ -1017,13 +1080,17 @@ export default function ViewPurchasePayment() {
                                         variant="caption"
                                         color="text.secondary"
                                       >
-                                        Expected Delivery
+                                        {t(
+                                          "viewPurchasePaymentExpectedDelivery",
+                                        )}
                                       </Typography>
                                       <Typography
                                         variant="body2"
                                         fontWeight={600}
                                       >
-                                        {formatDate(po.Expected_Delivery_Date)}
+                                        {formatDate(
+                                          po.Expected_Delivery_Date,
+                                        )}
                                       </Typography>
                                     </Box>
                                   </Box>
@@ -1033,7 +1100,7 @@ export default function ViewPurchasePayment() {
                                     fontWeight={700}
                                     sx={{ mt: 3, mb: 1 }}
                                   >
-                                    Purchase Order Products
+                                    {t("viewPurchasePaymentProducts")}
                                   </Typography>
 
                                   {Array.isArray(po.Products) &&
@@ -1047,19 +1114,23 @@ export default function ViewPurchasePayment() {
                                         <TableHead sx={{ bgcolor: "#F1F5F9" }}>
                                           <TableRow>
                                             <TableCell sx={{ fontWeight: 700 }}>
-                                              Product
+                                              {t("product")}
                                             </TableCell>
                                             <TableCell sx={{ fontWeight: 700 }}>
-                                              Quantity
+                                              {t("quantity")}
                                             </TableCell>
                                             <TableCell sx={{ fontWeight: 700 }}>
-                                              Received
+                                              {t(
+                                                "viewPurchasePaymentReceived",
+                                              )}
                                             </TableCell>
                                             <TableCell sx={{ fontWeight: 700 }}>
-                                              Purchase Price
+                                              {t(
+                                                "viewPurchasePaymentPurchasePrice",
+                                              )}
                                             </TableCell>
                                             <TableCell sx={{ fontWeight: 700 }}>
-                                              Total
+                                              {t("viewPurchasePaymentTotal")}
                                             </TableCell>
                                           </TableRow>
                                         </TableHead>
@@ -1098,7 +1169,9 @@ export default function ViewPurchasePayment() {
                                       variant="body2"
                                       color="text.secondary"
                                     >
-                                      No product details available.
+                                      {t(
+                                        "viewPurchasePaymentNoProductDetails",
+                                      )}
                                     </Typography>
                                   )}
                                 </Box>
@@ -1121,6 +1194,7 @@ export default function ViewPurchasePayment() {
                 rowsPerPage={rowsPerPage}
                 onRowsPerPageChange={HandleChangeRowsPerPage}
                 rowsPerPageOptions={[5, 10, 25, 50]}
+                labelRowsPerPage={t("rowsPerPage")}
               />
             </>
           )}

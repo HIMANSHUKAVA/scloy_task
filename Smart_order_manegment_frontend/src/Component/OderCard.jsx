@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+
 import api from "../axiosInstance";
 import { io } from "socket.io-client";
 
@@ -17,10 +19,15 @@ import TrendingUpRoundedIcon from "@mui/icons-material/TrendingUpRounded";
 import CancelPresentationRoundedIcon from "@mui/icons-material/CancelPresentationRounded";
 
 export default function OderCard() {
+  const { t } = useTranslation();
+
+  
+
   const [deta, setdeta] = useState([]);
   const [loading, setloading] = useState(true);
 
-const api_url = import.meta.env.VITE_API_URL;
+  const api_url = import.meta.env.VITE_API_URL;
+
   // FETCH ORDERS
   const FetchOrders = useCallback(async () => {
     try {
@@ -55,7 +62,6 @@ const api_url = import.meta.env.VITE_API_URL;
   }, [FetchOrders, api_url]);
 
   // ORDER CALCULATIONS
-
   const totalOrders = deta.length;
 
   const pendingOrders = deta.filter(
@@ -87,11 +93,13 @@ const api_url = import.meta.env.VITE_API_URL;
     return (
       <Box sx={{ width: "100%", py: 3 }}>
         <Typography color="#64748b" fontSize={14}>
-          Loading order overview...
+          {t("orderOverviewLoading")}
         </Typography>
       </Box>
     );
   }
+
+  
 
   return (
     <Grid
@@ -104,7 +112,6 @@ const api_url = import.meta.env.VITE_API_URL;
       }}
     >
       {/* DELIVERY OVERVIEW */}
-
       <Grid size={{ xs: 12, md: 7 }}>
         <Card
           elevation={0}
@@ -149,11 +156,11 @@ const api_url = import.meta.env.VITE_API_URL;
                   fontWeight={800}
                   color="#111827"
                 >
-                  Order Fulfillment Overview
+                  {t("orderFulfillmentOverview")}
                 </Typography>
 
                 <Typography fontSize={11} color="#94a3b8">
-                  Delivered orders compared to total orders
+                  {t("orderDeliveredComparedToTotal")}
                 </Typography>
               </Box>
             </Stack>
@@ -168,7 +175,7 @@ const api_url = import.meta.env.VITE_API_URL;
               }}
             >
               <Typography fontSize={12} color="#475569" fontWeight={600}>
-                Delivered Orders
+                {t("orderDeliveredOrders")}
               </Typography>
 
               <Typography
@@ -200,7 +207,7 @@ const api_url = import.meta.env.VITE_API_URL;
             <Grid container spacing={{ xs: 1, sm: 2 }}>
               <Grid size={{ xs: 4 }}>
                 <Typography fontSize={11} color="#94a3b8">
-                  Total Orders
+                  {t("totalOrders")}
                 </Typography>
 
                 <Typography
@@ -214,7 +221,7 @@ const api_url = import.meta.env.VITE_API_URL;
 
               <Grid size={{ xs: 4 }}>
                 <Typography fontSize={11} color="#94a3b8">
-                  Delivered
+                  {t("orderDelivered")}
                 </Typography>
 
                 <Typography
@@ -228,7 +235,7 @@ const api_url = import.meta.env.VITE_API_URL;
 
               <Grid size={{ xs: 4 }}>
                 <Typography fontSize={11} color="#94a3b8">
-                  Pending
+                  {t("orderPending")}
                 </Typography>
 
                 <Typography
@@ -245,7 +252,6 @@ const api_url = import.meta.env.VITE_API_URL;
       </Grid>
 
       {/* CANCELLATION OVERVIEW */}
-
       <Grid size={{ xs: 12, md: 5 }}>
         <Card
           elevation={0}
@@ -290,11 +296,11 @@ const api_url = import.meta.env.VITE_API_URL;
                   fontWeight={800}
                   color="#111827"
                 >
-                  Cancellation Overview
+                  {t("orderCancellationOverview")}
                 </Typography>
 
                 <Typography fontSize={11} color="#94a3b8">
-                  Current cancellation request summary
+                  {t("orderCancellationSummary")}
                 </Typography>
               </Box>
             </Stack>
@@ -308,7 +314,7 @@ const api_url = import.meta.env.VITE_API_URL;
                 }}
               >
                 <Typography fontSize={12} color="#64748b">
-                  Awaiting Review
+                  {t("orderAwaitingReview")}
                 </Typography>
 
                 <Chip
@@ -332,7 +338,7 @@ const api_url = import.meta.env.VITE_API_URL;
                 }}
               >
                 <Typography fontSize={12} color="#64748b">
-                  Approved Requests
+                  {t("orderApprovedRequests")}
                 </Typography>
 
                 <Chip size="small" label={approvedRequests} color="success" />
@@ -348,7 +354,7 @@ const api_url = import.meta.env.VITE_API_URL;
                 }}
               >
                 <Typography fontSize={12} color="#64748b">
-                  Rejected Requests
+                  {t("orderRejectedRequests")}
                 </Typography>
 
                 <Chip size="small" label={rejectedRequests} color="error" />
@@ -359,8 +365,7 @@ const api_url = import.meta.env.VITE_API_URL;
                 color="#94a3b8"
                 sx={{ lineHeight: 1.7 }}
               >
-                Review pending cancellation requests directly from the orders
-                table.
+                {t("orderReviewCancellationRequests")}
               </Typography>
             </Stack>
           </CardContent>

@@ -1,6 +1,8 @@
+
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import AdminDrawer from "../Admin/AdminDrawer";
-import api from "../axiosInstance"
+import api from "../axiosInstance";
 import CreateOutlinedIcon from "@mui/icons-material/CreateOutlined";
 
 import Box from "@mui/material/Box";
@@ -25,6 +27,7 @@ import DialogActions from "@mui/material/DialogActions";
 import Divider from "@mui/material/Divider";
 import InputAdornment from "@mui/material/InputAdornment";
 import CircularProgress from "@mui/material/CircularProgress";
+
 import PageHeader from "../ReuseComponent/PageHeader";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
@@ -58,6 +61,8 @@ const PAGE_ROUTES = {
 };
 
 export default function Viewpurchase() {
+  const { t, i18n } = useTranslation();
+
   const [deta, setdeta] = useState([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
@@ -65,12 +70,32 @@ export default function Viewpurchase() {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [openDialog, setOpenDialog] = useState(false);
 
-  // Pagination State
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(5);
 
-  const api_url = import.meta.env.VITE_API_URL;
   const navigate = useNavigate();
+
+  const locale = i18n.language?.startsWith("hi")
+    ? "hi-IN"
+    : i18n.language?.startsWith("gu")
+      ? "gu-IN"
+      : "en-IN";
+
+  const formatDate = (date) => {
+    return date ? new Date(date).toLocaleDateString(locale) : "-";
+  };
+
+  const getStatusLabel = (status) => {
+    const statusMap = {
+      Draft: t("draft"),
+      Ordered: t("purchaseStatusOrdered"),
+      "Partially Received": t("purchaseStatusPartiallyReceived"),
+      Received: t("purchaseStatusReceived"),
+      Cancelled: t("purchaseStatusCancelled"),
+    };
+
+    return statusMap[status] || status || t("unknown");
+  };
 
   // Fetch Purchase Orders
   const ViewPurchaseOrder = useCallback(async () => {
@@ -78,38 +103,31 @@ export default function Viewpurchase() {
 
     try {
       const res = await api.get(`/purchase/viewpurchaseorder`);
-
       setdeta(res.data.data || []);
     } catch (error) {
-      
       if (error.response?.data?.code === "SESSION_REPLACED") {
         return;
       }
     } finally {
       setLoading(false);
     }
-  }, [api_url]);
+  }, []);
 
   useEffect(() => {
     ViewPurchaseOrder();
   }, [ViewPurchaseOrder]);
 
-  // Reset pagination when search or filter changes
   useEffect(() => {
     setPage(0);
   }, [search, filterStatus]);
 
   // Calculate Summary
   const totalOrders = deta.length;
-
   const draftOrders = deta.filter((item) => item.Status === "Draft").length;
-
   const orderedOrders = deta.filter((item) => item.Status === "Ordered").length;
-
   const partialOrders = deta.filter(
     (item) => item.Status === "Partially Received",
   ).length;
-
   const receivedOrders = deta.filter(
     (item) => item.Status === "Received",
   ).length;
@@ -136,11 +154,9 @@ export default function Viewpurchase() {
   // Pagination Data
   const paginatedOrders = useMemo(() => {
     const startIndex = page * rowsPerPage;
-
     return filteredOrders.slice(startIndex, startIndex + rowsPerPage);
   }, [filteredOrders, page, rowsPerPage]);
 
-  // Pagination Handlers
   const handleChangePage = (event, newPage) => {
     setPage(newPage);
   };
@@ -175,49 +191,44 @@ export default function Viewpurchase() {
     setOpenDialog(true);
   };
 
-  // Date Format
-  const formatDate = (date) => {
-    return date ? new Date(date).toLocaleDateString("en-IN") : "-";
-  };
-
   // Summary Cards
   const summaryCards = [
     {
-      title: "Total Orders",
+      title: t("totalOrders"),
       count: totalOrders,
-      subtitle: "All purchase orders",
+      subtitle: t("purchaseAllOrders"),
       icon: <ShoppingCartOutlinedIcon />,
       color: "#6554e8",
       bg: "#f0edff",
     },
     {
-      title: "Draft",
+      title: t("draft"),
       count: draftOrders,
-      subtitle: "Pending confirmation",
+      subtitle: t("purchasePendingConfirmation"),
       icon: <DescriptionOutlinedIcon />,
       color: "#757575",
       bg: "#f3f3f3",
     },
     {
-      title: "Ordered",
+      title: t("purchaseStatusOrdered"),
       count: orderedOrders,
-      subtitle: "Orders placed",
+      subtitle: t("purchaseOrdersPlaced"),
       icon: <LocalShippingOutlinedIcon />,
       color: "#2196f3",
       bg: "#eaf4ff",
     },
     {
-      title: "Partially Received",
+      title: t("purchaseStatusPartiallyReceived"),
       count: partialOrders,
-      subtitle: "Awaiting stock",
+      subtitle: t("purchaseAwaitingStock"),
       icon: <Inventory2OutlinedIcon />,
       color: "#ed8b00",
       bg: "#fff5e8",
     },
     {
-      title: "Received",
+      title: t("purchaseStatusReceived"),
       count: receivedOrders,
-      subtitle: "Completed orders",
+      subtitle: t("purchaseCompletedOrders"),
       icon: <CheckCircleOutlineIcon />,
       color: "#20a464",
       bg: "#eaf7ef",
@@ -227,12 +238,12 @@ export default function Viewpurchase() {
   // Cancel Purchase Order
   const handleCancel = async (id) => {
     const result = await Swal.fire({
-      title: "Cancel Purchase Order?",
-      text: "Are you sure you want to cancel this purchase order?",
+      title: t("purchaseCancelConfirmTitle"),
+      text: t("purchaseCancelConfirmMessage"),
       icon: "warning",
       showCancelButton: true,
-      confirmButtonText: "Yes, Cancel",
-      cancelButtonText: "Go Back",
+      confirmButtonText: t("purchaseYesCancel"),
+      cancelButtonText: t("goBack"),
       confirmButtonColor: "#dc2626",
       cancelButtonColor: "#64748b",
     });
@@ -242,12 +253,12 @@ export default function Viewpurchase() {
     try {
       const res = await api.put(
         `/purchase/cancelpurchaseorder/${id}`,
-        { Status: "Cancelled" }
+        { Status: "Cancelled" },
       );
 
       await Swal.fire({
-        title: "Cancelled!",
-        text: res.data.message || "Purchase Order cancelled successfully.",
+        title: t("purchaseCancelledTitle"),
+        text: res.data.message || t("purchaseCancelledSuccess"),
         icon: "success",
         confirmButtonColor: "#6554e8",
       });
@@ -258,10 +269,10 @@ export default function Viewpurchase() {
       await ViewPurchaseOrder();
     } catch (error) {
       Swal.fire({
-        title: "Cancellation Failed!",
+        title: t("purchaseCancellationFailed"),
         text:
           error.response?.data?.message ||
-          "Unable to cancel this purchase order.",
+          t("purchaseUnableToCancel"),
         icon: "error",
         confirmButtonColor: "#6554e8",
       });
@@ -278,20 +289,19 @@ export default function Viewpurchase() {
         }}
       >
         <PageHeader
-          title="Purchase Orders"
-          subtitle="Manage and monitor all your purchase orders"
+          title={t("purchaseOrdersPageTitle")}
+          subtitle={t("purchaseOrdersPageSubtitle")}
           backPath="/admin/home"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
-            { label: "purchase order", path: "/admin/viewpurchaseorder" },
+            { label: t("dashboard"), path: "/admin/home" },
+            {
+              label: t("purchaseOrder"),
+              path: "/admin/viewpurchaseorder",
+            },
           ]}
         />
 
-        {/* Header */}
         <Box sx={{ mb: 4 }}>
-
-
-          {/* Navigation Buttons */}
           <Box
             sx={{
               display: "flex",
@@ -314,7 +324,7 @@ export default function Viewpurchase() {
                 fontWeight: 600,
               }}
             >
-              View All Payment
+              {t("purchaseViewAllPayments")}
             </Button>
 
             <Button
@@ -330,7 +340,7 @@ export default function Viewpurchase() {
                 fontWeight: 600,
               }}
             >
-              View Payment By Supplier
+              {t("purchaseViewSupplierPayments")}
             </Button>
 
             <Button
@@ -346,7 +356,7 @@ export default function Viewpurchase() {
                 fontWeight: 600,
               }}
             >
-              Receive Stock
+              {t("purchaseReceiveStock")}
             </Button>
 
             <Button
@@ -362,7 +372,7 @@ export default function Viewpurchase() {
                 fontWeight: 600,
               }}
             >
-              Add Purchase Order
+              {t("purchaseAddPurchaseOrder")}
             </Button>
 
             <Button
@@ -377,81 +387,11 @@ export default function Viewpurchase() {
                 py: 1,
               }}
             >
-              Refresh
+              {t("refresh")}
             </Button>
           </Box>
         </Box>
 
-        {/* Summary Cards */}
-        {/* <Grid container spacing={2.5} sx={{ mb: 4 }}>
-          {summaryCards.map((card) => (
-            <Grid key={card.title} size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
-              <Paper
-                elevation={0}
-                sx={{
-                  p: 2.5,
-                  mt: 1,
-                  minHeight: 185,
-                  border: "1px solid #e9e9f2",
-                  borderRadius: 3,
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                  transition: "0.2s",
-                  "&:hover": {
-                    transform: "translateY(-3px)",
-                    boxShadow: "0 5px 18px rgba(0,0,0,0.06)",
-                  },
-                }}
-              >
-                <Box>
-                  <Typography
-                    color="text.secondary"
-                    fontWeight={600}
-                    fontSize={14}
-                  >
-                    {card.title}
-                  </Typography>
-
-                  <Typography
-                    variant="h3"
-                    fontWeight={700}
-                    color="#202044"
-                    sx={{ mt: 1 }}
-                  >
-                    {card.count}
-                  </Typography>
-
-                  <Typography
-                    color="text.secondary"
-                    fontSize={12}
-                    sx={{ mt: 0.5 }}
-                  >
-                    {card.subtitle}
-                  </Typography>
-                </Box>
-
-                <Box
-                  sx={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 2,
-                    bgcolor: card.bg,
-                    color: card.color,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    mt: 2,
-                  }}
-                >
-                  {card.icon}
-                </Box>
-              </Paper>
-            </Grid>
-          ))}
-        </Grid> */}
-
-        {/* Purchase Order Table Section */}
         <Paper
           elevation={0}
           sx={{
@@ -474,11 +414,11 @@ export default function Viewpurchase() {
           >
             <Box>
               <Typography fontWeight={800} fontSize={20} color="#191944">
-                All Purchase Orders
+                {t("purchaseAllPurchaseOrders")}
               </Typography>
 
               <Typography color="text.secondary" fontSize={13} sx={{ mt: 0.5 }}>
-                {filteredOrders.length} orders found
+                {t("purchaseOrdersFound", { count: filteredOrders.length })}
               </Typography>
             </Box>
 
@@ -492,7 +432,7 @@ export default function Viewpurchase() {
             >
               <TextField
                 size="small"
-                placeholder="Search PO or Supplier..."
+                placeholder={t("purchaseSearchPlaceholder")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 sx={{
@@ -516,7 +456,7 @@ export default function Viewpurchase() {
               <TextField
                 select
                 size="small"
-                label="Filter Status"
+                label={t("purchaseFilterStatus")}
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
                 sx={{
@@ -527,14 +467,18 @@ export default function Viewpurchase() {
                   },
                 }}
               >
-                <MenuItem value="All">All Status</MenuItem>
-                <MenuItem value="Draft">Draft</MenuItem>
-                <MenuItem value="Ordered">Ordered</MenuItem>
+                <MenuItem value="All">{t("allStatus")}</MenuItem>
+                <MenuItem value="Draft">{t("draft")}</MenuItem>
+                <MenuItem value="Ordered">{t("purchaseStatusOrdered")}</MenuItem>
                 <MenuItem value="Partially Received">
-                  Partially Received
+                  {t("purchaseStatusPartiallyReceived")}
                 </MenuItem>
-                <MenuItem value="Received">Received</MenuItem>
-                <MenuItem value="Cancelled">Cancelled</MenuItem>
+                <MenuItem value="Received">
+                  {t("purchaseStatusReceived")}
+                </MenuItem>
+                <MenuItem value="Cancelled">
+                  {t("purchaseStatusCancelled")}
+                </MenuItem>
               </TextField>
             </Box>
           </Box>
@@ -547,16 +491,16 @@ export default function Viewpurchase() {
               <TableHead>
                 <TableRow sx={{ bgcolor: "#eeecff" }}>
                   {[
-                    "PO Number",
-                    "Supplier",
-                    "Order Date",
-                    "Expected Delivery",
-                    "Products",
-                    "Ordered Qty",
-                    "Received Qty",
-                    "Pending Qty",
-                    "Status",
-                    "Action",
+                    t("purchasePONumber"),
+                    t("supplier"),
+                    t("orderDate"),
+                    t("expectedDeliveryDate"),
+                    t("purchaseProducts"),
+                    t("purchaseOrderedQty"),
+                    t("purchaseReceivedQty"),
+                    t("purchasePendingQty"),
+                    t("status"),
+                    t("action"),
                   ].map((heading) => (
                     <TableCell
                       key={heading}
@@ -578,9 +522,8 @@ export default function Viewpurchase() {
                   <TableRow>
                     <TableCell colSpan={10} align="center" sx={{ py: 6 }}>
                       <CircularProgress />
-
                       <Typography color="text.secondary" sx={{ mt: 2 }}>
-                        Loading purchase orders...
+                        {t("purchaseLoadingOrders")}
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -588,18 +531,13 @@ export default function Viewpurchase() {
                   <TableRow>
                     <TableCell colSpan={10} align="center" sx={{ py: 6 }}>
                       <ReceiptLongOutlinedIcon
-                        sx={{
-                          fontSize: 45,
-                          color: "#bdbdbd",
-                        }}
+                        sx={{ fontSize: 45, color: "#bdbdbd" }}
                       />
-
                       <Typography fontWeight={600} sx={{ mt: 1 }}>
-                        No Purchase Orders Found
+                        {t("purchaseNoOrdersFound")}
                       </Typography>
-
                       <Typography color="text.secondary" fontSize={13}>
-                        Try changing your search or status filter
+                        {t("purchaseChangeSearchOrFilter")}
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -621,10 +559,7 @@ export default function Viewpurchase() {
                         }}
                       >
                         <TableCell
-                          sx={{
-                            fontWeight: 700,
-                            whiteSpace: "nowrap",
-                          }}
+                          sx={{ fontWeight: 700, whiteSpace: "nowrap" }}
                         >
                           {item.PO_Number}
                         </TableCell>
@@ -633,7 +568,6 @@ export default function Viewpurchase() {
                           <Typography fontWeight={600}>
                             {item.Wholesaler_ID?.Wholesaler_Name || "-"}
                           </Typography>
-
                           <Typography color="text.secondary" fontSize={12}>
                             {item.Wholesaler_ID?.Company_Name || ""}
                           </Typography>
@@ -648,17 +582,13 @@ export default function Viewpurchase() {
                         </TableCell>
 
                         <TableCell>{item.Products?.length || 0}</TableCell>
-
                         <TableCell>{ordered}</TableCell>
-
                         <TableCell>{received}</TableCell>
 
                         <TableCell>
                           <Typography
                             fontWeight={700}
-                            color={
-                              pending > 0 ? "warning.main" : "success.main"
-                            }
+                            color={pending > 0 ? "warning.main" : "success.main"}
                           >
                             {pending}
                           </Typography>
@@ -666,13 +596,10 @@ export default function Viewpurchase() {
 
                         <TableCell>
                           <Chip
-                            label={item.Status}
+                            label={getStatusLabel(item.Status)}
                             color={statusColors[item.Status] || "default"}
                             size="small"
-                            sx={{
-                              fontWeight: 700,
-                              borderRadius: 1.5,
-                            }}
+                            sx={{ fontWeight: 700, borderRadius: 1.5 }}
                           />
                         </TableCell>
 
@@ -696,7 +623,7 @@ export default function Viewpurchase() {
                                 whiteSpace: "nowrap",
                               }}
                             >
-                              View
+                              {t("view")}
                             </Button>
 
                             {["Ordered", "Draft"].includes(item.Status) && (
@@ -715,7 +642,7 @@ export default function Viewpurchase() {
                                   )
                                 }
                               >
-                                Edit
+                                {t("edit")}
                               </Button>
                             )}
 
@@ -732,7 +659,7 @@ export default function Viewpurchase() {
                                   whiteSpace: "nowrap",
                                 }}
                               >
-                                Cancel
+                                {t("cancel")}
                               </Button>
                             )}
                           </Box>
@@ -745,7 +672,6 @@ export default function Viewpurchase() {
             </Table>
           </TableContainer>
 
-          {/* Pagination */}
           <TablePagination
             component="div"
             count={filteredOrders.length}
@@ -754,6 +680,10 @@ export default function Viewpurchase() {
             rowsPerPage={rowsPerPage}
             onRowsPerPageChange={handleChangeRowsPerPage}
             rowsPerPageOptions={[5, 10, 25, 50]}
+            labelRowsPerPage={t("rowsPerPage")}
+            labelDisplayedRows={({ from, to, count }) =>
+              t("paginationDisplayedRows", { from, to, count })
+            }
             sx={{
               borderTop: "1px solid #eeeeF4",
               ".MuiTablePagination-selectLabel, .MuiTablePagination-displayedRows":
@@ -773,7 +703,7 @@ export default function Viewpurchase() {
           maxWidth="md"
         >
           <DialogTitle sx={{ fontWeight: 800 }}>
-            Purchase Order Details
+            {t("purchaseOrderDetails")}
           </DialogTitle>
 
           <Divider />
@@ -783,9 +713,8 @@ export default function Viewpurchase() {
               <Grid container spacing={3}>
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <Typography color="text.secondary" fontSize={13}>
-                    PO Number
+                    {t("purchasePONumber")}
                   </Typography>
-
                   <Typography fontWeight={700}>
                     {selectedOrder.PO_Number}
                   </Typography>
@@ -793,11 +722,10 @@ export default function Viewpurchase() {
 
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <Typography color="text.secondary" fontSize={13}>
-                    Status
+                    {t("status")}
                   </Typography>
-
                   <Chip
-                    label={selectedOrder.Status}
+                    label={getStatusLabel(selectedOrder.Status)}
                     color={statusColors[selectedOrder.Status] || "default"}
                     size="small"
                   />
@@ -805,9 +733,8 @@ export default function Viewpurchase() {
 
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <Typography color="text.secondary" fontSize={13}>
-                    Order Date
+                    {t("orderDate")}
                   </Typography>
-
                   <Typography fontWeight={600}>
                     {formatDate(selectedOrder.Order_Date)}
                   </Typography>
@@ -815,9 +742,8 @@ export default function Viewpurchase() {
 
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <Typography color="text.secondary" fontSize={13}>
-                    Expected Delivery
+                    {t("expectedDeliveryDate")}
                   </Typography>
-
                   <Typography fontWeight={600}>
                     {formatDate(selectedOrder.Expected_Delivery_Date)}
                   </Typography>
@@ -825,37 +751,32 @@ export default function Viewpurchase() {
 
                 <Grid size={12}>
                   <Divider />
-
                   <Typography fontWeight={700} sx={{ mt: 1 }}>
-                    Supplier Information
+                    {t("purchaseSupplierInformation")}
                   </Typography>
 
                   <Typography sx={{ mt: 1 }}>
                     {selectedOrder.Wholesaler_ID?.Wholesaler_Name || "-"}
                   </Typography>
-
                   <Typography color="text.secondary" fontSize={13}>
                     {selectedOrder.Wholesaler_ID?.Company_Name || "-"}
                   </Typography>
-
                   <Typography color="text.secondary" fontSize={13}>
-                    Mobile: {selectedOrder.Wholesaler_ID?.Mobile_number || "-"}
+                    {t("mobileNumber")}:{" "}
+                    {selectedOrder.Wholesaler_ID?.Mobile_number || "-"}
                   </Typography>
-
                   <Typography color="text.secondary" fontSize={13}>
-                    Email: {selectedOrder.Wholesaler_ID?.Email || "-"}
+                    {t("email")}: {selectedOrder.Wholesaler_ID?.Email || "-"}
                   </Typography>
-
                   <Typography color="text.secondary" fontSize={13}>
-                    Address: {selectedOrder.Wholesaler_ID?.Address || "-"}
+                    {t("address")}: {selectedOrder.Wholesaler_ID?.Address || "-"}
                   </Typography>
                 </Grid>
 
                 <Grid size={12}>
                   <Divider />
-
                   <Typography fontWeight={700} sx={{ mt: 1, mb: 2 }}>
-                    Product Details
+                    {t("purchaseProductDetails")}
                   </Typography>
 
                   <TableContainer>
@@ -863,19 +784,16 @@ export default function Viewpurchase() {
                       <TableHead>
                         <TableRow sx={{ bgcolor: "#eeecff" }}>
                           <TableCell sx={{ fontWeight: 700 }}>
-                            Product
+                            {t("productName")}
                           </TableCell>
-
                           <TableCell sx={{ fontWeight: 700 }}>
-                            Ordered
+                            {t("purchaseOrdered")}
                           </TableCell>
-
                           <TableCell sx={{ fontWeight: 700 }}>
-                            Received
+                            {t("purchaseReceived")}
                           </TableCell>
-
                           <TableCell sx={{ fontWeight: 700 }}>
-                            Pending
+                            {t("purchasePending")}
                           </TableCell>
                         </TableRow>
                       </TableHead>
@@ -884,13 +802,10 @@ export default function Viewpurchase() {
                         {selectedOrder.Products?.map((product) => (
                           <TableRow key={product._id}>
                             <TableCell>{product.Product_Name}</TableCell>
-
                             <TableCell>{product.Quantity}</TableCell>
-
                             <TableCell>
                               {product.Received_Quantity || 0}
                             </TableCell>
-
                             <TableCell>
                               {Number(product.Quantity) -
                                 Number(product.Received_Quantity || 0)}
@@ -909,12 +824,9 @@ export default function Viewpurchase() {
             <Button
               variant="contained"
               onClick={() => setOpenDialog(false)}
-              sx={{
-                textTransform: "none",
-                borderRadius: 2,
-              }}
+              sx={{ textTransform: "none", borderRadius: 2 }}
             >
-              Close
+              {t("close")}
             </Button>
           </DialogActions>
         </Dialog>

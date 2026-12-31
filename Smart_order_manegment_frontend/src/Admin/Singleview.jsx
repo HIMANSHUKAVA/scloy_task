@@ -1,6 +1,8 @@
+
 import api from "../axiosInstance";
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
@@ -24,7 +26,7 @@ import ImageNotSupportedOutlinedIcon from "@mui/icons-material/ImageNotSupported
 import CategoryOutlinedIcon from "@mui/icons-material/CategoryOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircle";
-import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
+import StorefrontOutlinedIcon from "@mui/icons-material/Storefront";
 
 import AdminDrawer from "./AdminDrawer";
 import Swal from "sweetalert2";
@@ -34,6 +36,8 @@ const formatCurrency = (value) =>
   `₹${Number(value || 0).toLocaleString("en-IN")}`;
 
 export default function Singleview() {
+  const { t, i18n } = useTranslation();
+
   const [product, setProduct] = useState({});
   const [payment, setPayment] = useState({});
   const [loading, setLoading] = useState(true);
@@ -44,8 +48,14 @@ export default function Singleview() {
   const location = useLocation();
 
   const api_url = import.meta.env.VITE_API_URL;
-
   const isFromOrder = location.state?.from === "order";
+
+  const dateLocale =
+    i18n.language?.startsWith("hi")
+      ? "hi-IN"
+      : i18n.language?.startsWith("gu")
+        ? "gu-IN"
+        : "en-IN";
 
   // Fetch Product / Order Details
   const fetchProduct = useCallback(async () => {
@@ -59,16 +69,17 @@ export default function Singleview() {
         setProduct(res.data.deta || {});
         setPayment(res.data.payment || {});
       } else {
-        const res = await api.get(`/view/product/admin/single-product/${id}`);
+        const res = await api.get(
+          `/view/product/admin/single-product/${id}`,
+        );
 
         setProduct(res.data.data || {});
         setPayment({});
       }
     } catch (er) {
-      // console.log("FETCH ERROR:", er.response?.data || er.message);
       setError(true);
 
-      if (error.response?.data?.code === "SESSION_REPLACED") {
+      if (er.response?.data?.code === "SESSION_REPLACED") {
         return;
       }
     } finally {
@@ -82,14 +93,13 @@ export default function Singleview() {
 
   // Order Product Snapshot
   const orderProducts = product.products || [];
-  const firstOrderProduct = orderProducts[0] || {};
 
   // Display Values
+  const firstOrderProduct = orderProducts[0] || {};
+
   const displayName = isFromOrder
     ? firstOrderProduct.name
     : product.productName;
-
-  const displayPrice = isFromOrder ? firstOrderProduct.price : product.price;
 
   const imagePath = isFromOrder
     ? firstOrderProduct.image
@@ -105,9 +115,14 @@ export default function Singleview() {
   const stock = Number(product.stock || 0);
 
   const stockStatus =
-    stock <= 0 ? "Out of Stock" : stock <= 5 ? "Low Stock" : "In Stock";
+    stock <= 0
+      ? t("outOfStock")
+      : stock <= 5
+        ? t("lowStock")
+        : t("inStock");
 
-  const stockColor = stock <= 0 ? "error" : stock <= 5 ? "warning" : "success";
+  const stockColor =
+    stock <= 0 ? "error" : stock <= 5 ? "warning" : "success";
 
   // Copy SKU
   const handleCopy = async () => {
@@ -120,7 +135,7 @@ export default function Singleview() {
         toast: true,
         position: "top-end",
         icon: "success",
-        title: "SKU Copied",
+        title: t("skuCopied"),
         showConfirmButton: false,
         timer: 1500,
       });
@@ -129,7 +144,7 @@ export default function Singleview() {
         toast: true,
         position: "top-end",
         icon: "error",
-        title: "Unable to copy SKU",
+        title: t("unableToCopySku"),
         showConfirmButton: false,
         timer: 1500,
       });
@@ -162,7 +177,9 @@ export default function Singleview() {
           whiteSpace: "pre-wrap",
         }}
       >
-        {value !== undefined && value !== null && value !== "" ? value : "—"}
+        {value !== undefined && value !== null && value !== ""
+          ? value
+          : "—"}
       </Typography>
     </Box>
   );
@@ -212,7 +229,7 @@ export default function Singleview() {
         <Avatar
           sx={{
             bgcolor: bg,
-            color: color,
+            color,
             width: 48,
             height: 48,
             borderRadius: 2.5,
@@ -234,7 +251,6 @@ export default function Singleview() {
           py: 4,
         }}
       >
-        {/* Loading */}
         {loading ? (
           <Box
             sx={{
@@ -256,11 +272,11 @@ export default function Singleview() {
             }}
           >
             <Typography variant="h5" fontWeight={700}>
-              {isFromOrder ? "Order Not Found" : "Product Not Found"}
+              {isFromOrder ? t("orderNotFound") : t("productNotFound")}
             </Typography>
 
             <Typography color="text.secondary" sx={{ mt: 1 }}>
-              Unable to fetch details.
+              {t("unableToFetchDetails")}
             </Typography>
 
             <Button
@@ -268,17 +284,17 @@ export default function Singleview() {
               sx={{ mt: 3 }}
               onClick={() => navigate(-1)}
             >
-              Go Back
+              {t("goBack")}
             </Button>
           </Paper>
         ) : (
           <>
             <PageHeader
-              title={isFromOrder ? "Order Details" : "Product Details"}
+              title={isFromOrder ? t("orderDetails") : t("productDetails")}
               subtitle={
                 isFromOrder
-                  ? "View saved order and payment information"
-                  : "View product information"
+                  ? t("viewSavedOrderPaymentInformation")
+                  : t("viewProductInformation")
               }
               backPath={
                 isFromOrder ? "/admin/vieworder" : "/admin/view-product"
@@ -286,19 +302,19 @@ export default function Singleview() {
               breadcrumbs={
                 isFromOrder
                   ? [
-                      { label: "Dashboard", path: "/admin/home" },
-                      { label: "Orders", path: "/admin/vieworder" },
-                      { label: "Order Details" },
+                      { label: t("dashboard"), path: "/admin/home" },
+                      { label: t("orders"), path: "/admin/vieworder" },
+                      { label: t("orderDetails") },
                     ]
                   : [
-                      { label: "Dashboard", path: "/admin/home" },
-                      { label: "Products", path: "/admin/view-product" },
-                      { label: "Product Details" },
+                      { label: t("dashboard"), path: "/admin/home" },
+                      { label: t("products"), path: "/admin/view-product" },
+                      { label: t("productDetails") },
                     ]
               }
             />
 
-            {/* Page Header */}
+            {/* Page Heading */}
             <Stack
               direction={{ xs: "column", sm: "row" }}
               spacing={2}
@@ -323,7 +339,9 @@ export default function Singleview() {
 
                 <Box>
                   <Typography variant="h4" fontWeight={800} color="#172554">
-                    {isFromOrder ? "Order Overview" : "Product Overview"}
+                    {isFromOrder
+                      ? t("orderOverview")
+                      : t("productOverview")}
                   </Typography>
 
                   <Typography
@@ -332,8 +350,8 @@ export default function Singleview() {
                     sx={{ mt: 0.5 }}
                   >
                     {isFromOrder
-                      ? `Order Number: ${product.orderNumber || "—"}`
-                      : "Complete product information and inventory details"}
+                      ? `${t("orderNumber")}: ${product.orderNumber || "—"}`
+                      : t("completeProductInventoryDetails")}
                   </Typography>
                 </Box>
               </Stack>
@@ -345,9 +363,9 @@ export default function Singleview() {
                 <>
                   <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                     <OverviewCard
-                      title="Order Subtotal"
+                      title={t("orderSubtotal")}
                       value={formatCurrency(payment.Subtotal)}
-                      subtitle="Saved order subtotal"
+                      subtitle={t("savedOrderSubtotal")}
                       icon={<CurrencyRupeeIcon />}
                       color="#4f46e5"
                       bg="#eef2ff"
@@ -356,9 +374,9 @@ export default function Singleview() {
 
                   <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                     <OverviewCard
-                      title="Tax Amount"
+                      title={t("taxAmount")}
                       value={formatCurrency(payment.Tax_Amount)}
-                      subtitle={`${payment.Tax ?? 0}% tax`}
+                      subtitle={`${payment.Tax ?? 0}% ${t("tax")}`}
                       icon={<PercentIcon />}
                       color="#d97706"
                       bg="#fffbeb"
@@ -367,9 +385,9 @@ export default function Singleview() {
 
                   <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                     <OverviewCard
-                      title="Grand Total"
+                      title={t("grandTotal")}
                       value={formatCurrency(payment.Grand_Total)}
-                      subtitle="Total payable amount"
+                      subtitle={t("totalPayableAmount")}
                       icon={<CurrencyRupeeIcon />}
                       color="#0891b2"
                       bg="#ecfeff"
@@ -378,9 +396,9 @@ export default function Singleview() {
 
                   <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                     <OverviewCard
-                      title="Payment Status"
+                      title={t("paymentStatus")}
                       value={payment.Payment_Status || "—"}
-                      subtitle="Payment information"
+                      subtitle={t("paymentInformation")}
                       icon={<CheckCircleOutlineIcon />}
                       color="#16a34a"
                       bg="#f0fdf4"
@@ -391,9 +409,9 @@ export default function Singleview() {
                 <>
                   <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                     <OverviewCard
-                      title="Product Price"
+                      title={t("productPrice")}
                       value={formatCurrency(product.price)}
-                      subtitle="Current selling price"
+                      subtitle={t("currentSellingPrice")}
                       icon={<CurrencyRupeeIcon />}
                       color="#4f46e5"
                       bg="#eef2ff"
@@ -402,7 +420,7 @@ export default function Singleview() {
 
                   <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                     <OverviewCard
-                      title="Available Stock"
+                      title={t("availableStock")}
                       value={stock}
                       subtitle={stockStatus}
                       icon={<Inventory2OutlinedIcon />}
@@ -413,9 +431,9 @@ export default function Singleview() {
 
                   <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                     <OverviewCard
-                      title="Product Tax"
+                      title={t("productTax")}
                       value={`${product.tax ?? 0}%`}
-                      subtitle="Applicable tax rate"
+                      subtitle={t("applicableTaxRate")}
                       icon={<PercentIcon />}
                       color="#d97706"
                       bg="#fffbeb"
@@ -429,7 +447,6 @@ export default function Singleview() {
             <Grid container spacing={3} sx={{ mt: 1 }}>
               {/* Left Column */}
               <Grid size={{ xs: 12, md: 8 }}>
-                {/* Information */}
                 <Paper
                   elevation={0}
                   sx={{
@@ -464,14 +481,14 @@ export default function Singleview() {
                           color="#172554"
                         >
                           {isFromOrder
-                            ? "Order Information"
-                            : "General Information"}
+                            ? t("orderInformation")
+                            : t("generalInformation")}
                         </Typography>
 
                         <Typography variant="caption" color="text.secondary">
                           {isFromOrder
-                            ? "Saved order details and product price snapshot"
-                            : "Basic product identification details"}
+                            ? t("savedOrderDetailsPriceSnapshot")
+                            : t("basicProductIdentificationDetails")}
                         </Typography>
                       </Box>
                     </Stack>
@@ -485,27 +502,30 @@ export default function Singleview() {
                           color="#334155"
                           sx={{ mb: 1 }}
                         >
-                          Order Details
+                          {t("orderDetails")}
                         </Typography>
 
                         <DetailItem
-                          label="Order Number"
+                          label={t("orderNumber")}
                           value={product.orderNumber}
                         />
 
-                        <DetailItem label="Order ID" value={product._id} />
+                        <DetailItem
+                          label={t("orderId")}
+                          value={product._id}
+                        />
 
                         <DetailItem
-                          label="Order Status"
+                          label={t("orderStatus")}
                           value={product.orderStatus}
                         />
 
                         <DetailItem
-                          label="Order Date"
+                          label={t("orderDate")}
                           value={
                             product.createdAt
                               ? new Date(product.createdAt).toLocaleString(
-                                  "en-IN",
+                                  dateLocale,
                                 )
                               : "—"
                           }
@@ -518,7 +538,7 @@ export default function Singleview() {
                           color="#334155"
                           sx={{ mb: 1 }}
                         >
-                          Ordered Products
+                          {t("orderedProducts")}
                         </Typography>
 
                         {orderProducts.map((item, index) => (
@@ -533,26 +553,26 @@ export default function Singleview() {
                             }}
                           >
                             <Typography fontWeight={700} color="#172554">
-                              {item.name || "Product"}
+                              {item.name || t("product")}
                             </Typography>
 
                             <DetailItem
-                              label="Product ID"
+                              label={t("productId")}
                               value={item.productId}
                             />
 
                             <DetailItem
-                              label="Price at Order Time"
+                              label={t("priceAtOrderTime")}
                               value={formatCurrency(item.price)}
                             />
 
                             <DetailItem
-                              label="Ordered Quantity"
+                              label={t("orderedQuantity")}
                               value={item.quantity}
                             />
 
                             <DetailItem
-                              label="Product Total"
+                              label={t("productTotal")}
                               value={formatCurrency(item.total)}
                             />
                           </Box>
@@ -560,7 +580,7 @@ export default function Singleview() {
                       </>
                     ) : (
                       <>
-                        {/* SKU Box */}
+                        {/* SKU */}
                         <Box
                           sx={{
                             p: 2,
@@ -583,7 +603,7 @@ export default function Singleview() {
                                 color="text.secondary"
                                 fontWeight={700}
                               >
-                                PRODUCT SKU
+                                {t("productSku").toUpperCase()}
                               </Typography>
 
                               <Typography
@@ -597,7 +617,7 @@ export default function Singleview() {
                               </Typography>
                             </Box>
 
-                            <Tooltip title="Copy SKU">
+                            <Tooltip title={t("copySku")}>
                               <IconButton
                                 onClick={handleCopy}
                                 sx={{
@@ -619,27 +639,33 @@ export default function Singleview() {
                               color="#334155"
                               sx={{ mb: 1 }}
                             >
-                              Product Details
+                              {t("productDetails")}
                             </Typography>
 
                             <DetailItem
-                              label="Product Name"
+                              label={t("productName")}
                               value={product.productName}
                             />
 
                             <DetailItem
-                              label="Category"
+                              label={t("category")}
                               value={product.category}
                             />
 
                             <DetailItem
-                              label="Sub Category"
+                              label={t("subCategory")}
                               value={product.subCategory}
                             />
 
-                            <DetailItem label="Brand" value={product.brand} />
+                            <DetailItem
+                              label={t("brand")}
+                              value={product.brand}
+                            />
 
-                            <DetailItem label="Unit" value={product.unit} />
+                            <DetailItem
+                              label={t("unit")}
+                              value={product.unit}
+                            />
                           </Grid>
 
                           <Grid size={{ xs: 12, sm: 6 }}>
@@ -648,21 +674,21 @@ export default function Singleview() {
                               color="#334155"
                               sx={{ mb: 1 }}
                             >
-                              Inventory & Pricing
+                              {t("inventoryAndPricing")}
                             </Typography>
 
                             <DetailItem
-                              label="Minimum Quantity"
+                              label={t("minimumQuantity")}
                               value={product.minQty}
                             />
 
                             <DetailItem
-                              label="Available Stock"
+                              label={t("availableStock")}
                               value={product.stock}
                             />
 
                             <DetailItem
-                              label="Price"
+                              label={t("price")}
                               value={
                                 product.price != null
                                   ? formatCurrency(product.price)
@@ -671,14 +697,16 @@ export default function Singleview() {
                             />
 
                             <DetailItem
-                              label="Tax"
+                              label={t("tax")}
                               value={
-                                product.tax != null ? `${product.tax}%` : "—"
+                                product.tax != null
+                                  ? `${product.tax}%`
+                                  : "—"
                               }
                             />
 
                             <DetailItem
-                              label="Discount Type"
+                              label={t("discountType")}
                               value={product.discountType}
                             />
                           </Grid>
@@ -714,14 +742,14 @@ export default function Singleview() {
                     <Box>
                       <Typography variant="h6" fontWeight={800} color="#172554">
                         {isFromOrder
-                          ? "Payment Information"
-                          : "Product Description"}
+                          ? t("paymentInformation")
+                          : t("productDescription")}
                       </Typography>
 
                       <Typography variant="caption" color="text.secondary">
                         {isFromOrder
-                          ? "Payment details associated with this order"
-                          : "Additional product information"}
+                          ? t("paymentDetailsAssociatedWithOrder")
+                          : t("additionalProductInformation")}
                       </Typography>
                     </Box>
                   </Stack>
@@ -731,54 +759,54 @@ export default function Singleview() {
                   {isFromOrder ? (
                     <>
                       <DetailItem
-                        label="Payment Status"
+                        label={t("paymentStatus")}
                         value={payment.Payment_Status}
                       />
 
                       <DetailItem
-                        label="Payment Subtotal"
+                        label={t("paymentSubtotal")}
                         value={formatCurrency(payment.Subtotal)}
                       />
 
                       <DetailItem
-                        label="Tax Rate"
+                        label={t("taxRate")}
                         value={`${payment.Tax ?? 0}%`}
                       />
 
                       <DetailItem
-                        label="Tax Amount"
+                        label={t("taxAmount")}
                         value={formatCurrency(payment.Tax_Amount)}
                       />
 
                       <DetailItem
-                        label="Grand Total"
+                        label={t("grandTotal")}
                         value={formatCurrency(payment.Grand_Total)}
                       />
 
                       <DetailItem
-                        label="Transaction ID"
+                        label={t("transactionId")}
                         value={payment.Transaction_ID}
                       />
 
                       <DetailItem
-                        label="Payment Date"
+                        label={t("paymentDate")}
                         value={
                           payment.Payment_Date
                             ? new Date(payment.Payment_Date).toLocaleString(
-                                "en-IN",
+                                dateLocale,
                               )
                             : "—"
                         }
                       />
 
                       <DetailItem
-                        label="Payment Record ID"
+                        label={t("paymentRecordId")}
                         value={payment._id}
                       />
 
                       {payment.Failure_Reason && (
                         <DetailItem
-                          label="Failure Reason"
+                          label={t("failureReason")}
                           value={payment.Failure_Reason}
                         />
                       )}
@@ -792,7 +820,7 @@ export default function Singleview() {
                         whiteSpace: "pre-wrap",
                       }}
                     >
-                      {product.description || "No description available."}
+                      {product.description || t("noDescriptionAvailable")}
                     </Typography>
                   )}
                 </Paper>
@@ -813,11 +841,13 @@ export default function Singleview() {
                 >
                   <Box sx={{ p: 3 }}>
                     <Typography variant="h6" fontWeight={800} color="#172554">
-                      {isFromOrder ? "Ordered Product Image" : "Product Image"}
+                      {isFromOrder
+                        ? t("orderedProductImage")
+                        : t("productImage")}
                     </Typography>
 
                     <Typography variant="caption" color="text.secondary">
-                      Product visual preview
+                      {t("productVisualPreview")}
                     </Typography>
 
                     <Box
@@ -837,7 +867,7 @@ export default function Singleview() {
                         <Box
                           component="img"
                           src={imageUrl}
-                          alt={displayName || "Product"}
+                          alt={displayName || t("product")}
                           sx={{
                             width: "100%",
                             height: "100%",
@@ -856,14 +886,14 @@ export default function Singleview() {
                           />
 
                           <Typography variant="body2">
-                            No Product Image
+                            {t("noProductImage")}
                           </Typography>
                         </Stack>
                       )}
                     </Box>
 
                     <Typography fontWeight={700} color="#172554" sx={{ mt: 2 }}>
-                      {displayName || "Product"}
+                      {displayName || t("product")}
                     </Typography>
 
                     <Typography
@@ -877,7 +907,7 @@ export default function Singleview() {
                     >
                       {imagePath
                         ? String(imagePath).split("/").pop()
-                        : "No image uploaded"}
+                        : t("noImageUploaded")}
                     </Typography>
                   </Box>
                 </Paper>
@@ -907,19 +937,19 @@ export default function Singleview() {
                       </Avatar>
 
                       <Typography variant="h6" fontWeight={800} color="#172554">
-                        Order Summary
+                        {t("orderSummary")}
                       </Typography>
                     </Stack>
 
                     <Divider sx={{ mb: 2.5 }} />
 
                     <DetailItem
-                      label="Total Products"
+                      label={t("totalProducts")}
                       value={orderProducts.length}
                     />
 
                     <DetailItem
-                      label="Total Quantity"
+                      label={t("totalQuantity")}
                       value={orderProducts.reduce(
                         (sum, item) => sum + Number(item.quantity || 0),
                         0,
@@ -927,24 +957,24 @@ export default function Singleview() {
                     />
 
                     <DetailItem
-                      label="Order Status"
+                      label={t("orderStatus")}
                       value={product.orderStatus}
                     />
 
                     <DetailItem
-                      label="Payment Status"
+                      label={t("paymentStatus")}
                       value={payment.Payment_Status}
                     />
 
                     <Divider sx={{ my: 2.5 }} />
 
                     <DetailItem
-                      label="Subtotal"
+                      label={t("subtotal")}
                       value={formatCurrency(payment.Subtotal)}
                     />
 
                     <DetailItem
-                      label="Tax"
+                      label={t("tax")}
                       value={formatCurrency(payment.Tax_Amount)}
                     />
 
@@ -961,7 +991,7 @@ export default function Singleview() {
                         color="#166534"
                         fontWeight={600}
                       >
-                        Grand Total
+                        {t("grandTotal")}
                       </Typography>
 
                       <Typography
@@ -998,14 +1028,14 @@ export default function Singleview() {
                       </Avatar>
 
                       <Typography variant="h6" fontWeight={800} color="#172554">
-                        Stock Overview
+                        {t("stockOverview")}
                       </Typography>
                     </Stack>
 
                     <Divider sx={{ mb: 2.5 }} />
 
                     <Typography variant="body2" color="text.secondary">
-                      Current Availability
+                      {t("currentAvailability")}
                     </Typography>
 
                     <Stack
@@ -1031,14 +1061,17 @@ export default function Singleview() {
                     <Divider sx={{ my: 2.5 }} />
 
                     <DetailItem
-                      label="Minimum Quantity"
+                      label={t("minimumQuantity")}
                       value={product.minQty ?? "—"}
                     />
 
-                    <DetailItem label="Current Stock" value={stock} />
+                    <DetailItem
+                      label={t("currentStock")}
+                      value={stock}
+                    />
 
                     <DetailItem
-                      label="Product Status"
+                      label={t("productStatus")}
                       value={product.status || "—"}
                     />
 
@@ -1062,7 +1095,7 @@ export default function Singleview() {
                         color="#166534"
                         fontWeight={600}
                       >
-                        Inventory information updated
+                        {t("inventoryInformationUpdated")}
                       </Typography>
                     </Box>
                   </Paper>

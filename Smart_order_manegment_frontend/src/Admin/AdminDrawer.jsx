@@ -1,4 +1,9 @@
+
 import React, { useState, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useTheme } from "@mui/material/styles";
+
 import Box from "@mui/material/Box";
 import Drawer from "@mui/material/Drawer";
 import AppBar from "@mui/material/AppBar";
@@ -16,8 +21,10 @@ import Divider from "@mui/material/Divider";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import Badge from "@mui/material/Badge";
 import InputBase from "@mui/material/InputBase";
-import { useTheme } from "@mui/material/styles";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import FormControl from "@mui/material/FormControl";
+import Select from "@mui/material/Select";
+import MenuItem from "@mui/material/MenuItem";
+
 import PaymentOutlinedIcon from "@mui/icons-material/PaymentOutlined";
 import MenuIcon from "@mui/icons-material/Menu";
 import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
@@ -31,16 +38,32 @@ import PhoneIcon from "@mui/icons-material/Phone";
 import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
 import ShoppingCartCheckoutIcon from "@mui/icons-material/ShoppingCartCheckout";
 import PaymentIcon from "@mui/icons-material/Payment";
+import ConfirmationNumberOutlinedIcon from "@mui/icons-material/ConfirmationNumberOutlined";
+
 import api from "../axiosInstance";
 import Swal from "sweetalert2";
-import axios from "axios";
-import ConfirmationNumberOutlinedIcon from "@mui/icons-material/ConfirmationNumberOutlined";
+
 const drawerWidth = 260;
 const collapsedWidth = 82;
 
 export default function AdminDrawer({ children }) {
   const [expanded, setExpanded] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const { t, i18n } = useTranslation();
+
+  const currentLanguage = (
+    i18n.resolvedLanguage ||
+    i18n.language ||
+    "en"
+  ).toLowerCase().split("-")[0];
+
+  const handleLanguageChange = async (event) => {
+    const selectedLanguage = event.target.value;
+
+    await i18n.changeLanguage(selectedLanguage);
+    localStorage.setItem("appLanguage", selectedLanguage);
+  };
 
   const theme = useTheme();
   const mobile = useMediaQuery(theme.breakpoints.down("md"));
@@ -52,78 +75,74 @@ export default function AdminDrawer({ children }) {
 
   const username = localStorage.getItem("username") || "Admin";
 
-  const api_url = import.meta.env.VITE_API_URL;
-
   const menuItems = [
     {
-      text: "Dashboard",
+      text: t("dashboard"),
       icon: <DashboardRoundedIcon />,
       to: "/admin/home",
     },
     {
-      text: "Products",
+      text: t("products"),
       icon: <Inventory2RoundedIcon />,
       to: "/admin/view-product",
     },
     {
-      text: "Orders",
+      text: t("orders"),
       icon: <ShoppingBagRoundedIcon />,
       to: "/admin/vieworder",
     },
     {
-      text: "Contects",
+      text: t("contacts"),
       icon: <PhoneIcon />,
       to: "/admin/contectsreq",
     },
     {
-      text: "Users",
+      text: t("users"),
       icon: <PeopleAltIcon />,
       to: "/admin/viewuser",
     },
     {
-      text: "Wholesellar",
+      text: t("wholesellers"),
       icon: <PeopleAltIcon />,
       to: "/admin/viewsellar",
     },
     {
-      text: "View Purchase Order",
+      text: t("viewPurchaseOrder"),
       icon: <ShoppingCartCheckoutIcon />,
       to: "/admin/viewpurchaseorder",
     },
     {
-      text: "user payment list",
+      text: t("userPaymentList"),
       icon: <PaymentIcon />,
       to: "/admin/viewpayment",
     },
     {
-      text: "view invoice",
+      text: t("viewInvoice"),
       icon: <PeopleAltIcon />,
       to: "/admin/viewinvoice",
     },
     {
-      text: "Business Expenses",
+      text: t("businessExpenses"),
       icon: <PaymentOutlinedIcon />,
       to: "/admin/expense",
     },
-
     {
-      text: "Order Review",
+      text: t("orderReview"),
       to: "/admin/viewreview",
       icon: <PeopleAltIcon />,
     },
     {
-      text : "Coupans", 
-      to : "/admin/viewcoupan",
-      icon : <ConfirmationNumberOutlinedIcon/>
+      text: t("coupons"),
+      to: "/admin/viewcoupan",
+      icon: <ConfirmationNumberOutlinedIcon />,
     },
     {
-      text : "Return request",
-      to : "/admin/viewrequestbyadmin",
-      icon : <PaymentOutlinedIcon/>
-    }
+      text: t("returnRequest"),
+      to: "/admin/viewrequestbyadmin",
+      icon: <PaymentOutlinedIcon />,
+    },
   ];
 
-  // Close mobile drawer and restore focus
   const handleMobileDrawerClose = () => {
     setMobileOpen(false);
 
@@ -132,16 +151,15 @@ export default function AdminDrawer({ children }) {
     });
   };
 
-  // Logout
   const handleLogout = async () => {
     const result = await Swal.fire({
-      title: "Logout?",
-      text: "Are you sure you want to logout?",
+      title: t("logoutConfirmTitle"),
+      text: t("logoutConfirmText"),
       icon: "warning",
       showCancelButton: true,
       confirmButtonColor: "#dc2626",
-      confirmButtonText: "Yes, Logout",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("yesLogout"),
+      cancelButtonText: t("cancel"),
     });
 
     if (result.isConfirmed) {
@@ -156,18 +174,16 @@ export default function AdminDrawer({ children }) {
         navigate("/");
 
         Swal.fire({
-          title: "Logged Out",
-          text: "You have successfully logged out.",
+          title: t("loggedOut"),
+          text: t("loggedOutSuccess"),
           icon: "success",
           timer: 1500,
           showConfirmButton: false,
         });
       } catch (error) {
-        void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiTG9nb3V0IEVycm9yOiIsIGVycm9yKQ==__*/;
-
         Swal.fire({
-          title: "Logout Failed",
-          text: "Unable to logout. Please try again.",
+          title: t("logoutFailed"),
+          text: t("logoutError"),
           icon: "error",
         });
       }
@@ -191,7 +207,6 @@ export default function AdminDrawer({ children }) {
       }}
     >
       {/* Logo */}
-
       <Box
         sx={{
           height: 76,
@@ -220,7 +235,7 @@ export default function AdminDrawer({ children }) {
             </Typography>
 
             <Typography fontSize={10} color="#9ca3af">
-              ADMINISTRATION
+              {t("administration")}
             </Typography>
           </Box>
         )}
@@ -231,7 +246,7 @@ export default function AdminDrawer({ children }) {
           <IconButton
             onClick={handleMobileDrawerClose}
             sx={{ color: "#fff", ml: "auto" }}
-            aria-label="Close navigation drawer"
+            aria-label={t("closeNavigation")}
           >
             <ChevronLeftRoundedIcon />
           </IconButton>
@@ -241,7 +256,6 @@ export default function AdminDrawer({ children }) {
       <Divider sx={{ borderColor: "#293548" }} />
 
       {/* Navigation */}
-
       <Box sx={{ px: 1.5, mt: 1 }}>
         {(expanded || mobile) && (
           <Typography
@@ -254,7 +268,7 @@ export default function AdminDrawer({ children }) {
               letterSpacing: 1.5,
             }}
           >
-            MAIN MENU
+            {t("mainMenu")}
           </Typography>
         )}
 
@@ -284,14 +298,12 @@ export default function AdminDrawer({ children }) {
                       background: active
                         ? "linear-gradient(100deg, #4f46e5, #6366f1)"
                         : "transparent",
-
-                      justifyContent: expanded || mobile ? "initial" : "center",
-
+                      justifyContent:
+                        expanded || mobile ? "initial" : "center",
                       "&:hover": {
                         background: active ? "#4f46e5" : "#1f2937",
                         color: "#fff",
                       },
-
                       transition: "all 0.2s",
                     }}
                   >
@@ -329,7 +341,6 @@ export default function AdminDrawer({ children }) {
       <Box sx={{ flexGrow: 1 }} />
 
       {/* Logout */}
-
       <Divider sx={{ borderColor: "#293548" }} />
 
       <Box sx={{ p: 1.5 }}>
@@ -341,7 +352,6 @@ export default function AdminDrawer({ children }) {
             minHeight: 48,
             justifyContent: expanded || mobile ? "initial" : "center",
             px: 1.8,
-
             "&:hover": {
               background: "#3f1d25",
             },
@@ -359,7 +369,7 @@ export default function AdminDrawer({ children }) {
 
           {(expanded || mobile) && (
             <ListItemText
-              primary="Logout"
+              primary={t("logout")}
               slotProps={{
                 primary: {
                   sx: {
@@ -378,7 +388,6 @@ export default function AdminDrawer({ children }) {
   return (
     <Box sx={{ display: "flex", minHeight: "100vh" }}>
       {/* Top Navbar */}
-
       <AppBar
         position="fixed"
         elevation={0}
@@ -394,7 +403,7 @@ export default function AdminDrawer({ children }) {
         <Toolbar sx={{ minHeight: "76px !important", px: 3 }}>
           <IconButton
             ref={menuButtonRef}
-            aria-label="Open navigation menu"
+            aria-label={t("openNavigation")}
             onClick={() => {
               if (mobile) {
                 setMobileOpen(true);
@@ -413,7 +422,7 @@ export default function AdminDrawer({ children }) {
               fontSize={{ xs: 16, sm: 19 }}
               color="#111827"
             >
-              Welcome back, {username}
+              {t("welcomeBack")}, {username}
             </Typography>
 
             <Typography
@@ -421,12 +430,40 @@ export default function AdminDrawer({ children }) {
               color="#9ca3af"
               sx={{ display: { xs: "none", sm: "block" } }}
             >
-              Manage your business from one place
+              {t("manageBusiness")}
             </Typography>
           </Box>
 
-          {/* Search */}
+          {/* Language Dropdown */}
+          <FormControl
+            size="small"
+            sx={{
+              minWidth: { xs: 90, sm: 115 },
+              mr: { xs: 1, sm: 2 },
+              "& .MuiOutlinedInput-root": {
+                borderRadius: 2,
+                bgcolor: "#f8fafc",
+              },
+            }}
+          >
+            <Select
+              value={["en", "hi", "gu"].includes(currentLanguage)
+                ? currentLanguage
+                : "en"}
+              onChange={handleLanguageChange}
+              aria-label={t("language")}
+              sx={{
+                fontSize: 13,
+                fontWeight: 600,
+              }}
+            >
+              <MenuItem value="en">English</MenuItem>
+              <MenuItem value="gu">ગુજરાતી</MenuItem>
+              <MenuItem value="hi">हिन्दी</MenuItem>
+            </Select>
+          </FormControl>
 
+          {/* Search */}
           <Box
             sx={{
               display: { xs: "none", sm: "flex" },
@@ -442,15 +479,14 @@ export default function AdminDrawer({ children }) {
             <SearchRoundedIcon sx={{ color: "#9ca3af", fontSize: 20 }} />
 
             <InputBase
-              placeholder="Search..."
+              placeholder={t("search")}
               sx={{ ml: 1, fontSize: 13, width: "100%" }}
             />
           </Box>
 
           {/* Notifications */}
-
           <IconButton
-            aria-label="Notifications"
+            aria-label={t("notifications")}
             sx={{ color: "#64748b", mr: 1 }}
             onClick={() => {
               navigate("/admin/notification");
@@ -462,9 +498,8 @@ export default function AdminDrawer({ children }) {
           </IconButton>
 
           {/* Admin Profile */}
-
           <IconButton
-            aria-label="Edit admin profile"
+            aria-label={t("editAdminProfile")}
             onClick={() => {
               navigate("/admin/edit");
             }}
@@ -485,7 +520,6 @@ export default function AdminDrawer({ children }) {
       </AppBar>
 
       {/* Sidebar */}
-
       <Drawer
         variant={mobile ? "temporary" : "permanent"}
         open={mobile ? mobileOpen : true}
@@ -496,7 +530,6 @@ export default function AdminDrawer({ children }) {
         sx={{
           width: mobile ? drawerWidth : currentWidth,
           flexShrink: 0,
-
           "& .MuiDrawer-paper": {
             width: mobile ? drawerWidth : currentWidth,
             boxSizing: "border-box",
@@ -510,7 +543,6 @@ export default function AdminDrawer({ children }) {
       </Drawer>
 
       {/* Main Content */}
-
       <Box
         component="main"
         sx={{

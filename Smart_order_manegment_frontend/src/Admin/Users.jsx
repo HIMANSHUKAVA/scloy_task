@@ -1,5 +1,5 @@
-
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import api from "../axiosInstance";
 import Swal from "sweetalert2";
 
@@ -43,7 +43,8 @@ import DeleteRoundedIcon from "@mui/icons-material/DeleteRounded";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 
 export default function Users() {
-  // STATES
+  const { t } = useTranslation();
+
   const [deta, setdeta] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -64,7 +65,6 @@ export default function Users() {
 
   const [editLoading, setEditLoading] = useState(false);
 
-  // SORTING STATES
   const [order, setOrder] = useState("asc");
   const [orderBy, setOrderBy] = useState("username");
 
@@ -76,19 +76,17 @@ export default function Users() {
       const res = await api.get("/auth/admin/getdeta");
       setdeta(res.data.data || []);
     } catch (error) {
-      if (error.response?.data?.code === "SESSION_REPLACED") {
-        return;
-      }
+      if (error.response?.data?.code === "SESSION_REPLACED") return;
 
       Swal.fire(
-        "Error",
-        error.response?.data?.message || "Unable to fetch users",
+        t("error"),
+        error.response?.data?.message || t("unableToFetchUsers"),
         "error",
       );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     fetchUsers();
@@ -122,7 +120,7 @@ export default function Users() {
     });
   }, [deta, search, filterStatus]);
 
-  // SORTING FUNCTION
+  // SORTING
   const handleSort = (property) => {
     const isAscending = orderBy === property && order === "asc";
 
@@ -130,7 +128,6 @@ export default function Users() {
     setOrderBy(property);
   };
 
-  // SORTED USERS
   const sortedUsers = useMemo(() => {
     return [...filteredUsers].sort((a, b) => {
       let valueA;
@@ -167,13 +164,13 @@ export default function Users() {
   // DELETE USER
   const handleDelete = async (id) => {
     const result = await Swal.fire({
-      title: "Delete User?",
-      text: "This action cannot be undone!",
+      title: t("deleteUserQuestion"),
+      text: t("thisActionCannotBeUndone"),
       icon: "warning",
       showCancelButton: true,
       confirmButtonColor: "#dc2626",
-      confirmButtonText: "Yes, Delete",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("yesDelete"),
+      cancelButtonText: t("cancel"),
     });
 
     if (!result.isConfirmed) return;
@@ -209,12 +206,10 @@ export default function Users() {
         Math.ceil(filteredCount / rowperpage) - 1,
       );
 
-      if (page > lastPage) {
-        setpage(lastPage);
-      }
+      if (page > lastPage) setpage(lastPage);
 
       Swal.fire({
-        title: "Deleted!",
+        title: t("deleted"),
         text: res.data.message,
         icon: "success",
         timer: 1500,
@@ -222,8 +217,8 @@ export default function Users() {
       });
     } catch (error) {
       Swal.fire(
-        "Error!",
-        error.response?.data?.message || "Something went wrong",
+        t("error"),
+        error.response?.data?.message || t("somethingWentWrong"),
         "error",
       );
     }
@@ -248,7 +243,7 @@ export default function Users() {
       );
 
       Swal.fire({
-        title: "Status Updated",
+        title: t("statusUpdated"),
         text: res.data.message,
         icon: "success",
         timer: 1200,
@@ -256,8 +251,8 @@ export default function Users() {
       });
     } catch (error) {
       Swal.fire(
-        "Error",
-        error.response?.data?.message || "Unable to update status",
+        t("error"),
+        error.response?.data?.message || t("unableToUpdateStatus"),
         "error",
       );
     }
@@ -313,8 +308,8 @@ export default function Users() {
 
     if (!username || !email || !phone) {
       Swal.fire(
-        "Validation Error",
-        "All fields are required.",
+        t("validationError"),
+        t("allFieldsRequired"),
         "warning",
       );
       return;
@@ -324,8 +319,8 @@ export default function Users() {
 
     if (!emailRegex.test(email)) {
       Swal.fire(
-        "Invalid Email",
-        "Please enter a valid email address.",
+        t("invalidEmail"),
+        t("pleaseEnterValidEmailAddress"),
         "warning",
       );
       return;
@@ -333,8 +328,8 @@ export default function Users() {
 
     if (!/^[6-9][0-9]{9}$/.test(phone)) {
       Swal.fire(
-        "Invalid Phone Number",
-        "Enter a valid 10 digit Indian mobile number.",
+        t("invalidPhoneNumber"),
+        t("enterValid10DigitIndianMobileNumber"),
         "warning",
       );
       return;
@@ -369,20 +364,18 @@ export default function Users() {
       setSelectedUser(null);
 
       Swal.fire({
-        title: "Updated!",
-        text: res.data.message || "User details updated successfully.",
+        title: t("updated"),
+        text: res.data.message || t("userDetailsUpdatedSuccessfully"),
         icon: "success",
         timer: 1800,
         showConfirmButton: false,
       });
     } catch (error) {
-      if (error.response?.data?.code === "SESSION_REPLACED") {
-        return;
-      }
+      if (error.response?.data?.code === "SESSION_REPLACED") return;
 
       Swal.fire(
-        "Update Failed",
-        error.response?.data?.message || "Unable to update user details.",
+        t("updateFailed"),
+        error.response?.data?.message || t("unableToUpdateUserDetails"),
         "error",
       );
     } finally {
@@ -398,12 +391,7 @@ export default function Users() {
           minWidth: 0,
           minHeight: "100vh",
           boxSizing: "border-box",
-          p: {
-            xs: 1.5,
-            sm: 2.5,
-            md: 3,
-            lg: 4,
-          },
+          p: { xs: 1.5, sm: 2.5, md: 3, lg: 4 },
           background: "#f8fafc",
           overflowX: "hidden",
         }}
@@ -411,12 +399,11 @@ export default function Users() {
         <PageHeader
           backPath="/admin/home"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
-            { label: "view users" },
+            { label: t("dashboard"), path: "/admin/home" },
+            { label: t("viewUsers") },
           ]}
         />
 
-        {/* PAGE HEADER */}
         <Stack
           direction={{ xs: "column", sm: "row" }}
           spacing={2}
@@ -432,7 +419,7 @@ export default function Users() {
               fontWeight={800}
               color="#111827"
             >
-              User Management
+              {t("userManagement")}
             </Typography>
           </Box>
 
@@ -452,11 +439,10 @@ export default function Users() {
               color: "#475569",
             }}
           >
-            Refresh Data
+            {t("refreshData")}
           </Button>
         </Stack>
 
-        {/* USERS TABLE */}
         <Paper
           elevation={0}
           sx={{
@@ -467,7 +453,6 @@ export default function Users() {
             overflow: "hidden",
           }}
         >
-          {/* TABLE HEADER */}
           <Box sx={{ p: { xs: 2, sm: 2.5 } }}>
             <Stack
               direction={{ xs: "column", md: "row" }}
@@ -479,11 +464,11 @@ export default function Users() {
             >
               <Box>
                 <Typography fontSize={18} fontWeight={800} color="#111827">
-                  Registered Users
+                  {t("registeredUsers")}
                 </Typography>
 
                 <Typography fontSize={12} color="#94a3b8" sx={{ mt: 0.5 }}>
-                  Manage and monitor all user accounts
+                  {t("manageAndMonitorAllUserAccounts")}
                 </Typography>
               </Box>
 
@@ -491,7 +476,7 @@ export default function Users() {
                 <TextField
                   size="small"
                   fullWidth
-                  placeholder="Search name, email or phone..."
+                  placeholder={t("searchNameEmailOrPhone")}
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value);
@@ -533,9 +518,9 @@ export default function Users() {
                     },
                   }}
                 >
-                  <MenuItem value="All">All Status</MenuItem>
-                  <MenuItem value="Active">Active</MenuItem>
-                  <MenuItem value="Disabled">Disabled</MenuItem>
+                  <MenuItem value="All">{t("allStatus")}</MenuItem>
+                  <MenuItem value="Active">{t("activeAccount")}</MenuItem>
+                  <MenuItem value="Disabled">{t("disabledAccount")}</MenuItem>
                 </TextField>
               </Stack>
             </Stack>
@@ -543,7 +528,6 @@ export default function Users() {
 
           <Divider />
 
-          {/* TABLE DATA */}
           <TableContainer sx={{ overflowX: "auto" }}>
             <Table sx={{ minWidth: 950 }}>
               <TableHead>
@@ -560,7 +544,7 @@ export default function Users() {
                     },
                   }}
                 >
-                  <TableCell>SR NO.</TableCell>
+                  <TableCell>{t("serialNumber")}</TableCell>
 
                   <TableCell>
                     <TableSortLabel
@@ -568,7 +552,7 @@ export default function Users() {
                       direction={orderBy === "username" ? order : "asc"}
                       onClick={() => handleSort("username")}
                     >
-                      USER DETAILS
+                      {t("userDetails")}
                     </TableSortLabel>
                   </TableCell>
 
@@ -578,18 +562,17 @@ export default function Users() {
                       direction={orderBy === "email" ? order : "asc"}
                       onClick={() => handleSort("email")}
                     >
-                      EMAIL ADDRESS
+                      {t("emailAddress")}
                     </TableSortLabel>
                   </TableCell>
 
-                  {/* PHONE NUMBER COLUMN */}
                   <TableCell>
                     <TableSortLabel
                       active={orderBy === "Phone"}
                       direction={orderBy === "Phone" ? order : "asc"}
                       onClick={() => handleSort("Phone")}
                     >
-                      PHONE NUMBER
+                      {t("phoneNumber")}
                     </TableSortLabel>
                   </TableCell>
 
@@ -599,11 +582,11 @@ export default function Users() {
                       direction={orderBy === "isActive" ? order : "asc"}
                       onClick={() => handleSort("isActive")}
                     >
-                      ACCOUNT STATUS
+                      {t("accountStatus")}
                     </TableSortLabel>
                   </TableCell>
 
-                  <TableCell align="center">ACTIONS</TableCell>
+                  <TableCell align="center">{t("actions")}</TableCell>
                 </TableRow>
               </TableHead>
 
@@ -627,7 +610,7 @@ export default function Users() {
                         />
 
                         <Typography fontWeight={700} color="#475569">
-                          No Users Found
+                          {t("noUsersFound")}
                         </Typography>
 
                         <Typography
@@ -635,7 +618,7 @@ export default function Users() {
                           color="#94a3b8"
                           sx={{ mt: 0.5 }}
                         >
-                          Try changing your search or filter.
+                          {t("tryChangingSearchOrFilter")}
                         </Typography>
                       </Box>
                     </TableCell>
@@ -654,7 +637,6 @@ export default function Users() {
                           },
                         }}
                       >
-                        {/* SERIAL NUMBER */}
                         <TableCell>
                           <Typography
                             fontSize={13}
@@ -665,7 +647,6 @@ export default function Users() {
                           </Typography>
                         </TableCell>
 
-                        {/* USER DETAILS */}
                         <TableCell>
                           <Stack
                             direction="row"
@@ -695,13 +676,12 @@ export default function Users() {
                               </Typography>
 
                               <Typography fontSize={10} color="#94a3b8">
-                                Registered User
+                                {t("registeredUser")}
                               </Typography>
                             </Box>
                           </Stack>
                         </TableCell>
 
-                        {/* EMAIL */}
                         <TableCell>
                           <Stack
                             direction="row"
@@ -709,10 +689,7 @@ export default function Users() {
                             spacing={1}
                           >
                             <EmailRoundedIcon
-                              sx={{
-                                fontSize: 17,
-                                color: "#94a3b8",
-                              }}
+                              sx={{ fontSize: 17, color: "#94a3b8" }}
                             />
 
                             <Typography
@@ -725,7 +702,6 @@ export default function Users() {
                           </Stack>
                         </TableCell>
 
-                        {/* PHONE NUMBER */}
                         <TableCell>
                           <Stack
                             direction="row"
@@ -733,10 +709,7 @@ export default function Users() {
                             spacing={1}
                           >
                             <PhoneIphoneRoundedIcon
-                              sx={{
-                                fontSize: 17,
-                                color: "#94a3b8",
-                              }}
+                              sx={{ fontSize: 17, color: "#94a3b8" }}
                             />
 
                             <Typography
@@ -744,12 +717,11 @@ export default function Users() {
                               color={user.Phone ? "#475569" : "#94a3b8"}
                               sx={{ whiteSpace: "nowrap" }}
                             >
-                              {user.Phone || "Not Provided"}
+                              {user.Phone || t("notProvided")}
                             </Typography>
                           </Stack>
                         </TableCell>
 
-                        {/* STATUS */}
                         <TableCell>
                           <Stack
                             direction="row"
@@ -767,7 +739,11 @@ export default function Users() {
 
                             <Chip
                               size="small"
-                              label={user.isActive ? "Active" : "Disabled"}
+                              label={
+                                user.isActive
+                                  ? t("activeAccount")
+                                  : t("disabledAccount")
+                              }
                               sx={{
                                 fontWeight: 700,
                                 fontSize: 10,
@@ -779,14 +755,13 @@ export default function Users() {
                           </Stack>
                         </TableCell>
 
-                        {/* ACTIONS */}
                         <TableCell align="center">
                           <Stack
                             direction="row"
                             spacing={1}
                             sx={{ justifyContent: "center" }}
                           >
-                            <Tooltip title="Edit User">
+                            <Tooltip title={t("editUser")}>
                               <IconButton
                                 onClick={() => handleEdit(user)}
                                 size="small"
@@ -794,16 +769,14 @@ export default function Users() {
                                   bgcolor: "#eef2ff",
                                   color: "#4f46e5",
                                   borderRadius: 1.8,
-                                  "&:hover": {
-                                    bgcolor: "#c7d2fe",
-                                  },
+                                  "&:hover": { bgcolor: "#c7d2fe" },
                                 }}
                               >
                                 <EditRoundedIcon fontSize="small" />
                               </IconButton>
                             </Tooltip>
 
-                            <Tooltip title="Delete User">
+                            <Tooltip title={t("deleteUser")}>
                               <IconButton
                                 onClick={() => handleDelete(user._id)}
                                 size="small"
@@ -811,9 +784,7 @@ export default function Users() {
                                   bgcolor: "#fee2e2",
                                   color: "#dc2626",
                                   borderRadius: 1.8,
-                                  "&:hover": {
-                                    bgcolor: "#fecaca",
-                                  },
+                                  "&:hover": { bgcolor: "#fecaca" },
                                 }}
                               >
                                 <DeleteRoundedIcon fontSize="small" />
@@ -828,7 +799,6 @@ export default function Users() {
             </Table>
           </TableContainer>
 
-          {/* PAGINATION */}
           <Divider />
 
           <TablePagination
@@ -855,7 +825,6 @@ export default function Users() {
           />
         </Paper>
 
-        {/* EDIT USER DIALOG */}
         <Dialog
           open={editOpen}
           onClose={handleCloseEdit}
@@ -874,11 +843,11 @@ export default function Users() {
             <Typography
               sx={{ fontSize: 21, fontWeight: 800, color: "#111827" }}
             >
-              Edit User Details
+              {t("editUserDetails")}
             </Typography>
 
             <Typography sx={{ fontSize: 12, color: "#94a3b8", mt: 0.5 }}>
-              Update the selected user's information
+              {t("updateSelectedUserInformation")}
             </Typography>
           </DialogTitle>
 
@@ -886,43 +855,40 @@ export default function Users() {
 
           <DialogContent sx={{ pt: 3 }}>
             <Stack spacing={2.5}>
-              {/* USERNAME */}
               <Box>
                 <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 1 }}>
-                  Username
+                  {t("username")}
                 </Typography>
 
                 <TextField
                   fullWidth
                   size="small"
-                  placeholder="Enter username"
+                  placeholder={t("enterUsername")}
                   name="username"
                   value={editForm.username}
                   onChange={handleEditChange}
                 />
               </Box>
 
-              {/* EMAIL */}
               <Box>
                 <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 1 }}>
-                  Email Address
+                  {t("emailAddress")}
                 </Typography>
 
                 <TextField
                   fullWidth
                   size="small"
                   type="email"
-                  placeholder="Enter email address"
+                  placeholder={t("enterEmail")}
                   name="email"
                   value={editForm.email}
                   onChange={handleEditChange}
                 />
               </Box>
 
-              {/* PHONE NUMBER */}
               <Box>
                 <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 1 }}>
-                  Phone Number
+                  {t("phoneNumber")}
                 </Typography>
 
                 <TextField
@@ -930,7 +896,7 @@ export default function Users() {
                   size="small"
                   type="tel"
                   name="phone"
-                  placeholder="Enter 10 digit phone number"
+                  placeholder={t("enter10DigitIndianMobileNumber")}
                   value={editForm.phone}
                   onChange={handleEditChange}
                   slotProps={{
@@ -948,7 +914,7 @@ export default function Users() {
                       inputMode: "numeric",
                     },
                   }}
-                  helperText="Enter 10 digit Indian mobile number"
+                  helperText={t("enterValid10DigitIndianMobileNumber")}
                 />
               </Box>
             </Stack>
@@ -967,7 +933,7 @@ export default function Users() {
                 fontWeight: 700,
               }}
             >
-              Cancel
+              {t("cancel")}
             </Button>
 
             <Button
@@ -984,20 +950,17 @@ export default function Users() {
                 borderRadius: 2,
                 fontWeight: 700,
                 bgcolor: "#4f46e5",
-                "&:hover": {
-                  bgcolor: "#4338ca",
-                },
+                "&:hover": { bgcolor: "#4338ca" },
               }}
             >
-              {editLoading ? "Updating..." : "Save Changes"}
+              {editLoading ? t("updating") : t("saveChanges")}
             </Button>
           </DialogActions>
         </Dialog>
 
-        {/* FOOTER */}
         <Box sx={{ textAlign: "center", mt: 3, pb: 2 }}>
           <Typography fontSize={11} color="#94a3b8">
-            OrderFlow Admin Panel • User Management
+            {t("orderFlowAdminPanel")} • {t("userManagement")}
           </Typography>
         </Box>
       </Box>

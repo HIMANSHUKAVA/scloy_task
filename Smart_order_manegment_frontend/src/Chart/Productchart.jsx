@@ -1,10 +1,16 @@
+
 import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+
 import api from "../axiosInstance";
 
 import { BarChart } from "@mui/x-charts/BarChart";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
+
 export default function Productchart() {
+  const { t, i18n } = useTranslation();
+
   const [productchart, setproductchart] = useState([]);
 
   useEffect(() => {
@@ -14,12 +20,18 @@ export default function Productchart() {
         setproductchart(res.data.data);
       })
       .catch((error) => {
-        // console.log(error.message);
         if (error.response?.data?.code === "SESSION_REPLACED") {
           return;
         }
       });
   }, []);
+
+  const locale =
+    i18n.resolvedLanguage === "hi"
+      ? "hi-IN"
+      : i18n.resolvedLanguage === "gu"
+        ? "gu-IN"
+        : "en-IN";
 
   return (
     <Paper
@@ -31,7 +43,7 @@ export default function Productchart() {
       }}
     >
       <Typography variant="h6" fontWeight={700} mb={2}>
-        Product Price Analytics
+        {t("productPriceAnalytics")}
       </Typography>
 
       <BarChart
@@ -40,14 +52,15 @@ export default function Productchart() {
           {
             scaleType: "band",
             dataKey: "productName",
-            label: "Products",
+            label: t("products"),
           },
         ]}
         series={[
           {
             dataKey: "price",
-            label: "Product Price",
-            valueFormatter: (value) => `₹${value?.toLocaleString("en-IN")}`,
+            label: t("productPrice"),
+            valueFormatter: (value) =>
+              `₹${value?.toLocaleString(locale)}`,
           },
         ]}
         height={350}

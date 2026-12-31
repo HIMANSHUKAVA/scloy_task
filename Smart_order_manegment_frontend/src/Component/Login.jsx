@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
@@ -16,12 +17,13 @@ import LockIcon from "@mui/icons-material/Lock";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 
-import api from "../axiosInstance"
+import api from "../axiosInstance";
 import { Link, useNavigate } from "react-router-dom";
-import SnackBar from "./SnackBar";
 import Swal from "sweetalert2";
-
+import Auth from "../ReuseComponent/AuthLanguageDropdown"
 export default function Login() {
+  const { t } = useTranslation();
+
   const [deta, setdeta] = useState({
     email: "",
     password: "",
@@ -42,11 +44,6 @@ export default function Login() {
     });
   };
 
-  const api_url = import.meta.env.VITE_API_URL;
-
-  // console.log(api_url);
-  
-
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -56,40 +53,41 @@ export default function Login() {
     try {
       const res = await api.post(`/auth/login-check`, deta);
 
-      void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5sb2cocmVzKQ==__*/;
-      
-
       localStorage.setItem("username", res.data.data.username);
       localStorage.setItem("email", res.data.data.email);
       localStorage.setItem("role", res.data.data.role);
       localStorage.setItem("userId", res.data.data.id);
-      localStorage.setItem("numner",  res.data.data.number)
-
-
-
-      
-      
+      localStorage.setItem("numner", res.data.data.number);
 
       setdeta({
         email: "",
         password: "",
       });
 
-      Swal.fire("log in", res.data.message, "success");
+      Swal.fire(
+        t("loginSuccessTitle"),
+        res.data.message,
+        "success"
+      );
+
       if (res.data.data.role === "User") {
         navigate("/home");
       } else if (res.data.data.role === "Admin") {
         navigate("/admin/home");
       } else {
         localStorage.clear();
-        setError("Invalid user role");
+        setError(t("loginInvalidRole"));
       }
     } catch (error) {
-      setError(error.response?.data?.message || "Invalid email or password");
+      const errorMessage =
+        error.response?.data?.message || t("loginInvalidCredentials");
+
+      setError(errorMessage);
+
       Swal.fire({
         icon: "error",
-        title: "wrong...",
-        text: error.response?.data?.message || "Invalid email or password",
+        title: t("loginWrongTitle"),
+        text: errorMessage,
       });
     } finally {
       setLoading(false);
@@ -107,6 +105,7 @@ export default function Login() {
         py: 4,
       }}
     >
+      <Auth/>
       <Container maxWidth="sm">
         <Paper
           elevation={0}
@@ -137,11 +136,11 @@ export default function Login() {
             </Box>
 
             <Typography variant="h4" fontWeight={700} color="#172554">
-              Welcome Back
+              {t("loginWelcomeBack")}
             </Typography>
 
             <Typography color="text.secondary" sx={{ mt: 1 }}>
-              Login to your account to continue
+              {t("loginSubtitle")}
             </Typography>
           </Box>
 
@@ -154,14 +153,14 @@ export default function Login() {
             )}
 
             <Typography fontWeight={600} sx={{ mb: 1 }}>
-              Email Address
+              {t("loginEmailAddress")}
             </Typography>
 
             <TextField
               fullWidth
               type="email"
               name="email"
-              placeholder="Enter your email"
+              placeholder={t("loginEnterEmail")}
               value={deta.email}
               onChange={handleChange}
               required
@@ -178,14 +177,14 @@ export default function Login() {
             />
 
             <Typography fontWeight={600} sx={{ mb: 1 }}>
-              Password
+              {t("loginPassword")}
             </Typography>
 
             <TextField
               fullWidth
               type={showpassword ? "text" : "password"}
               name="password"
-              placeholder="Enter your password"
+              placeholder={t("loginEnterPassword")}
               value={deta.password}
               onChange={handleChange}
               required
@@ -203,7 +202,7 @@ export default function Login() {
                         type="button"
                         onClick={() => setshowpassword(!showpassword)}
                         edge="end"
-                        aria-label="Toggle password visibility"
+                        aria-label={t("loginTogglePasswordVisibility")}
                       >
                         {showpassword ? (
                           <VisibilityOffIcon />
@@ -234,7 +233,7 @@ export default function Login() {
                 },
               }}
             >
-              {loading ? "Logging in..." : "Login"}
+              {loading ? t("loginLoggingIn") : t("loginButton")}
             </Button>
           </Box>
 
@@ -243,7 +242,7 @@ export default function Login() {
             color="text.secondary"
             sx={{ mt: 3, textAlign: "center" }}
           >
-            Don't have an account?{" "}
+            {t("loginNoAccount")}{" "}
             <Box
               component={Link}
               to="/ragister"
@@ -256,15 +255,16 @@ export default function Login() {
                 },
               }}
             >
-              Register Now
+              {t("loginRegisterNow")}
             </Box>
           </Typography>
 
+          {/* Forgot Password Link */}
           <Typography
             color="text.secondary"
             sx={{ mt: 3, textAlign: "center" }}
           >
-            Forget Password?{" "}
+            {t("loginForgotPassword")}{" "}
             <Box
               component={Link}
               to="/forget"
@@ -277,11 +277,9 @@ export default function Login() {
                 },
               }}
             >
-              update now
+              {t("loginUpdateNow")}
             </Box>
           </Typography>
-
-        
         </Paper>
       </Container>
     </Box>

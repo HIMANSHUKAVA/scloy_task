@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+
 import api from "../axiosInstance";
 import Swal from "sweetalert2";
 
@@ -47,6 +49,8 @@ import CloseIcon from "@mui/icons-material/Close";
 import SwapVertIcon from "@mui/icons-material/SwapVert";
 
 export default function Allreview() {
+  const { t, i18n } = useTranslation();
+
   const primary = "#6366f1";
   const dark = "#111827";
   const muted = "#64748b";
@@ -68,7 +72,7 @@ export default function Allreview() {
   const [sortBy, setSortBy] = useState("createdAt");
   const [sortOrder, setSortOrder] = useState("desc");
 
-  // Fetch All Reviews
+  // FETCH ALL REVIEWS
   useEffect(() => {
     const fetchReviews = async () => {
       try {
@@ -76,23 +80,29 @@ export default function Allreview() {
 
         setreview(res.data.data || []);
       } catch (error) {
-        // console.log(error.response?.data?.message || error.message);
+        if (error.response?.data?.code === "SESSION_REPLACED") {
+          return;
+        }
 
-      if (error.response?.data?.code === "SESSION_REPLACED") {
-        return;
-      }
+        Swal.fire({
+          icon: "error",
+          title: t("error"),
+          text:
+            error.response?.data?.message || t("unableToFetchReviews"),
+          confirmButtonColor: primary,
+        });
       }
     };
 
     fetchReviews();
-  }, []);
+  }, [t]);
 
-  // Safe string conversion
+  // SAFE STRING CONVERSION
   const getText = (value) => {
     return String(value ?? "").toLowerCase();
   };
 
-  // Search and Status Filter
+  // SEARCH AND STATUS FILTER
   const filterorder = useMemo(() => {
     return review.filter((item) => {
       const search = serchtext.toLowerCase().trim();
@@ -106,13 +116,14 @@ export default function Allreview() {
         getText(item.productId?.sku).includes(search) ||
         getText(item.rating).includes(search);
 
-      const statusMatch = status === "All" || item.reviewStatus === status;
+      const statusMatch =
+        status === "All" || item.reviewStatus === status;
 
       return searchMatch && statusMatch;
     });
   }, [review, serchtext, status]);
 
-  // Sorting Function
+  // SORTING FUNCTION
   const sorteddeta = useMemo(() => {
     const result = [...filterorder];
 
@@ -162,16 +173,18 @@ export default function Allreview() {
     return result;
   }, [filterorder, sortBy, sortOrder]);
 
-  // Pagination
+  // PAGINATION
   const pagignetion = sorteddeta.slice(
     page * rowperpage,
-    page * rowperpage + rowperpage,
+    page * rowperpage + rowperpage
   );
 
-  // Change Sorting
+  // CHANGE SORTING
   const handleSort = (column) => {
     if (sortBy === column) {
-      setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
+      setSortOrder((prev) =>
+        prev === "asc" ? "desc" : "asc"
+      );
     } else {
       setSortBy(column);
       setSortOrder("asc");
@@ -180,27 +193,38 @@ export default function Allreview() {
     setpage(0);
   };
 
-  // Reset Page
+  // RESET PAGE
   useEffect(() => {
     setpage(0);
   }, [serchtext, status]);
 
-  // Date Formatter
+  // DATE FORMATTER
   const formatDate = (date) => {
-    if (!date) return "N/A";
+    if (!date) return t("notAvailable");
 
     const parsedDate = new Date(date);
 
-    if (Number.isNaN(parsedDate.getTime())) return "N/A";
+    if (Number.isNaN(parsedDate.getTime())) {
+      return t("notAvailable");
+    }
 
-    return parsedDate.toLocaleDateString("en-IN", {
+    const language = i18n.language?.split("-")[0];
+
+    const locale =
+      language === "gu"
+        ? "gu-IN"
+        : language === "hi"
+          ? "hi-IN"
+          : "en-IN";
+
+    return parsedDate.toLocaleDateString(locale, {
       day: "2-digit",
       month: "short",
       year: "numeric",
     });
   };
 
-  // Status Colors
+  // STATUS COLORS
   const getStatusColor = (value) => {
     if (value === "Visible") {
       return {
@@ -222,7 +246,15 @@ export default function Allreview() {
     };
   };
 
-  // Update Review Status
+  // STATUS TRANSLATION
+  const getStatusLabel = (value) => {
+    if (value === "Visible") return t("visible");
+    if (value === "Hidden") return t("hidden");
+
+    return t("notAvailable");
+  };
+
+  // UPDATE REVIEW STATUS
   const handleStatusUpdate = async (id, newStatus) => {
     const oldReview = review.find((item) => item._id === id);
 
@@ -231,24 +263,35 @@ export default function Allreview() {
     try {
       setupdatingId(id);
 
-      const res = await api.put(`/rating/admin/updatestatus/${id}`, {
-        status: newStatus,
-      });
+      const res = await api.put(
+        `/rating/admin/updatestatus/${id}`,
+        {
+          status: newStatus,
+        }
+      );
 
       setreview((prev) =>
         prev.map((item) =>
-          item._id === id ? { ...item, reviewStatus: newStatus } : item,
-        ),
+          item._id === id
+            ? { ...item, reviewStatus: newStatus }
+            : item
+        )
       );
 
       setsingldeta((prev) =>
-        prev?._id === id ? { ...prev, reviewStatus: newStatus } : prev,
+        prev?._id === id
+          ? { ...prev, reviewStatus: newStatus }
+          : prev
       );
 
       Swal.fire({
         icon: "success",
-        title: "Status Updated!",
-        text: res.data.message || `Review is now ${newStatus}.`,
+        title: t("statusUpdated"),
+        text:
+          res.data.message ||
+          t("reviewIsNowStatus", {
+            status: getStatusLabel(newStatus),
+          }),
         confirmButtonColor: primary,
         timer: 1800,
         showConfirmButton: false,
@@ -256,9 +299,10 @@ export default function Allreview() {
     } catch (error) {
       Swal.fire({
         icon: "error",
-        title: "Update Failed",
+        title: t("updateFailed"),
         text:
-          error.response?.data?.message || "Unable to update review status.",
+          error.response?.data?.message ||
+          t("unableToUpdateReviewStatus"),
         confirmButtonColor: primary,
       });
     } finally {
@@ -266,25 +310,29 @@ export default function Allreview() {
     }
   };
 
-  // Delete Review
+  // DELETE REVIEW
   const hadnldelete = async (id) => {
     const confirm = await Swal.fire({
-      title: "Delete Review?",
-      text: "This review will be permanently deleted.",
+      title: t("deleteReviewQuestion"),
+      text: t("reviewPermanentlyDeleted"),
       icon: "warning",
       showCancelButton: true,
       confirmButtonColor: "#ef4444",
       cancelButtonColor: "#64748b",
-      confirmButtonText: "Yes, Delete",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("yesDelete"),
+      cancelButtonText: t("cancel"),
     });
 
     if (!confirm.isConfirmed) return;
 
     try {
-      const res = await api.delete(`/rating/admin/deletereview/${id}`);
+      const res = await api.delete(
+        `/rating/admin/deletereview/${id}`
+      );
 
-      setreview((prev) => prev.filter((item) => item._id !== id));
+      setreview((prev) =>
+        prev.filter((item) => item._id !== id)
+      );
 
       if (singldeta?._id === id) {
         handlclosedialog();
@@ -292,28 +340,33 @@ export default function Allreview() {
 
       Swal.fire({
         icon: "success",
-        title: "Deleted!",
-        text: res.data.message || "Review deleted successfully.",
+        title: t("deleted"),
+        text:
+          res.data.message || t("reviewDeletedSuccessfully"),
         confirmButtonColor: primary,
       });
     } catch (error) {
       Swal.fire({
         icon: "error",
-        title: "Delete Failed",
-        text: error.response?.data?.message || "Unable to delete review.",
+        title: t("deleteFailed"),
+        text:
+          error.response?.data?.message ||
+          t("unableToDeleteReview"),
         confirmButtonColor: primary,
       });
     }
   };
 
-  // Fetch Single Review
+  // FETCH SINGLE REVIEW
   const handlselected = async (id) => {
     try {
       setloading(true);
       setdialog(true);
       setsingldeta(null);
 
-      const res = await api.get(`/rating/admin/singlereview/${id}`);
+      const res = await api.get(
+        `/rating/admin/singlereview/${id}`
+      );
 
       setsingldeta(res.data.data);
     } catch (error) {
@@ -321,8 +374,10 @@ export default function Allreview() {
 
       Swal.fire({
         icon: "error",
-        title: "Unable to Load Review",
-        text: error.response?.data?.message || "Something went wrong.",
+        title: t("unableToLoadReview"),
+        text:
+          error.response?.data?.message ||
+          t("somethingWentWrong"),
         confirmButtonColor: primary,
       });
     } finally {
@@ -335,7 +390,7 @@ export default function Allreview() {
     setsingldeta(null);
   };
 
-  // Sortable Heading
+  // SORTABLE HEADING
   const SortHeading = ({ label, column }) => (
     <TableSortLabel
       active={sortBy === column}
@@ -373,47 +428,67 @@ export default function Allreview() {
           <PageHeader
             backPath="/admin/home"
             breadcrumbs={[
-              { label: "Dashboard", path: "/admin/home" },
-              { label: "USER REVIEWS" },
+              {
+                label: t("dashboard"),
+                path: "/admin/home",
+              },
+              {
+                label: t("userReviews").toUpperCase(),
+              },
             ]}
           />
 
-          {/* Page Heading */}
+          {/* PAGE HEADING */}
           <Stack
             direction={{ xs: "column", sm: "row" }}
             sx={{
               mt: 3,
               mb: 3,
-              alignItems: { xs: "flex-start", sm: "center" },
+              alignItems: {
+                xs: "flex-start",
+                sm: "center",
+              },
               justifyContent: "space-between",
               gap: 2,
             }}
           >
             <Box>
-              <Typography variant="h5" fontWeight={800} color={dark}>
-                Customer Reviews
+              <Typography
+                variant="h5"
+                fontWeight={800}
+                color={dark}
+              >
+                {t("customerReviews")}
               </Typography>
 
-              <Typography variant="body2" color={muted} sx={{ mt: 0.5 }}>
-                Manage and monitor all customer feedback and ratings.
+              <Typography
+                variant="body2"
+                color={muted}
+                sx={{ mt: 0.5 }}
+              >
+                {t("manageCustomerFeedback")}
               </Typography>
             </Box>
 
             <Chip
               icon={<RateReviewIcon />}
-              label={`${review.length} Total Reviews`}
+              label={t("totalReviews", {
+                count: review.length,
+              })}
               sx={{
                 bgcolor: "#eef2ff",
                 color: primary,
                 fontWeight: 700,
                 borderRadius: 2,
                 height: 36,
-                "& .MuiChip-icon": { color: primary },
+                "& .MuiChip-icon": {
+                  color: primary,
+                },
               }}
             />
           </Stack>
 
-          {/* Main Table */}
+          {/* MAIN TABLE */}
           <Paper
             elevation={0}
             sx={{
@@ -423,39 +498,56 @@ export default function Allreview() {
               bgcolor: "#fff",
             }}
           >
-            {/* Search and Filter */}
+            {/* SEARCH AND FILTER */}
             <Box
               sx={{
                 p: { xs: 2, sm: 2.5 },
                 display: "flex",
-                alignItems: { xs: "stretch", sm: "center" },
+                alignItems: {
+                  xs: "stretch",
+                  sm: "center",
+                },
                 justifyContent: "space-between",
                 gap: 2,
                 flexWrap: "wrap",
               }}
             >
               <Box>
-                <Typography fontWeight={750} fontSize={16} color={dark}>
-                  All Reviews
+                <Typography
+                  fontWeight={750}
+                  fontSize={16}
+                  color={dark}
+                >
+                  {t("allReviews")}
                 </Typography>
 
                 <Typography variant="caption" color={muted}>
-                  View and manage customer feedback
+                  {t("viewManageCustomerFeedback")}
                 </Typography>
               </Box>
 
               <Stack
                 direction={{ xs: "column", sm: "row" }}
                 spacing={1.5}
-                sx={{ width: { xs: "100%", sm: "auto" } }}
+                sx={{
+                  width: {
+                    xs: "100%",
+                    sm: "auto",
+                  },
+                }}
               >
                 <TextField
                   size="small"
-                  placeholder="Search reviews..."
+                  placeholder={t("searchReviews")}
                   value={serchtext}
-                  onChange={(e) => setserchtext(e.target.value)}
+                  onChange={(e) =>
+                    setserchtext(e.target.value)
+                  }
                   sx={{
-                    minWidth: { xs: "100%", sm: 240 },
+                    minWidth: {
+                      xs: "100%",
+                      sm: 240,
+                    },
                     "& .MuiOutlinedInput-root": {
                       borderRadius: 2,
                     },
@@ -474,12 +566,22 @@ export default function Allreview() {
                 <FormControl size="small" sx={{ minWidth: 130 }}>
                   <Select
                     value={status}
-                    onChange={(e) => setstatus(e.target.value)}
+                    onChange={(e) =>
+                      setstatus(e.target.value)
+                    }
                     sx={{ borderRadius: 2 }}
                   >
-                    <MenuItem value="All">All Status</MenuItem>
-                    <MenuItem value="Visible">Visible</MenuItem>
-                    <MenuItem value="Hidden">Hidden</MenuItem>
+                    <MenuItem value="All">
+                      {t("allStatus")}
+                    </MenuItem>
+
+                    <MenuItem value="Visible">
+                      {t("visible")}
+                    </MenuItem>
+
+                    <MenuItem value="Hidden">
+                      {t("hidden")}
+                    </MenuItem>
                   </Select>
                 </FormControl>
               </Stack>
@@ -487,17 +589,23 @@ export default function Allreview() {
 
             <Divider />
 
-            {/* Reviews Table */}
+            {/* REVIEWS TABLE */}
             <TableContainer sx={{ overflowX: "auto" }}>
               <Table sx={{ minWidth: 1100 }}>
                 <TableHead>
                   <TableRow sx={{ bgcolor: "#f8fafc" }}>
                     <TableCell>
-                      <SortHeading label="CUSTOMER" column="username" />
+                      <SortHeading
+                        label={t("customer").toUpperCase()}
+                        column="username"
+                      />
                     </TableCell>
 
                     <TableCell>
-                      <SortHeading label="PRODUCT" column="productName" />
+                      <SortHeading
+                        label={t("product").toUpperCase()}
+                        column="productName"
+                      />
                     </TableCell>
 
                     <TableCell>
@@ -506,20 +614,29 @@ export default function Allreview() {
                         color="#64748b"
                         fontSize={11}
                       >
-                        REVIEW
+                        {t("review").toUpperCase()}
                       </Typography>
                     </TableCell>
 
                     <TableCell>
-                      <SortHeading label="RATING" column="rating" />
+                      <SortHeading
+                        label={t("rating").toUpperCase()}
+                        column="rating"
+                      />
                     </TableCell>
 
                     <TableCell>
-                      <SortHeading label="DATE" column="createdAt" />
+                      <SortHeading
+                        label={t("date").toUpperCase()}
+                        column="createdAt"
+                      />
                     </TableCell>
 
                     <TableCell>
-                      <SortHeading label="STATUS" column="reviewStatus" />
+                      <SortHeading
+                        label={t("status").toUpperCase()}
+                        column="reviewStatus"
+                      />
                     </TableCell>
 
                     <TableCell>
@@ -528,7 +645,7 @@ export default function Allreview() {
                         color="#64748b"
                         fontSize={11}
                       >
-                        ACTION
+                        {t("action").toUpperCase()}
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -547,7 +664,7 @@ export default function Allreview() {
                           },
                         }}
                       >
-                        {/* Customer */}
+                        {/* CUSTOMER */}
                         <TableCell>
                           <Stack
                             direction="row"
@@ -574,32 +691,40 @@ export default function Allreview() {
                                 fontSize={13}
                                 color={dark}
                               >
-                                {item.userId?.username || "Unknown User"}
+                                {item.userId?.username ||
+                                  t("unknownUser")}
                               </Typography>
 
-                              <Typography variant="caption" color={muted}>
+                              <Typography
+                                variant="caption"
+                                color={muted}
+                              >
                                 {item.userId?.email}
                               </Typography>
                             </Box>
                           </Stack>
                         </TableCell>
 
-                        {/* Product */}
+                        {/* PRODUCT */}
                         <TableCell>
                           <Typography
                             fontWeight={650}
                             fontSize={13}
                             color={dark}
                           >
-                            {item.productId?.productName || "N/A"}
+                            {item.productId?.productName ||
+                              t("notAvailable")}
                           </Typography>
 
-                          <Typography variant="caption" color={muted}>
+                          <Typography
+                            variant="caption"
+                            color={muted}
+                          >
                             SKU: {item.productId?.sku || "N/A"}
                           </Typography>
                         </TableCell>
 
-                        {/* Review */}
+                        {/* REVIEW */}
                         <TableCell sx={{ maxWidth: 190 }}>
                           <Typography
                             fontWeight={650}
@@ -607,7 +732,7 @@ export default function Allreview() {
                             noWrap
                             color={dark}
                           >
-                            {item.reviewTitle || "No Title"}
+                            {item.reviewTitle || t("noTitle")}
                           </Typography>
 
                           <Typography
@@ -621,11 +746,12 @@ export default function Allreview() {
                               whiteSpace: "nowrap",
                             }}
                           >
-                            {item.reviewDescription || "No Description"}
+                            {item.reviewDescription ||
+                              t("noDescription")}
                           </Typography>
                         </TableCell>
 
-                        {/* Rating */}
+                        {/* RATING */}
                         <TableCell>
                           <Stack spacing={0.4}>
                             <Rating
@@ -645,7 +771,7 @@ export default function Allreview() {
                           </Stack>
                         </TableCell>
 
-                        {/* Date */}
+                        {/* DATE */}
                         <TableCell>
                           <Typography
                             fontSize={12}
@@ -657,7 +783,7 @@ export default function Allreview() {
                           </Typography>
                         </TableCell>
 
-                        {/* Update Status */}
+                        {/* UPDATE STATUS */}
                         <TableCell>
                           <Stack
                             direction="row"
@@ -670,9 +796,14 @@ export default function Allreview() {
                               disabled={updatingId === item._id}
                             >
                               <Select
-                                value={item.reviewStatus || "Hidden"}
+                                value={
+                                  item.reviewStatus || "Hidden"
+                                }
                                 onChange={(e) =>
-                                  handleStatusUpdate(item._id, e.target.value)
+                                  handleStatusUpdate(
+                                    item._id,
+                                    e.target.value
+                                  )
                                 }
                                 sx={{
                                   borderRadius: 2,
@@ -697,7 +828,7 @@ export default function Allreview() {
                                 <MenuItem value="Visible">
                                   <Chip
                                     size="small"
-                                    label="Visible"
+                                    label={t("visible")}
                                     sx={{
                                       bgcolor: "#dcfce7",
                                       color: "#15803d",
@@ -709,7 +840,7 @@ export default function Allreview() {
                                 <MenuItem value="Hidden">
                                   <Chip
                                     size="small"
-                                    label="Hidden"
+                                    label={t("hidden")}
                                     sx={{
                                       bgcolor: "#fee2e2",
                                       color: "#dc2626",
@@ -729,17 +860,21 @@ export default function Allreview() {
                           </Stack>
                         </TableCell>
 
-                        {/* Actions */}
+                        {/* ACTIONS */}
                         <TableCell>
                           <Stack direction="row" spacing={0.5}>
-                            <Tooltip title="View Review">
+                            <Tooltip title={t("viewReview")}>
                               <IconButton
-                                onClick={() => handlselected(item._id)}
+                                onClick={() =>
+                                  handlselected(item._id)
+                                }
                                 sx={{
                                   color: primary,
                                   bgcolor: "#eef2ff",
                                   borderRadius: 2,
-                                  "&:hover": { bgcolor: "#e0e7ff" },
+                                  "&:hover": {
+                                    bgcolor: "#e0e7ff",
+                                  },
                                 }}
                                 size="small"
                               >
@@ -747,14 +882,18 @@ export default function Allreview() {
                               </IconButton>
                             </Tooltip>
 
-                            <Tooltip title="Delete Review">
+                            <Tooltip title={t("deleteReview")}>
                               <IconButton
-                                onClick={() => hadnldelete(item._id)}
+                                onClick={() =>
+                                  hadnldelete(item._id)
+                                }
                                 sx={{
                                   color: "#ef4444",
                                   bgcolor: "#fef2f2",
                                   borderRadius: 2,
-                                  "&:hover": { bgcolor: "#fee2e2" },
+                                  "&:hover": {
+                                    bgcolor: "#fee2e2",
+                                  },
                                 }}
                                 size="small"
                               >
@@ -767,17 +906,31 @@ export default function Allreview() {
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={7} align="center" sx={{ py: 7 }}>
+                      <TableCell
+                        colSpan={7}
+                        align="center"
+                        sx={{ py: 7 }}
+                      >
                         <RateReviewIcon
-                          sx={{ fontSize: 45, color: "#cbd5e1", mb: 1 }}
+                          sx={{
+                            fontSize: 45,
+                            color: "#cbd5e1",
+                            mb: 1,
+                          }}
                         />
 
-                        <Typography fontWeight={700} color={dark}>
-                          No Reviews Found
+                        <Typography
+                          fontWeight={700}
+                          color={dark}
+                        >
+                          {t("noReviewsFound")}
                         </Typography>
 
-                        <Typography variant="caption" color={muted}>
-                          Try changing your search or filter.
+                        <Typography
+                          variant="caption"
+                          color={muted}
+                        >
+                          {t("changeSearchOrFilter")}
                         </Typography>
                       </TableCell>
                     </TableRow>
@@ -786,20 +939,35 @@ export default function Allreview() {
               </Table>
             </TableContainer>
 
-            {/* Pagination */}
+            {/* PAGINATION */}
             <Divider />
 
             <TablePagination
               component="div"
               count={sorteddeta.length}
               page={page}
-              onPageChange={(e, newpage) => setpage(newpage)}
+              onPageChange={(e, newpage) =>
+                setpage(newpage)
+              }
               rowsPerPage={rowperpage}
               onRowsPerPageChange={(e) => {
-                setrowperpage(parseInt(e.target.value, 10));
+                setrowperpage(
+                  parseInt(e.target.value, 10)
+                );
                 setpage(0);
               }}
               rowsPerPageOptions={[4, 8, 12, 20]}
+              labelRowsPerPage={t("rowsPerPage")}
+              labelDisplayedRows={({ from, to, count }) =>
+                t("paginationDisplayedRows", {
+                  from,
+                  to,
+                  count:
+                    count !== -1
+                      ? count
+                      : t("moreThan", { count: to }),
+                })
+              }
               sx={{
                 "& .MuiTablePagination-toolbar": {
                   minHeight: 60,
@@ -809,7 +977,7 @@ export default function Allreview() {
             />
           </Paper>
 
-          {/* Single Review Dialog */}
+          {/* SINGLE REVIEW DIALOG */}
           <Dialog
             open={dialog}
             onClose={handlclosedialog}
@@ -824,7 +992,12 @@ export default function Allreview() {
               },
             }}
           >
-            <DialogTitle sx={{ p: 2.5, bgcolor: "#f8fafc" }}>
+            <DialogTitle
+              sx={{
+                p: 2.5,
+                bgcolor: "#f8fafc",
+              }}
+            >
               <Stack
                 direction="row"
                 sx={{
@@ -833,12 +1006,19 @@ export default function Allreview() {
                 }}
               >
                 <Box>
-                  <Typography fontWeight={800} fontSize={19} color={dark}>
-                    Review Details
+                  <Typography
+                    fontWeight={800}
+                    fontSize={19}
+                    color={dark}
+                  >
+                    {t("reviewDetails")}
                   </Typography>
 
-                  <Typography variant="caption" color={muted}>
-                    Complete customer feedback information
+                  <Typography
+                    variant="caption"
+                    color={muted}
+                  >
+                    {t("completeCustomerFeedback")}
                   </Typography>
                 </Box>
 
@@ -850,7 +1030,12 @@ export default function Allreview() {
 
             <Divider />
 
-            <DialogContent sx={{ p: 3, minHeight: 250 }}>
+            <DialogContent
+              sx={{
+                p: 3,
+                minHeight: 250,
+              }}
+            >
               {loading ? (
                 <Stack
                   sx={{
@@ -860,15 +1045,18 @@ export default function Allreview() {
                   }}
                   spacing={2}
                 >
-                  <CircularProgress size={35} sx={{ color: primary }} />
+                  <CircularProgress
+                    size={35}
+                    sx={{ color: primary }}
+                  />
 
                   <Typography color={muted} fontSize={13}>
-                    Loading review details...
+                    {t("loadingReviewDetails")}
                   </Typography>
                 </Stack>
               ) : singldeta ? (
                 <Stack spacing={3}>
-                  {/* Customer Information */}
+                  {/* CUSTOMER INFORMATION */}
                   <Box>
                     <Stack
                       direction="row"
@@ -876,16 +1064,25 @@ export default function Allreview() {
                       spacing={1}
                       mb={1.5}
                     >
-                      <PersonOutlineIcon sx={{ color: primary }} />
+                      <PersonOutlineIcon
+                        sx={{ color: primary }}
+                      />
 
-                      <Typography fontWeight={750} color={dark}>
-                        Customer Information
+                      <Typography
+                        fontWeight={750}
+                        color={dark}
+                      >
+                        {t("customerInformation")}
                       </Typography>
                     </Stack>
 
                     <Paper
                       variant="outlined"
-                      sx={{ p: 2, borderRadius: 2, bgcolor: "#fafbff" }}
+                      sx={{
+                        p: 2,
+                        borderRadius: 2,
+                        bgcolor: "#fafbff",
+                      }}
                     >
                       <Stack
                         direction="row"
@@ -907,23 +1104,34 @@ export default function Allreview() {
                         </Avatar>
 
                         <Box>
-                          <Typography fontWeight={750} color={dark}>
-                            {singldeta.userId?.username || "Unknown User"}
+                          <Typography
+                            fontWeight={750}
+                            color={dark}
+                          >
+                            {singldeta.userId?.username ||
+                              t("unknownUser")}
                           </Typography>
 
-                          <Typography fontWeight={750} color={dark}>
-                            {singldeta.userId?.email || "Unknown User"}
+                          <Typography
+                            fontWeight={750}
+                            color={dark}
+                          >
+                            {singldeta.userId?.email ||
+                              t("notAvailable")}
                           </Typography>
 
-                          <Typography variant="caption" color={muted}>
-                            Customer Review
+                          <Typography
+                            variant="caption"
+                            color={muted}
+                          >
+                            {t("customerReview")}
                           </Typography>
                         </Box>
                       </Stack>
                     </Paper>
                   </Box>
 
-                  {/* Product Information */}
+                  {/* PRODUCT INFORMATION */}
                   <Box>
                     <Stack
                       direction="row"
@@ -931,18 +1139,27 @@ export default function Allreview() {
                       spacing={1}
                       mb={1.5}
                     >
-                      <Inventory2OutlinedIcon sx={{ color: primary }} />
+                      <Inventory2OutlinedIcon
+                        sx={{ color: primary }}
+                      />
 
-                      <Typography fontWeight={750} color={dark}>
-                        Product Information
+                      <Typography
+                        fontWeight={750}
+                        color={dark}
+                      >
+                        {t("productInformation")}
                       </Typography>
                     </Stack>
                   </Box>
 
-                  {/* Rating and Feedback */}
+                  {/* RATING AND FEEDBACK */}
                   <Box>
-                    <Typography fontWeight={750} color={dark} mb={1.5}>
-                      Rating & Feedback
+                    <Typography
+                      fontWeight={750}
+                      color={dark}
+                      mb={1.5}
+                    >
+                      {t("ratingAndFeedback")}
                     </Typography>
 
                     <Paper
@@ -961,13 +1178,20 @@ export default function Allreview() {
                           justifyContent: "space-between",
                         }}
                       >
-                        <Typography fontWeight={700} color={dark}>
-                          Customer Rating
+                        <Typography
+                          fontWeight={700}
+                          color={dark}
+                        >
+                          {t("customerRating")}
                         </Typography>
 
                         <Chip
                           icon={
-                            <StarIcon sx={{ color: "#f59e0b !important" }} />
+                            <StarIcon
+                              sx={{
+                                color: "#f59e0b !important",
+                              }}
+                            />
                           }
                           label={`${singldeta.rating || 0} / 5`}
                           sx={{
@@ -979,7 +1203,9 @@ export default function Allreview() {
                       </Stack>
 
                       <Rating
-                        value={Number(singldeta.rating) || 0}
+                        value={
+                          Number(singldeta.rating) || 0
+                        }
                         readOnly
                         size="large"
                         sx={{ mt: 1 }}
@@ -992,7 +1218,7 @@ export default function Allreview() {
                         fontWeight={700}
                         color={muted}
                       >
-                        REVIEW TITLE
+                        {t("reviewTitle").toUpperCase()}
                       </Typography>
 
                       <Typography
@@ -1000,16 +1226,20 @@ export default function Allreview() {
                         color={dark}
                         sx={{ mt: 0.5 }}
                       >
-                        {singldeta.reviewTitle || "No Title"}
+                        {singldeta.reviewTitle ||
+                          t("noTitle")}
                       </Typography>
 
                       <Typography
                         variant="caption"
                         fontWeight={700}
                         color={muted}
-                        sx={{ mt: 2, display: "block" }}
+                        sx={{
+                          mt: 2,
+                          display: "block",
+                        }}
                       >
-                        REVIEW DESCRIPTION
+                        {t("reviewDescription").toUpperCase()}
                       </Typography>
 
                       <Typography
@@ -1023,18 +1253,28 @@ export default function Allreview() {
                         }}
                       >
                         {singldeta.reviewDescription ||
-                          "No Description Provided"}
+                          t("noDescriptionProvided")}
                       </Typography>
                     </Paper>
                   </Box>
 
-                  {/* Additional Information */}
+                  {/* ADDITIONAL INFORMATION */}
                   <Box>
-                    <Typography fontWeight={750} color={dark} mb={1.5}>
-                      Additional Information
+                    <Typography
+                      fontWeight={750}
+                      color={dark}
+                      mb={1.5}
+                    >
+                      {t("additionalInformation")}
                     </Typography>
 
-                    <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+                    <Paper
+                      variant="outlined"
+                      sx={{
+                        p: 2,
+                        borderRadius: 2,
+                      }}
+                    >
                       <Stack
                         direction="row"
                         sx={{
@@ -1048,14 +1288,18 @@ export default function Allreview() {
                           color={muted}
                           fontWeight={600}
                         >
-                          Review Status
+                          {t("reviewStatus")}
                         </Typography>
 
                         <Chip
                           size="small"
-                          label={singldeta.reviewStatus || "N/A"}
+                          label={getStatusLabel(
+                            singldeta.reviewStatus
+                          )}
                           sx={{
-                            ...getStatusColor(singldeta.reviewStatus),
+                            ...getStatusColor(
+                              singldeta.reviewStatus
+                            ),
                             fontWeight: 750,
                           }}
                         />
@@ -1069,12 +1313,18 @@ export default function Allreview() {
                         spacing={1}
                       >
                         <CalendarMonthIcon
-                          sx={{ color: primary, fontSize: 20 }}
+                          sx={{
+                            color: primary,
+                            fontSize: 20,
+                          }}
                         />
 
                         <Box>
-                          <Typography fontSize={11} color={muted}>
-                            Created Date
+                          <Typography
+                            fontSize={11}
+                            color={muted}
+                          >
+                            {t("createdDate")}
                           </Typography>
 
                           <Typography
@@ -1091,16 +1341,25 @@ export default function Allreview() {
                 </Stack>
               ) : (
                 <Typography
-                  sx={{ textAlign: "center", color: { muted }, py: 5 }}
+                  sx={{
+                    textAlign: "center",
+                    color: muted,
+                    py: 5,
+                  }}
                 >
-                  Review details not available.
+                  {t("reviewDetailsNotAvailable")}
                 </Typography>
               )}
             </DialogContent>
 
             <Divider />
 
-            <DialogActions sx={{ p: 2, bgcolor: "#f8fafc" }}>
+            <DialogActions
+              sx={{
+                p: 2,
+                bgcolor: "#f8fafc",
+              }}
+            >
               <Button
                 onClick={handlclosedialog}
                 variant="contained"
@@ -1110,10 +1369,12 @@ export default function Allreview() {
                   borderRadius: 2,
                   textTransform: "none",
                   fontWeight: 700,
-                  "&:hover": { bgcolor: "#4f46e5" },
+                  "&:hover": {
+                    bgcolor: "#4f46e5",
+                  },
                 }}
               >
-                Close
+                {t("close")}
               </Button>
             </DialogActions>
           </Dialog>

@@ -3,6 +3,7 @@ import AdminDrawer from "../Admin/AdminDrawer";
 import api from "../axiosInstance";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
@@ -31,7 +32,6 @@ import MenuItem from "@mui/material/MenuItem";
 
 import SearchIcon from "@mui/icons-material/Search";
 import BusinessIcon from "@mui/icons-material/Business";
-import StorefrontIcon from "@mui/icons-material/Storefront";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutlined";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import PhoneOutlinedIcon from "@mui/icons-material/PhoneOutlined";
@@ -43,25 +43,21 @@ import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function Viewsellar() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const [deta, setdeta] = useState([]);
   const [loading, setloading] = useState(true);
   const [editloading, seteditloading] = useState(false);
 
-  // Pagination
   const [page, setpage] = useState(0);
   const [rowperpage, setrowperpage] = useState(5);
-
-  // Search
   const [search, setsearch] = useState("");
 
-  // Sorting
   const [sort, setsort] = useState({
     field: "createdAt",
     direction: "desc",
   });
 
-  // EDIT DIALOG
   const [openedit, setopenedit] = useState(false);
   const [editdata, seteditdata] = useState({
     _id: "",
@@ -75,16 +71,12 @@ export default function Viewsellar() {
     status: "Active",
   });
 
-  // GET WHOLESALER DATA
   const fetchdata = useCallback(async () => {
     try {
       setloading(true);
-
       const res = await api.get(`/sellar/viewsellar`);
-
       setdeta(res.data.data || []);
     } catch (error) {
-
       if (error.response?.data?.code === "SESSION_REPLACED") {
         return;
       }
@@ -97,29 +89,24 @@ export default function Viewsellar() {
     fetchdata();
   }, [fetchdata]);
 
-  // PAGE CHANGE
   const handlpagechange = (e, newpage) => {
     setpage(newpage);
   };
 
-  // ROWS PER PAGE CHANGE
   const handlperpagechange = (e) => {
     setrowperpage(parseInt(e.target.value, 10));
     setpage(0);
   };
 
-  // SORTING
   const handlsort = (name) => {
     setsort((prev) => ({
       field: name,
       direction:
         prev.field === name && prev.direction === "asc" ? "desc" : "asc",
     }));
-
     setpage(0);
   };
 
-  // SEARCH + SORT
   const filtereddata = useMemo(() => {
     const value = search.toLowerCase().trim();
 
@@ -148,13 +135,11 @@ export default function Viewsellar() {
     });
   }, [deta, search, sort]);
 
-  // PAGINATED DATA
   const paginateddata = filtereddata.slice(
     page * rowperpage,
     page * rowperpage + rowperpage,
   );
 
-  // SORT HEADER
   const headerCell = (label, field) => (
     <TableCell
       sx={{
@@ -175,7 +160,6 @@ export default function Viewsellar() {
     </TableCell>
   );
 
-  // OPEN EDIT DIALOG
   const handleedit = (item) => {
     seteditdata({
       _id: item._id,
@@ -192,7 +176,6 @@ export default function Viewsellar() {
     setopenedit(true);
   };
 
-  // EDIT FORM CHANGE
   const handleeditchange = (e) => {
     const { name, value } = e.target;
 
@@ -202,7 +185,6 @@ export default function Viewsellar() {
     }));
   };
 
-  // UPDATE WHOLESALER
   const handleupdate = async () => {
     if (
       !editdata.Wholesaler_Name.trim() ||
@@ -214,8 +196,8 @@ export default function Viewsellar() {
     ) {
       Swal.fire({
         icon: "warning",
-        title: "Required Fields",
-        text: "Please fill all required fields.",
+        title: t("wholesalerRequiredFields"),
+        text: t("wholesalerFillRequiredFields"),
         confirmButtonColor: "#3730a3",
       });
       return;
@@ -224,8 +206,8 @@ export default function Viewsellar() {
     if (!/^[6-9]\d{9}$/.test(editdata.Mobile_number)) {
       Swal.fire({
         icon: "warning",
-        title: "Invalid Mobile Number",
-        text: "Enter a valid 10 digit mobile number.",
+        title: t("wholesalerInvalidMobile"),
+        text: t("wholesalerEnterValidMobile"),
         confirmButtonColor: "#3730a3",
       });
       return;
@@ -234,8 +216,8 @@ export default function Viewsellar() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editdata.Email)) {
       Swal.fire({
         icon: "warning",
-        title: "Invalid Email",
-        text: "Please enter a valid email address.",
+        title: t("wholesalerInvalidEmail"),
+        text: t("wholesalerEnterValidEmail"),
         confirmButtonColor: "#3730a3",
       });
       return;
@@ -265,15 +247,15 @@ export default function Viewsellar() {
 
       Swal.fire({
         icon: "success",
-        title: "Updated Successfully!",
-        text: res.data.message || "Wholesaler details updated.",
+        title: t("wholesalerUpdatedSuccessfully"),
+        text: res.data.message || t("wholesalerDetailsUpdated"),
         confirmButtonColor: "#16a34a",
       });
     } catch (error) {
       Swal.fire({
         icon: "error",
-        title: "Update Failed",
-        text: error.response?.data?.message || "Unable to update wholesaler.",
+        title: t("wholesalerUpdateFailed"),
+        text: error.response?.data?.message || t("wholesalerUnableToUpdate"),
         confirmButtonColor: "#dc2626",
       });
     } finally {
@@ -281,15 +263,14 @@ export default function Viewsellar() {
     }
   };
 
-  // DELETE WHOLESALER
   const handledelete = async (id) => {
     const result = await Swal.fire({
       icon: "warning",
-      title: "Are you sure?",
-      text: "This wholesaler will be deleted permanently.",
+      title: t("wholesalerDeleteConfirmTitle"),
+      text: t("wholesalerDeleteConfirmMessage"),
       showCancelButton: true,
-      confirmButtonText: "Yes, Delete",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("wholesalerYesDelete"),
+      cancelButtonText: t("cancel"),
       confirmButtonColor: "#dc2626",
       cancelButtonColor: "#64748b",
       reverseButtons: true,
@@ -302,22 +283,21 @@ export default function Viewsellar() {
 
       setdeta((prev) => prev.filter((item) => item._id !== id));
 
-      // Agar current page empty ho jaye to previous page par jao
       if (paginateddata.length === 1 && page > 0) {
         setpage((prev) => prev - 1);
       }
 
       Swal.fire({
         icon: "success",
-        title: "Deleted Successfully!",
-        text: res.data.message || "Wholesaler deleted successfully.",
+        title: t("wholesalerDeletedSuccessfully"),
+        text: res.data.message || t("wholesalerDeletedMessage"),
         confirmButtonColor: "#16a34a",
       });
     } catch (error) {
       Swal.fire({
         icon: "error",
-        title: "Delete Failed",
-        text: error.response?.data?.message || "Unable to delete wholesaler.",
+        title: t("wholesalerDeleteFailed"),
+        text: error.response?.data?.message || t("wholesalerUnableToDelete"),
         confirmButtonColor: "#dc2626",
       });
     }
@@ -341,17 +321,14 @@ export default function Viewsellar() {
         }}
       >
         <PageHeader
-          // title="Wholesaler Management"
-          // subtitle="View, search and manage all your wholesalers."
           backPath="/admin/home"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
-
-            { label: "Wholesaler maneg" },
+            { label: t("dashboard"), path: "/admin/home" },
+            { label: t("wholesalerManagement") },
           ]}
         />
+
         <Box sx={{ maxWidth: 1550, mx: "auto" }}>
-          {/* PAGE HEADER */}
           <Stack
             direction={{ xs: "column", sm: "row" }}
             spacing={2}
@@ -362,39 +339,39 @@ export default function Viewsellar() {
             }}
           >
             <Box>
-              <Typography variant="h4">Wholesaler Management</Typography>
+              <Typography variant="h4">
+                {t("wholesalerManagement")}
+              </Typography>
               <Typography variant="body2">
-                View, search and manage all your wholesalers.
+                {t("wholesalerPageSubtitle")}
               </Typography>
             </Box>
-            <Box>
-              <Button
-                variant="contained"
-                sx={{
-                  borderRadius: 2,
-                  px: 3,
-                  py: 1.2,
-                  fontWeight: 600,
-                  fontSize: "14px",
-                  textTransform: "none",
-                  bgcolor: "#4F46E5",
-                  color: "#fff",
-                  boxShadow: "0 4px 12px rgba(79, 70, 229, 0.25)",
-                  transition: "all 0.3s ease",
-                  "&:hover": {
-                    bgcolor: "#4338CA",
-                    boxShadow: "0 6px 16px rgba(79, 70, 229, 0.35)",
-                    transform: "translateY(-2px)",
-                  },
-                }}
-                onClick={() => navigate("/admin/addwholesaller")}
-              >
-                + Add Wholesaler
-              </Button>
-            </Box>
+
+            <Button
+              variant="contained"
+              sx={{
+                borderRadius: 2,
+                px: 3,
+                py: 1.2,
+                fontWeight: 600,
+                fontSize: "14px",
+                textTransform: "none",
+                bgcolor: "#4F46E5",
+                color: "#fff",
+                boxShadow: "0 4px 12px rgba(79, 70, 229, 0.25)",
+                transition: "all 0.3s ease",
+                "&:hover": {
+                  bgcolor: "#4338CA",
+                  boxShadow: "0 6px 16px rgba(79, 70, 229, 0.35)",
+                  transform: "translateY(-2px)",
+                },
+              }}
+              onClick={() => navigate("/admin/addwholesaller")}
+            >
+              + {t("wholesalerAddButton")}
+            </Button>
           </Stack>
 
-          {/* MAIN TABLE CARD */}
           <Paper
             elevation={0}
             sx={{
@@ -404,7 +381,6 @@ export default function Viewsellar() {
               boxShadow: "0 8px 30px rgba(15,23,42,0.04)",
             }}
           >
-            {/* TABLE HEADER */}
             <Box
               sx={{
                 px: { xs: 2, md: 3 },
@@ -418,17 +394,19 @@ export default function Viewsellar() {
             >
               <Box>
                 <Typography fontSize={19} fontWeight={750} color="#172554">
-                  All Wholesalers
+                  {t("wholesalerAllTitle")}
                 </Typography>
 
                 <Typography fontSize={13} color="#64748b" sx={{ mt: 0.5 }}>
-                  {filtereddata.length} records found
+                  {t("wholesalerRecordsFound", {
+                    count: filtereddata.length,
+                  })}
                 </Typography>
               </Box>
 
               <TextField
                 size="small"
-                placeholder="Search wholesaler..."
+                placeholder={t("wholesalerSearchPlaceholder")}
                 value={search}
                 onChange={(e) => {
                   setsearch(e.target.value);
@@ -455,7 +433,6 @@ export default function Viewsellar() {
 
             <Divider />
 
-            {/* TABLE */}
             <TableContainer sx={{ overflowX: "auto" }}>
               <Table sx={{ minWidth: 1250 }}>
                 <TableHead>
@@ -470,13 +447,13 @@ export default function Viewsellar() {
                       #
                     </TableCell>
 
-                    {headerCell("Wholesaler Name", "Wholesaler_Name")}
-                    {headerCell("Company", "Company_Name")}
-                    {headerCell("Contact Person", "Contact_person")}
-                    {headerCell("Mobile", "Mobile_number")}
-                    {headerCell("Email", "Email")}
-                    {headerCell("GST Number", "GST_Number")}
-                    {headerCell("Status", "status")}
+                    {headerCell(t("wholesalerName"), "Wholesaler_Name")}
+                    {headerCell(t("companyName"), "Company_Name")}
+                    {headerCell(t("contactPerson"), "Contact_person")}
+                    {headerCell(t("phoneNumber"), "Mobile_number")}
+                    {headerCell(t("email"), "Email")}
+                    {headerCell(t("wholesalerGSTNumber"), "GST_Number")}
+                    {headerCell(t("status"), "status")}
 
                     <TableCell
                       align="center"
@@ -488,7 +465,7 @@ export default function Viewsellar() {
                         minWidth: 180,
                       }}
                     >
-                      Actions
+                      {t("action")}
                     </TableCell>
                   </TableRow>
                 </TableHead>
@@ -499,7 +476,7 @@ export default function Viewsellar() {
                       <TableCell colSpan={9} align="center" sx={{ py: 7 }}>
                         <CircularProgress size={32} />
                         <Typography color="text.secondary" sx={{ mt: 1 }}>
-                          Loading wholesalers...
+                          {t("wholesalerLoading")}
                         </Typography>
                       </TableCell>
                     </TableRow>
@@ -520,7 +497,7 @@ export default function Viewsellar() {
                         </Avatar>
 
                         <Typography fontWeight={700} color="#334155">
-                          No Wholesalers Found
+                          {t("wholesalerNoRecords")}
                         </Typography>
 
                         <Typography
@@ -528,7 +505,7 @@ export default function Viewsellar() {
                           color="#64748b"
                           sx={{ mt: 0.5 }}
                         >
-                          Try changing your search keyword.
+                          {t("wholesalerChangeSearch")}
                         </Typography>
                       </TableCell>
                     </TableRow>
@@ -630,7 +607,9 @@ export default function Viewsellar() {
                             <EmailOutlinedIcon
                               sx={{ fontSize: 16, color: "#94a3b8" }}
                             />
-                            <Typography fontSize={13}>{item.Email}</Typography>
+                            <Typography fontSize={13}>
+                              {item.Email}
+                            </Typography>
                           </Stack>
                         </TableCell>
 
@@ -642,7 +621,11 @@ export default function Viewsellar() {
 
                         <TableCell>
                           <Chip
-                            label={item.status}
+                            label={
+                              item.status === "Active"
+                                ? t("wholesalerActive")
+                                : t("wholesalerInactive")
+                            }
                             size="small"
                             sx={{
                               fontWeight: 700,
@@ -659,7 +642,6 @@ export default function Viewsellar() {
                           />
                         </TableCell>
 
-                        {/* ACTION BUTTONS */}
                         <TableCell align="center">
                           <Stack
                             direction="row"
@@ -689,7 +671,7 @@ export default function Viewsellar() {
                                 },
                               }}
                             >
-                              Edit
+                              {t("edit")}
                             </Button>
 
                             <Button
@@ -710,7 +692,7 @@ export default function Viewsellar() {
                                 },
                               }}
                             >
-                              Delete
+                              {t("delete")}
                             </Button>
                           </Stack>
                         </TableCell>
@@ -721,7 +703,6 @@ export default function Viewsellar() {
               </Table>
             </TableContainer>
 
-            {/* PAGINATION */}
             <Box
               sx={{
                 borderTop: "1px solid #e2e8f0",
@@ -737,13 +718,16 @@ export default function Viewsellar() {
                 rowsPerPage={rowperpage}
                 onRowsPerPageChange={handlperpagechange}
                 rowsPerPageOptions={[5, 10, 25]}
+                labelRowsPerPage={t("rowsPerPage")}
+                labelDisplayedRows={({ from, to, count }) =>
+                  t("paginationDisplayedRows", { from, to, count })
+                }
               />
             </Box>
           </Paper>
         </Box>
       </Box>
 
-      {/* EDIT DIALOG */}
       <Dialog
         open={openedit}
         onClose={() => setopenedit(false)}
@@ -769,11 +753,11 @@ export default function Viewsellar() {
         >
           <Box>
             <Typography fontSize={20} fontWeight={800} color="#172554">
-              Edit Wholesaler
+              {t("wholesalerEditTitle")}
             </Typography>
 
             <Typography fontSize={13} color="#64748b" sx={{ mt: 0.4 }}>
-              Update wholesaler information
+              {t("wholesalerEditSubtitle")}
             </Typography>
           </Box>
 
@@ -798,7 +782,7 @@ export default function Viewsellar() {
             <TextField
               fullWidth
               required
-              label="Wholesaler Name"
+              label={t("wholesalerName")}
               name="Wholesaler_Name"
               value={editdata.Wholesaler_Name}
               onChange={handleeditchange}
@@ -808,7 +792,7 @@ export default function Viewsellar() {
             <TextField
               fullWidth
               required
-              label="Company Name"
+              label={t("companyName")}
               name="Company_Name"
               value={editdata.Company_Name}
               onChange={handleeditchange}
@@ -818,7 +802,7 @@ export default function Viewsellar() {
             <TextField
               fullWidth
               required
-              label="Contact Person"
+              label={t("contactPerson")}
               name="Contact_person"
               value={editdata.Contact_person}
               onChange={handleeditchange}
@@ -828,7 +812,7 @@ export default function Viewsellar() {
             <TextField
               fullWidth
               required
-              label="Mobile Number"
+              label={t("phoneNumber")}
               name="Mobile_number"
               value={editdata.Mobile_number}
               onChange={handleeditchange}
@@ -843,7 +827,7 @@ export default function Viewsellar() {
             <TextField
               fullWidth
               required
-              label="Email"
+              label={t("email")}
               name="Email"
               value={editdata.Email}
               onChange={handleeditchange}
@@ -855,7 +839,7 @@ export default function Viewsellar() {
               required
               multiline
               rows={2}
-              label="Address"
+              label={t("address")}
               name="Address"
               value={editdata.Address}
               onChange={handleeditchange}
@@ -864,7 +848,7 @@ export default function Viewsellar() {
 
             <TextField
               fullWidth
-              label="GST Number"
+              label={t("wholesalerGSTNumber")}
               name="GST_Number"
               value={editdata.GST_Number}
               onChange={handleeditchange}
@@ -879,14 +863,14 @@ export default function Viewsellar() {
             <TextField
               select
               fullWidth
-              label="Status"
+              label={t("status")}
               name="status"
               value={editdata.status}
               onChange={handleeditchange}
               sx={editInputStyle}
             >
-              <MenuItem value="Active">Active</MenuItem>
-              <MenuItem value="Inactive">Inactive</MenuItem>
+              <MenuItem value="Active">{t("wholesalerActive")}</MenuItem>
+              <MenuItem value="Inactive">{t("wholesalerInactive")}</MenuItem>
             </TextField>
           </Stack>
         </DialogContent>
@@ -911,7 +895,7 @@ export default function Viewsellar() {
               px: 2.5,
             }}
           >
-            Cancel
+            {t("cancel")}
           </Button>
 
           <Button
@@ -930,7 +914,9 @@ export default function Viewsellar() {
               },
             }}
           >
-            {editloading ? "Updating..." : "Update Wholesaler"}
+            {editloading
+              ? t("updating")
+              : t("wholesalerUpdateButton")}
           </Button>
         </DialogActions>
       </Dialog>

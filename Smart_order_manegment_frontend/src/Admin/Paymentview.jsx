@@ -1,6 +1,10 @@
+
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+
 import AdminDrawer from "../Admin/AdminDrawer";
 import api from "../axiosInstance";
+
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
@@ -32,17 +36,18 @@ import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
+
 import PageHeader from "../ReuseComponent/PageHeader";
 
 // Get User Name
-const getUserName = (item) => {
+const getUserName = (item, fallback = "User") => {
   const user = item.User_ID;
 
   if (user && typeof user === "object") {
-    return user.username || user.name || user.email || "User";
+    return user.username || user.name || user.email || fallback;
   }
 
-  return "User";
+  return fallback;
 };
 
 // Get User Email
@@ -57,8 +62,8 @@ const getUserEmail = (item) => {
 };
 
 // Format Currency
-const formatCurrency = (amount) => {
-  return new Intl.NumberFormat("en-IN", {
+const formatCurrency = (amount, locale = "en-IN") => {
+  return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: "INR",
     maximumFractionDigits: 2,
@@ -66,14 +71,14 @@ const formatCurrency = (amount) => {
 };
 
 // Format Date
-const formatDate = (date) => {
-  if (!date) return "N/A";
+const formatDate = (date, locale = "en-IN", fallback = "N/A") => {
+  if (!date) return fallback;
 
   const parsedDate = new Date(date);
 
-  if (Number.isNaN(parsedDate.getTime())) return "N/A";
+  if (Number.isNaN(parsedDate.getTime())) return fallback;
 
-  return parsedDate.toLocaleDateString("en-IN", {
+  return parsedDate.toLocaleDateString(locale, {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -81,14 +86,14 @@ const formatDate = (date) => {
 };
 
 // Status Chip
-const getStatusChip = (status) => {
+const getStatusChip = (status, t) => {
   const value = status?.toLowerCase();
 
   if (value === "paid") {
     return (
       <Chip
         icon={<CheckCircleOutlineIcon />}
-        label="Paid"
+        label={t("paid")}
         size="small"
         sx={{
           bgcolor: "#ECFDF3",
@@ -105,7 +110,7 @@ const getStatusChip = (status) => {
     return (
       <Chip
         icon={<CancelOutlinedIcon />}
-        label="Failed"
+        label={t("failed")}
         size="small"
         sx={{
           bgcolor: "#FEF2F2",
@@ -121,7 +126,7 @@ const getStatusChip = (status) => {
   return (
     <Chip
       icon={<PendingActionsOutlinedIcon />}
-      label="Pending"
+      label={t("pending")}
       size="small"
       sx={{
         bgcolor: "#FFFBEB",
@@ -210,6 +215,8 @@ function SummaryCard({ title, value, icon, iconColor, iconBg, subtitle }) {
 }
 
 export default function Paymentview() {
+  const { t, i18n } = useTranslation();
+
   const [payment, setpayment] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -218,6 +225,16 @@ export default function Paymentview() {
 
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(5);
+
+  // Locale based on selected language
+  const language = i18n.language?.split("-")[0];
+
+  const locale =
+    language === "hi"
+      ? "hi-IN"
+      : language === "gu"
+        ? "gu-IN"
+        : "en-IN";
 
   // Fetch Payments
   const getPayments = useCallback(async () => {
@@ -228,10 +245,10 @@ export default function Paymentview() {
 
       setpayment(res.data.data || []);
     } catch (error) {
-      
       if (error.response?.data?.code === "SESSION_REPLACED") {
         return;
       }
+
       setpayment([]);
     } finally {
       setLoading(false);
@@ -247,21 +264,21 @@ export default function Paymentview() {
     .filter((item) => item.Payment_Status?.toLowerCase() === "paid")
     .reduce(
       (total, item) => total + Number(item.Grand_Total ?? item.Amount ?? 0),
-      0,
+      0
     );
 
   const totalTransactions = payment.length;
 
   const paidCount = payment.filter(
-    (item) => item.Payment_Status?.toLowerCase() === "paid",
+    (item) => item.Payment_Status?.toLowerCase() === "paid"
   ).length;
 
   const pendingCount = payment.filter(
-    (item) => item.Payment_Status?.toLowerCase() === "pending",
+    (item) => item.Payment_Status?.toLowerCase() === "pending"
   ).length;
 
   const failedCount = payment.filter(
-    (item) => item.Payment_Status?.toLowerCase() === "failed",
+    (item) => item.Payment_Status?.toLowerCase() === "failed"
   ).length;
 
   // Search + Filter
@@ -291,7 +308,7 @@ export default function Paymentview() {
   // Pagination
   const paginatedPayments = filteredPayments.slice(
     page * rowsPerPage,
-    page * rowsPerPage + rowsPerPage,
+    page * rowsPerPage + rowsPerPage
   );
 
   // Handlers
@@ -310,6 +327,51 @@ export default function Paymentview() {
     setPage(0);
   };
 
+  const summaryCards = [
+    {
+      title: t("totalReceived"),
+      value: formatCurrency(totalReceived, locale),
+      subtitle: t("successfullyCollectedAmount"),
+      icon: <AccountBalanceWalletOutlinedIcon />,
+      iconColor: "#059669",
+      iconBg: "#D1FAE5",
+    },
+    {
+      title: t("totalTransactions"),
+      value: totalTransactions,
+      subtitle: t("allPaymentRecords"),
+      icon: <PaymentsOutlinedIcon />,
+      iconColor: "#2563EB",
+      iconBg: "#DBEAFE",
+    },
+    {
+      title: t("pendingPayments"),
+      value: pendingCount,
+      subtitle: t("awaitingPaymentCompletion"),
+      icon: <PendingActionsOutlinedIcon />,
+      iconColor: "#D97706",
+      iconBg: "#FEF3C7",
+    },
+    {
+      title: t("failedPayments"),
+      value: failedCount,
+      subtitle: t("unsuccessfulTransactions"),
+      icon: <CancelOutlinedIcon />,
+      iconColor: "#DC2626",
+      iconBg: "#FEE2E2",
+    },
+  ];
+
+  const tableHeadings = [
+    t("customer"),
+    t("orderNumber"),
+    t("transactionId"),
+    t("paymentDate"),
+    t("paymentMethod"),
+    t("amount"),
+    t("status"),
+  ];
+
   return (
     <AdminDrawer>
       <Box
@@ -320,15 +382,13 @@ export default function Paymentview() {
         }}
       >
         <PageHeader
-          // title="Wholesaler Management"
-          // subtitle="View, search and manage all your wholesalers."
           backPath="/admin/home"
           breadcrumbs={[
-            { label: "Dashboard", path: "/admin/home" },
-
-            { label: "view users payment history" },
+            { label: t("dashboard"), path: "/admin/home" },
+            { label: t("viewUsersPaymentHistory") },
           ]}
         />
+
         {/* Header */}
         <Stack
           direction={{ xs: "column", sm: "row" }}
@@ -348,11 +408,11 @@ export default function Paymentview() {
                 fontSize: { xs: 24, md: 30 },
               }}
             >
-              Payment Management
+              {t("paymentManagement")}
             </Typography>
 
             <Typography variant="body2" sx={{ color: "#64748B", mt: 0.7 }}>
-              Manage and monitor all customer payment transactions.
+              {t("manageAndMonitorPaymentTransactions")}
             </Typography>
           </Box>
 
@@ -372,55 +432,20 @@ export default function Paymentview() {
               bgcolor: "#FFFFFF",
             }}
           >
-            Refresh
+            {t("refresh")}
           </Button>
         </Stack>
 
         {/* Summary Cards */}
         <Grid container spacing={2.5} sx={{ mb: 3 }}>
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-            <SummaryCard
-              title="Total Received"
-              value={formatCurrency(totalReceived)}
-              subtitle="Successfully collected amount"
-              icon={<AccountBalanceWalletOutlinedIcon />}
-              iconColor="#059669"
-              iconBg="#D1FAE5"
-            />
-          </Grid>
-
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-            <SummaryCard
-              title="Total Transactions"
-              value={totalTransactions}
-              subtitle="All payment records"
-              icon={<PaymentsOutlinedIcon />}
-              iconColor="#2563EB"
-              iconBg="#DBEAFE"
-            />
-          </Grid>
-
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-            <SummaryCard
-              title="Pending Payments"
-              value={pendingCount}
-              subtitle="Awaiting payment completion"
-              icon={<PendingActionsOutlinedIcon />}
-              iconColor="#D97706"
-              iconBg="#FEF3C7"
-            />
-          </Grid>
-
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-            <SummaryCard
-              title="Failed Payments"
-              value={failedCount}
-              subtitle="Unsuccessful transactions"
-              icon={<CancelOutlinedIcon />}
-              iconColor="#DC2626"
-              iconBg="#FEE2E2"
-            />
-          </Grid>
+          {summaryCards.map((item) => (
+            <Grid
+              key={item.title}
+              size={{ xs: 12, sm: 6, lg: 3 }}
+            >
+              <SummaryCard {...item} />
+            </Grid>
+          ))}
         </Grid>
 
         {/* Collection Overview */}
@@ -443,17 +468,17 @@ export default function Paymentview() {
           >
             <Box>
               <Typography variant="subtitle1" fontWeight={800} color="#172033">
-                Payment Overview
+                {t("paymentOverview")}
               </Typography>
 
               <Typography variant="body2" color="#64748B">
-                Successful payment collection summary
+                {t("successfulPaymentCollectionSummary")}
               </Typography>
             </Box>
 
             <Chip
               icon={<TrendingUpIcon />}
-              label={`${paidCount} Successful Payments`}
+              label={t("successfulPaymentsCount", { count: paidCount })}
               sx={{
                 bgcolor: "#ECFDF3",
                 color: "#15803D",
@@ -485,18 +510,18 @@ export default function Paymentview() {
             >
               <Box>
                 <Typography variant="h6" fontWeight={800} color="#172033">
-                  Payment History
+                  {t("paymentHistory")}
                 </Typography>
 
                 <Typography variant="body2" color="#64748B">
-                  View all customer payment transactions
+                  {t("viewAllCustomerPaymentTransactions")}
                 </Typography>
               </Box>
 
               <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
                 <TextField
                   size="small"
-                  placeholder="Search user, order, transaction..."
+                  placeholder={t("searchPaymentRecords")}
                   value={search}
                   onChange={handleSearchChange}
                   sx={{
@@ -530,10 +555,10 @@ export default function Paymentview() {
                     },
                   }}
                 >
-                  <MenuItem value="All">All Status</MenuItem>
-                  <MenuItem value="Paid">Paid</MenuItem>
-                  <MenuItem value="Pending">Pending</MenuItem>
-                  <MenuItem value="Failed">Failed</MenuItem>
+                  <MenuItem value="All">{t("allStatus")}</MenuItem>
+                  <MenuItem value="Paid">{t("paid")}</MenuItem>
+                  <MenuItem value="Pending">{t("pending")}</MenuItem>
+                  <MenuItem value="Failed">{t("failed")}</MenuItem>
                 </TextField>
               </Stack>
             </Stack>
@@ -546,15 +571,7 @@ export default function Paymentview() {
             <Table sx={{ minWidth: 1050 }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: "#F8FAFC" }}>
-                  {[
-                    "CUSTOMER",
-                    "ORDER NUMBER",
-                    "TRANSACTION ID",
-                    "PAYMENT DATE",
-                    "PAYMENT METHOD",
-                    "AMOUNT",
-                    "STATUS",
-                  ].map((heading) => (
+                  {tableHeadings.map((heading) => (
                     <TableCell
                       key={heading}
                       sx={{
@@ -583,7 +600,7 @@ export default function Paymentview() {
                         color="text.secondary"
                         sx={{ mt: 1.5 }}
                       >
-                        Loading payments...
+                        {t("loadingPayments")}
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -617,7 +634,9 @@ export default function Paymentview() {
                               fontSize: 15,
                             }}
                           >
-                            {getUserName(item).charAt(0).toUpperCase()}
+                            {getUserName(item, t("user"))
+                              .charAt(0)
+                              .toUpperCase()}
                           </Avatar>
 
                           <Box>
@@ -626,11 +645,11 @@ export default function Paymentview() {
                               fontWeight={700}
                               color="#172033"
                             >
-                              {getUserName(item)}
+                              {getUserName(item, t("user"))}
                             </Typography>
 
                             <Typography variant="caption" color="#94A3B8">
-                              {getUserEmail(item) || "Customer"}
+                              {getUserEmail(item) || t("customer")}
                             </Typography>
                           </Box>
                         </Stack>
@@ -643,7 +662,7 @@ export default function Paymentview() {
                           fontWeight={700}
                           color="#334155"
                         >
-                          {item.Order_Number || "N/A"}
+                          {item.Order_Number || t("notAvailable")}
                         </Typography>
                       </TableCell>
 
@@ -657,21 +676,25 @@ export default function Paymentview() {
                             fontSize: 12,
                           }}
                         >
-                          {item.Transaction_ID || "Not generated"}
+                          {item.Transaction_ID || t("notGenerated")}
                         </Typography>
                       </TableCell>
 
                       {/* Date */}
                       <TableCell>
                         <Typography variant="body2" color="#475569">
-                          {formatDate(item.Payment_Date || item.createdAt)}
+                          {formatDate(
+                            item.Payment_Date || item.createdAt,
+                            locale,
+                            t("notAvailable")
+                          )}
                         </Typography>
                       </TableCell>
 
                       {/* Method */}
                       <TableCell>
                         <Chip
-                          label={item.Payment_Method || "N/A"}
+                          label={item.Payment_Method || t("notAvailable")}
                           size="small"
                           variant="outlined"
                           sx={{
@@ -691,13 +714,16 @@ export default function Paymentview() {
                           color="#172033"
                           sx={{ whiteSpace: "nowrap" }}
                         >
-                          {formatCurrency(item.Grand_Total ?? item.Amount)}
+                          {formatCurrency(
+                            item.Grand_Total ?? item.Amount,
+                            locale
+                          )}
                         </Typography>
                       </TableCell>
 
                       {/* Status */}
                       <TableCell>
-                        {getStatusChip(item.Payment_Status)}
+                        {getStatusChip(item.Payment_Status, t)}
                       </TableCell>
                     </TableRow>
                   ))
@@ -722,11 +748,11 @@ export default function Paymentview() {
                         fontWeight={700}
                         color="#334155"
                       >
-                        No Payments Found
+                        {t("noPaymentsFound")}
                       </Typography>
 
                       <Typography variant="body2" color="#94A3B8">
-                        No payment records match your search or filter.
+                        {t("noPaymentRecordsMatchSearch")}
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -746,6 +772,14 @@ export default function Paymentview() {
             rowsPerPage={rowsPerPage}
             onRowsPerPageChange={handleRowsPerPageChange}
             rowsPerPageOptions={[5, 10, 25]}
+            labelRowsPerPage={t("rowsPerPage")}
+            labelDisplayedRows={({ from, to, count }) =>
+              t("paginationDisplayedRows", {
+                from,
+                to,
+                count: count !== -1 ? count : t("moreThan", { count: to }),
+              })
+            }
             sx={{
               "& .MuiTablePagination-toolbar": {
                 px: 2,

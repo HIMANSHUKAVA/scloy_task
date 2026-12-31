@@ -3,21 +3,23 @@ import React, { useEffect, useMemo, useState } from "react";
 import Drawers1 from "../Component/Drawers1";
 import PageHeader from "../ReuseComponent/PageHeader";
 import api from "../axiosInstance";
+import { useTranslation } from "react-i18next";
 
-import Box from '@mui/material/Box';
-import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
-import Paper from '@mui/material/Paper';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import Avatar from '@mui/material/Avatar';
-import Chip from '@mui/material/Chip';
-import TextField from '@mui/material/TextField';
-import InputAdornment from '@mui/material/InputAdornment';
-import Divider from '@mui/material/Divider';
-import CircularProgress from '@mui/material/CircularProgress';
-import Alert from '@mui/material/Alert';
-import Button from '@mui/material/Button';
+import Box from "@mui/material/Box";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
+import Paper from "@mui/material/Paper";
+import Card from "@mui/material/Card";
+import CardContent from "@mui/material/CardContent";
+import Avatar from "@mui/material/Avatar";
+import Chip from "@mui/material/Chip";
+import TextField from "@mui/material/TextField";
+import InputAdornment from "@mui/material/InputAdornment";
+import Divider from "@mui/material/Divider";
+import CircularProgress from "@mui/material/CircularProgress";
+import Alert from "@mui/material/Alert";
+import Button from "@mui/material/Button";
+
 import AssignmentReturnIcon from "@mui/icons-material/AssignmentReturn";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
@@ -60,8 +62,8 @@ const formatPrice = (price) => {
   }).format(Number(price) || 0);
 };
 
-const formatDate = (date) => {
-  if (!date) return "Not available";
+const formatDate = (date, notAvailableText) => {
+  if (!date) return notAvailableText;
 
   return new Date(date).toLocaleDateString("en-IN", {
     day: "2-digit",
@@ -114,6 +116,8 @@ const getStatusStyle = (status) => {
 };
 
 export default function ViewReturn() {
+  const { t } = useTranslation();
+
   const [deta, setdeta] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -134,12 +138,10 @@ export default function ViewReturn() {
           setdeta(Array.isArray(res.data?.data) ? res.data.data : []);
         }
       } catch (err) {
-        void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigiRmV0Y2ggUmV0dXJuIEVycm9yOiIsIGVycik=__*/;
-
         if (mounted) {
           setError(
             err.response?.data?.message ||
-              "Unable to fetch your return requests."
+              t("unableFetchReturns")
           );
         }
       } finally {
@@ -152,26 +154,26 @@ export default function ViewReturn() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [t]);
 
   const stats = useMemo(() => {
     return [
       {
-        title: "Total Requests",
+        title: t("totalRequests"),
         value: deta.length,
         icon: <AssignmentReturnIcon />,
         color: "#2563EB",
         bg: "#EFF6FF",
       },
       {
-        title: "Pending",
+        title: t("pending"),
         value: deta.filter((item) => item.Status === "Requested").length,
         icon: <PendingActionsIcon />,
         color: "#D97706",
         bg: "#FFF7ED",
       },
       {
-        title: "Approved",
+        title: t("approved"),
         value: deta.filter(
           (item) =>
             item.Status === "Approved" ||
@@ -182,21 +184,21 @@ export default function ViewReturn() {
         bg: "#F5F3FF",
       },
       {
-        title: "Rejected",
+        title: t("rejected"),
         value: deta.filter((item) => item.Status === "Rejected").length,
         icon: <CancelOutlinedIcon />,
         color: "#DC2626",
         bg: "#FEF2F2",
       },
       {
-        title: "Completed",
+        title: t("completed"),
         value: deta.filter((item) => item.Status === "Completed").length,
         icon: <VerifiedUserOutlinedIcon />,
         color: "#059669",
         bg: "#ECFDF5",
       },
     ];
-  }, [deta]);
+  }, [deta, t]);
 
   const filteredRequests = useMemo(() => {
     return deta.filter((item) => {
@@ -217,6 +219,33 @@ export default function ViewReturn() {
     });
   }, [deta, search, activeFilter]);
 
+  const getFilterLabel = (filter) => {
+    const filterKeys = {
+      All: "all",
+      Requested: "requested",
+      Approved: "approved",
+      "Product Received": "productReceived",
+      Rejected: "rejected",
+      Completed: "completed",
+      Cancelled: "cancelled",
+    };
+
+    return t(filterKeys[filter] || filter);
+  };
+
+  const getStatusLabel = (status) => {
+    const statusKeys = {
+      Requested: "requested",
+      Approved: "approved",
+      "Product Received": "productReceived",
+      Rejected: "rejected",
+      Completed: "completed",
+      Cancelled: "cancelled",
+    };
+
+    return t(statusKeys[status] || "unknown");
+  };
+
   return (
     <Drawers1>
       <Box
@@ -236,8 +265,8 @@ export default function ViewReturn() {
         <PageHeader
           backPath="/user/myorder"
           breadcrumbs={[
-            { label: "Dashboard", path: "/home" },
-            { label: "Return / Refund Requests" },
+            { label: t("dashboard"), path: "/home" },
+            { label: t("returnRefundRequests") },
           ]}
         />
 
@@ -297,14 +326,14 @@ export default function ViewReturn() {
                 fontWeight={800}
                 sx={{ fontSize: { xs: 24, sm: 30 } }}
               >
-                My Return Requests
+                {t("myReturnRequests")}
               </Typography>
 
               <Typography
                 variant="body2"
                 sx={{ mt: 0.7, color: "rgba(255,255,255,0.85)" }}
               >
-                Track and manage all your return and replacement requests.
+                {t("trackReturnRequests")}
               </Typography>
             </Box>
           </Stack>
@@ -407,17 +436,17 @@ export default function ViewReturn() {
           >
             <Box>
               <Typography variant="h6" fontWeight={800} color="#172033">
-                All Requests
+                {t("allRequests")}
               </Typography>
 
               <Typography variant="caption" color="text.secondary">
-                Find and check the status of your requests
+                {t("findReturnRequests")}
               </Typography>
             </Box>
 
             <TextField
               size="small"
-              placeholder="Search product, order number..."
+              placeholder={t("searchReturnPlaceholder")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               sx={{
@@ -460,7 +489,7 @@ export default function ViewReturn() {
             {filters.map((filter) => (
               <Chip
                 key={filter}
-                label={filter}
+                label={getFilterLabel(filter)}
                 clickable
                 onClick={() => setActiveFilter(filter)}
                 sx={{
@@ -488,7 +517,7 @@ export default function ViewReturn() {
             <CircularProgress />
 
             <Typography sx={{ mt: 2 }} color="text.secondary">
-              Loading your return requests...
+              {t("loadingReturnRequests")}
             </Typography>
           </Box>
         )}
@@ -526,7 +555,7 @@ export default function ViewReturn() {
             </Avatar>
 
             <Typography variant="h6" fontWeight={800}>
-              No Return Requests Found
+              {t("noReturnRequestsFound")}
             </Typography>
 
             <Typography
@@ -535,8 +564,8 @@ export default function ViewReturn() {
               sx={{ mt: 1 }}
             >
               {search || activeFilter !== "All"
-                ? "Try changing your search or status filter."
-                : "You have not submitted any return requests yet."}
+                ? t("changeSearchOrFilter")
+                : t("noReturnRequestsYet")}
             </Typography>
 
             <Button
@@ -547,7 +576,7 @@ export default function ViewReturn() {
                 setActiveFilter("All");
               }}
             >
-              Clear Filters
+              {t("clearFilters")}
             </Button>
           </Paper>
         )}
@@ -630,7 +659,7 @@ export default function ViewReturn() {
                           fontSize={14}
                           sx={{ overflowWrap: "anywhere" }}
                         >
-                          {order.orderNumber || "Order unavailable"}
+                          {order.orderNumber || t("orderUnavailable")}
                         </Typography>
 
                         <Typography
@@ -638,14 +667,14 @@ export default function ViewReturn() {
                           color="text.secondary"
                           sx={{ overflowWrap: "anywhere" }}
                         >
-                          Request ID: {item._id}
+                          {t("requestId")}: {item._id}
                         </Typography>
                       </Box>
                     </Stack>
 
                     <Chip
                       icon={statusStyle.icon}
-                      label={item.Status || "Unknown"}
+                      label={getStatusLabel(item.Status)}
                       sx={{
                         bgcolor: statusStyle.bg,
                         color: statusStyle.color,
@@ -661,7 +690,6 @@ export default function ViewReturn() {
 
                   <Divider sx={{ my: 2.5 }} />
 
-                  {/* PRODUCT LEFT + REQUEST INFORMATION RIGHT */}
                   <Box
                     sx={{
                       display: "grid",
@@ -702,7 +730,7 @@ export default function ViewReturn() {
                             <Box
                               component="img"
                               src={getImageUrl(productImage)}
-                              alt={product.productName || "Product"}
+                              alt={product.productName || t("product")}
                               sx={{
                                 width: "100%",
                                 height: "100%",
@@ -731,7 +759,7 @@ export default function ViewReturn() {
                               overflowWrap: "anywhere",
                             }}
                           >
-                            {product.productName || "Product"}
+                            {product.productName || t("product")}
                           </Typography>
 
                           <Typography
@@ -739,7 +767,7 @@ export default function ViewReturn() {
                             color="text.secondary"
                             sx={{ mt: 0.5 }}
                           >
-                            SKU: {product.sku || "N/A"}
+                            {t("sku")}: {product.sku || "N/A"}
                           </Typography>
 
                           <Stack
@@ -764,7 +792,7 @@ export default function ViewReturn() {
 
                             <Chip
                               size="small"
-                              label={`Qty: ${quantity}`}
+                              label={`${t("quantity")}: ${quantity}`}
                               sx={{
                                 bgcolor: "#F1F5F9",
                                 color: "#475569",
@@ -790,7 +818,7 @@ export default function ViewReturn() {
                           fontWeight={800}
                           color="#64748B"
                         >
-                          REQUEST DESCRIPTION
+                          {t("requestDescription")}
                         </Typography>
 
                         <Typography
@@ -802,7 +830,7 @@ export default function ViewReturn() {
                             overflowWrap: "anywhere",
                           }}
                         >
-                          {item.Description || "No description provided."}
+                          {item.Description || t("noDescriptionProvided")}
                         </Typography>
                       </Box>
                     </Box>
@@ -826,7 +854,7 @@ export default function ViewReturn() {
                         color="#172033"
                         sx={{ mb: 2.5 }}
                       >
-                        Request Information
+                        {t("requestInformation")}
                       </Typography>
 
                       <Stack
@@ -850,13 +878,23 @@ export default function ViewReturn() {
                             variant="body2"
                             color="text.secondary"
                           >
-                            Request Type
+                            {t("requestType")}
                           </Typography>
 
                           <Chip
                             size="small"
                             icon={<ReplayIcon />}
-                            label={item.Request_Type || "N/A"}
+                            label={
+                              item.Request_Type
+                                ? t(
+                                    item.Request_Type === "Return"
+                                      ? "return"
+                                      : item.Request_Type === "Replacement"
+                                        ? "replacement"
+                                        : "unknown"
+                                  )
+                                : "N/A"
+                            }
                             color="primary"
                             variant="outlined"
                             sx={{ fontWeight: 700 }}
@@ -870,7 +908,7 @@ export default function ViewReturn() {
                             variant="caption"
                             color="text.secondary"
                           >
-                            Reason
+                            {t("reason")}
                           </Typography>
 
                           <Typography
@@ -910,13 +948,14 @@ export default function ViewReturn() {
                               variant="body2"
                               color="text.secondary"
                             >
-                              Requested On
+                              {t("requestedOn")}
                             </Typography>
                           </Stack>
 
                           <Typography variant="body2" fontWeight={700}>
                             {formatDate(
-                              item.Requested_At || item.createdAt
+                              item.Requested_At || item.createdAt,
+                              t("notAvailable")
                             )}
                           </Typography>
                         </Stack>
@@ -937,7 +976,7 @@ export default function ViewReturn() {
                             variant="body2"
                             color="text.secondary"
                           >
-                            Order Total
+                            {t("orderTotal")}
                           </Typography>
 
                           <Typography
@@ -958,7 +997,7 @@ export default function ViewReturn() {
                                 variant="caption"
                                 color="text.secondary"
                               >
-                                Approved On
+                                {t("approvedOn")}
                               </Typography>
 
                               <Typography
@@ -966,7 +1005,10 @@ export default function ViewReturn() {
                                 fontWeight={700}
                                 sx={{ mt: 0.5 }}
                               >
-                                {formatDate(item.Approved_At)}
+                                {formatDate(
+                                  item.Approved_At,
+                                  t("notAvailable")
+                                )}
                               </Typography>
                             </Box>
                           </>
@@ -982,7 +1024,7 @@ export default function ViewReturn() {
                       sx={{ mt: 2.5, borderRadius: 2 }}
                     >
                       <Typography fontWeight={800} variant="body2">
-                        Rejection Reason
+                        {t("rejectionReason")}
                       </Typography>
 
                       <Typography variant="body2">
@@ -999,7 +1041,7 @@ export default function ViewReturn() {
                         fontWeight={800}
                         sx={{ mb: 1.5 }}
                       >
-                        Uploaded Images
+                        {t("uploadedImages")}
                       </Typography>
 
                       <Stack
@@ -1015,7 +1057,7 @@ export default function ViewReturn() {
                             key={`${image}-${index}`}
                             component="img"
                             src={getImageUrl(image)}
-                            alt={`Return evidence ${index + 1}`}
+                            alt={`${t("returnEvidence")} ${index + 1}`}
                             sx={{
                               width: 75,
                               height: 75,
@@ -1057,7 +1099,7 @@ export default function ViewReturn() {
                         variant="caption"
                         color="text.secondary"
                       >
-                        Your request is being handled securely.
+                        {t("secureRequestMessage")}
                       </Typography>
                     </Stack>
 
@@ -1066,7 +1108,8 @@ export default function ViewReturn() {
                       color="text.secondary"
                       fontWeight={700}
                     >
-                      Last Updated: {formatDate(item.updatedAt)}
+                      {t("lastUpdated")}:{" "}
+                      {formatDate(item.updatedAt, t("notAvailable"))}
                     </Typography>
                   </Stack>
                 </CardContent>

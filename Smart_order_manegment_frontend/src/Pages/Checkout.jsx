@@ -1,7 +1,8 @@
+
 import React, { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import axios from "axios";
 import Swal from "sweetalert2";
+import { useTranslation } from "react-i18next";
 
 import Drawers1 from "../Component/Drawers1";
 
@@ -21,12 +22,14 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import PaymentOutlinedIcon from "@mui/icons-material/PaymentOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
+
 import PageHeader from "../ReuseComponent/PageHeader";
 import api from "../axiosInstance";
 
 export default function Checkout() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const api_url = import.meta.env.VITE_API_URL;
 
@@ -90,8 +93,8 @@ export default function Checkout() {
 
     if (products.length === 0) {
       Swal.fire({
-        title: "Empty Cart",
-        text: "Please add products first.",
+        title: t("emptyCart"),
+        text: t("pleaseAddProducts"),
         icon: "warning",
         confirmButtonColor: "#253b80",
       });
@@ -100,8 +103,8 @@ export default function Checkout() {
 
     if (hasStockError) {
       Swal.fire({
-        title: "Stock Error",
-        text: "One or more products have insufficient stock.",
+        title: t("stockError"),
+        text: t("insufficientStock"),
         icon: "warning",
         confirmButtonColor: "#253b80",
       });
@@ -109,21 +112,21 @@ export default function Checkout() {
     }
 
     const confirmation = await Swal.fire({
-      title: "Confirm Your Order?",
+      title: t("confirmYourOrder"),
       html: `
         <div style="text-align:left">
-          <p>Total Products: <b>${products.length}</b></p>
-          <p>Total Quantity: <b>${totalItems}</b></p>
-          <p>Subtotal: <b>₹${formatPrice(subtotal)}</b></p>
-          <p>GST (18%): <b>₹${formatPrice(taxAmount)}</b></p>
+          <p>${t("totalProducts")}: <b>${products.length}</b></p>
+          <p>${t("totalQuantity")}: <b>${totalItems}</b></p>
+          <p>${t("subtotal")}: <b>₹${formatPrice(subtotal)}</b></p>
+          <p>${t("gst")} (18%): <b>₹${formatPrice(taxAmount)}</b></p>
           <hr/>
-          <h3>Grand Total: ₹${formatPrice(grandTotal)}</h3>
+          <h3>${t("grandTotal")}: ₹${formatPrice(grandTotal)}</h3>
         </div>
       `,
       icon: "question",
       showCancelButton: true,
-      confirmButtonText: "Place Order",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("placeOrder"),
+      cancelButtonText: t("cancel"),
       confirmButtonColor: "#253b80",
       cancelButtonColor: "#94a3b8",
       reverseButtons: true,
@@ -134,7 +137,6 @@ export default function Checkout() {
     setLoading(true);
 
     try {
-      // Cart products data
       const orderData = {
         products: products.map((item) => ({
           id: item._id,
@@ -143,43 +145,38 @@ export default function Checkout() {
         taxAmount: Number(taxAmount),
       };
 
-      // Create Cart Order API
       const res = await api.post(
         `/cart/user/cartordercreate`,
         orderData,
-      
       );
 
       const createdOrder = res.data?.data?.order;
       const createdPayment = res.data?.data?.payment;
 
       if (!createdOrder?._id || !createdPayment) {
-        throw new Error("Order or payment details not received.");
+        throw new Error(t("orderPaymentDetailsMissing"));
       }
 
       await Swal.fire({
-        title: "Order Created!",
-        text: "Please complete your payment to confirm your order.",
+        title: t("orderCreated"),
+        text: t("completePayment"),
         icon: "success",
-        confirmButtonText: "Continue to Payment",
+        confirmButtonText: t("continuePayment"),
         confirmButtonColor: "#253b80",
         allowOutsideClick: false,
       });
 
-      // Navigate to Payment Page
-      navigate(`/user/payment/${createdOrder._id}` , {
-        state : {from : "cart"}
+      navigate(`/user/payment/${createdOrder._id}`, {
+        state: { from: "cart" },
       });
 
     } catch (error) {
-      // console.log("Checkout Error:", error);
-
       Swal.fire({
-        title: "Order Failed!",
+        title: t("orderFailed"),
         text:
           error.response?.data?.message ||
           error.message ||
-          "Unable to create your order.",
+          t("unableCreateOrder"),
         icon: "error",
         confirmButtonColor: "#dc2626",
       });
@@ -221,11 +218,11 @@ export default function Checkout() {
             />
 
             <Typography variant="h5" fontWeight={800}>
-              No Products Found
+              {t("noProductsFound")}
             </Typography>
 
             <Typography color="text.secondary" sx={{ mt: 1, mb: 3 }}>
-              Please add products to your cart before checkout.
+              {t("addProductsBeforeCheckout")}
             </Typography>
 
             <Button
@@ -237,7 +234,7 @@ export default function Checkout() {
                 fontWeight: 750,
               }}
             >
-              Go to Cart
+              {t("goToCart")}
             </Button>
           </Paper>
         </Box>
@@ -257,15 +254,14 @@ export default function Checkout() {
         }}
       >
         <PageHeader
-          // title="Wholesaler Management"
-          // subtitle="View, search and manage all your wholesalers."
           backPath="/cart"
           breadcrumbs={[
-            { label: "Dashboard", path: "/home" },
-            { label: "ADD TO CART", path: "/cart" },
-            { label: "checkout" },
+            { label: t("dashboard"), path: "/home" },
+            { label: t("addToCart"), path: "/cart" },
+            { label: t("checkout") },
           ]}
         />
+
         <Box sx={{ maxWidth: 1400, mx: "auto" }}>
           {/* Header */}
           <Stack
@@ -285,17 +281,17 @@ export default function Checkout() {
                   fontSize: { xs: 27, sm: 32, md: 34 },
                 }}
               >
-                Checkout
+                {t("checkout")}
               </Typography>
 
               <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-                Review your order before proceeding to payment
+                {t("reviewOrderBeforePayment")}
               </Typography>
             </Box>
 
             <Chip
               icon={<LockOutlinedIcon />}
-              label="Secure Checkout"
+              label={t("secureCheckout")}
               sx={{
                 bgcolor: "#e8f5e9",
                 color: "#15803d",
@@ -329,13 +325,13 @@ export default function Checkout() {
                     <ShoppingBagOutlinedIcon sx={{ color: "#253b80" }} />
 
                     <Typography variant="h6" fontWeight={850} color="#172554">
-                      Order Items
+                      {t("orderItems")}
                     </Typography>
                   </Stack>
 
                   <Chip
                     size="small"
-                    label={`${products.length} Products`}
+                    label={`${products.length} ${t("products")}`}
                     sx={{
                       bgcolor: "#eef2ff",
                       color: "#253b80",
@@ -350,15 +346,9 @@ export default function Checkout() {
                   {products.map((item) => (
                     <Box key={item._id}>
                       <Stack
-                        direction={{
-                          xs: "column",
-                          sm: "row",
-                        }}
+                        direction={{ xs: "column", sm: "row" }}
                         spacing={2}
-                        alignItems={{
-                          xs: "flex-start",
-                          sm: "center",
-                        }}
+                        alignItems={{ xs: "flex-start", sm: "center" }}
                       >
                         {/* Product Image */}
                         <Box
@@ -397,12 +387,7 @@ export default function Checkout() {
                         </Box>
 
                         {/* Product Information */}
-                        <Box
-                          sx={{
-                            flex: 1,
-                            minWidth: 0,
-                          }}
-                        >
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
                           <Typography
                             fontWeight={800}
                             color="#172554"
@@ -413,7 +398,7 @@ export default function Checkout() {
                           </Typography>
 
                           <Typography variant="caption" color="text.secondary">
-                            SKU: {item.sku || "N/A"}
+                            {t("sku")}: {item.sku || "N/A"}
                           </Typography>
 
                           <Typography
@@ -428,15 +413,12 @@ export default function Checkout() {
                         {/* Item Total */}
                         <Box
                           sx={{
-                            textAlign: {
-                              xs: "left",
-                              sm: "right",
-                            },
+                            textAlign: { xs: "left", sm: "right" },
                             minWidth: { sm: 130 },
                           }}
                         >
                           <Typography variant="caption" color="text.secondary">
-                            ITEM TOTAL
+                            {t("itemTotal")}
                           </Typography>
 
                           <Typography
@@ -476,7 +458,7 @@ export default function Checkout() {
                   <ReceiptLongOutlinedIcon sx={{ color: "#253b80" }} />
 
                   <Typography variant="h6" fontWeight={850} color="#172554">
-                    Price Summary
+                    {t("priceSummary")}
                   </Typography>
                 </Stack>
 
@@ -489,7 +471,7 @@ export default function Checkout() {
                     spacing={2}
                   >
                     <Typography color="text.secondary">
-                      Total Products
+                      {t("totalProducts")}
                     </Typography>
 
                     <Typography fontWeight={750}>{products.length}</Typography>
@@ -501,7 +483,7 @@ export default function Checkout() {
                     spacing={2}
                   >
                     <Typography color="text.secondary">
-                      Total Quantity
+                      {t("totalQuantity")}
                     </Typography>
 
                     <Typography fontWeight={750}>{totalItems}</Typography>
@@ -512,7 +494,9 @@ export default function Checkout() {
                     justifyContent="space-between"
                     spacing={2}
                   >
-                    <Typography color="text.secondary">Subtotal</Typography>
+                    <Typography color="text.secondary">
+                      {t("subtotal")}
+                    </Typography>
 
                     <Typography fontWeight={750}>
                       ₹{formatPrice(subtotal)}
@@ -525,7 +509,7 @@ export default function Checkout() {
                     spacing={2}
                   >
                     <Typography color="text.secondary">
-                      GST ({taxRate}%)
+                      {t("gst")} ({taxRate}%)
                     </Typography>
 
                     <Typography fontWeight={750}>
@@ -538,10 +522,12 @@ export default function Checkout() {
                     justifyContent="space-between"
                     spacing={2}
                   >
-                    <Typography color="text.secondary">Shipping</Typography>
+                    <Typography color="text.secondary">
+                      {t("shipping")}
+                    </Typography>
 
                     <Typography color="success.main" fontWeight={750}>
-                      Free
+                      {t("free")}
                     </Typography>
                   </Stack>
                 </Stack>
@@ -555,7 +541,7 @@ export default function Checkout() {
                   spacing={2}
                 >
                   <Typography fontWeight={850} color="#172554">
-                    Grand Total
+                    {t("grandTotal")}
                   </Typography>
 
                   <Typography variant="h5" fontWeight={900} color="#253b80">
@@ -591,19 +577,16 @@ export default function Checkout() {
                     },
                   }}
                 >
-                  {loading ? "Creating Order..." : "Place Order"}
+                  {loading ? t("creatingOrder") : t("placeOrder")}
                 </Button>
 
                 {hasStockError && (
                   <Typography
                     variant="caption"
                     color="error"
-                    sx={{
-                      display: "block",
-                      mt: 1,
-                    }}
+                    sx={{ display: "block", mt: 1 }}
                   >
-                    One or more products have insufficient stock.
+                    {t("insufficientStock")}
                   </Typography>
                 )}
 
@@ -621,21 +604,18 @@ export default function Checkout() {
                     color: "#253b80",
                   }}
                 >
-                  Back to Cart
+                  {t("backToCart")}
                 </Button>
 
                 <Divider sx={{ my: 2.5 }} />
 
                 <Stack direction="row" spacing={1} alignItems="center">
                   <LockOutlinedIcon
-                    sx={{
-                      color: "#16a34a",
-                      fontSize: 19,
-                    }}
+                    sx={{ color: "#16a34a", fontSize: 19 }}
                   />
 
                   <Typography variant="caption" color="text.secondary">
-                    Your payment details are handled securely.
+                    {t("paymentSecureMessage")}
                   </Typography>
                 </Stack>
               </Paper>

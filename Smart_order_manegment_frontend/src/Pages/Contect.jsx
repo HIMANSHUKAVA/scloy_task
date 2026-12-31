@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import Drawers1 from "../Component/Drawers1";
 import Swal from "sweetalert2";
 import { motion } from "framer-motion";
+import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
 import Paper from "@mui/material/Paper";
@@ -12,6 +14,7 @@ import Stack from "@mui/material/Stack";
 import Avatar from "@mui/material/Avatar";
 import Divider from "@mui/material/Divider";
 import PageHeader from "../ReuseComponent/PageHeader";
+
 import ContactSupportOutlinedIcon from "@mui/icons-material/ContactSupportOutlined";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import AccountCircleOutlinedIcon from "@mui/icons-material/AccountCircleOutlined";
@@ -20,8 +23,12 @@ import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
 import ShoppingBagOutlinedIcon from "@mui/icons-material/ShoppingBagOutlined";
 import SupportAgentOutlinedIcon from "@mui/icons-material/SupportAgentOutlined";
 import InputAdornment from "@mui/material/InputAdornment";
+
 import api from "../axiosInstance";
+
 export default function Contect() {
+  const { t } = useTranslation();
+
   const savedName =
     localStorage.getItem("username") || localStorage.getItem("name") || "";
 
@@ -55,31 +62,29 @@ export default function Contect() {
     let newErrors = {};
 
     if (!formData.name.trim()) {
-      newErrors.name = "Please enter your name";
+      newErrors.name = t("pleaseEnterName");
     }
 
     if (!formData.email.trim()) {
-      newErrors.email = "Please enter your email";
+      newErrors.email = t("pleaseEnterEmail");
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = "Please enter a valid email";
+      newErrors.email = t("validEmail");
     }
 
     if (!formData.subject.trim()) {
-      newErrors.subject = "Please enter a subject";
+      newErrors.subject = t("pleaseEnterSubject");
     }
 
     if (!formData.message.trim()) {
-      newErrors.message = "Please enter your message";
+      newErrors.message = t("pleaseEnterMessage");
     } else if (formData.message.trim().length < 10) {
-      newErrors.message = "Message must contain at least 10 characters";
+      newErrors.message = t("messageMinLength");
     }
 
     setErrors(newErrors);
 
     return Object.keys(newErrors).length === 0;
   };
-
-  const api_url = import.meta.env.VITE_API_URL;
 
   const HandleSubmit = async (e) => {
     e.preventDefault();
@@ -95,16 +100,17 @@ export default function Contect() {
       message: formData.message.trim(),
     };
 
-    // console.log("Sending Payload:", payload);
-
     try {
-      const response = await api.post(`/contect/user/contect/add`, { payload });
+      const response = await api.post(
+        `/contect/user/contect/add`,
+        { payload }
+      );
 
       Swal.fire({
-        title: "Message Submitted!",
+        title: t("messageSubmitted"),
         text:
           response.data.message ||
-          "Your message has been submitted successfully.",
+          t("messageSubmittedSuccessfully"),
         icon: "success",
         confirmButtonColor: "#253b80",
       });
@@ -117,9 +123,6 @@ export default function Contect() {
 
       setErrors({});
     } catch (error) {
-      // console.log("STATUS:", error.response?.status);
-      // console.log("BACKEND ERROR:", error.response?.data);
-
       if (error.response?.data?.code === "SESSION_REPLACED") {
         return;
       }
@@ -149,28 +152,25 @@ export default function Contect() {
         }}
       >
         <PageHeader
-          // title="Wholesaler Management"
-          // subtitle="View, search and manage all your wholesalers."
           backPath="/home"
           breadcrumbs={[
-            { label: "Dashboard", path: "/home" },
-
-            { label: "Contect" },
+            { label: t("dashboard"), path: "/home" },
+            { label: t("contactUs") },
           ]}
         />
+
         <Box sx={{ maxWidth: 1450, mx: "auto" }}>
-          {/* PAGE HEADING */}
           <motion.div initial="hidden" animate="visible" variants={fadeUp}>
             <Box sx={{ mb: 4 }}>
               <Typography
                 variant="h4"
                 sx={{ fontWeight: 850, color: "#172554" }}
               >
-                Contact Us
+                {t("contactUs")}
               </Typography>
 
               <Typography sx={{ mt: 0.8, color: "text.secondary" }}>
-                Have a question? Send us a message. We're happy to help.
+                {t("contactSubtitle")}
               </Typography>
             </Box>
           </motion.div>
@@ -198,7 +198,6 @@ export default function Contect() {
                       "linear-gradient(145deg,#172554 0%,#253b80 55%,#536dce 100%)",
                   }}
                 >
-                  {/* DECORATIVE CIRCLES */}
                   <Box
                     sx={{
                       position: "absolute",
@@ -243,9 +242,9 @@ export default function Contect() {
                         lineHeight: 1.3,
                       }}
                     >
-                      Let's Talk!
+                      {t("letsTalk")}
                       <br />
-                      We're Here For You.
+                      {t("weAreHereForYou")}
                     </Typography>
 
                     <Typography
@@ -256,9 +255,7 @@ export default function Contect() {
                         mb: 5,
                       }}
                     >
-                      Whether you have questions about products, orders, or your
-                      shopping experience, send us a message. We'll be glad to
-                      help.
+                      {t("contactDescription")}
                     </Typography>
 
                     <Divider
@@ -286,14 +283,14 @@ export default function Contect() {
 
                         <Box>
                           <Typography sx={{ fontWeight: 750 }}>
-                            Customer Support
+                            {t("customerSupport")}
                           </Typography>
 
                           <Typography
                             variant="caption"
                             sx={{ color: "#dbe5ff" }}
                           >
-                            We're here to assist you
+                            {t("assistYou")}
                           </Typography>
                         </Box>
                       </Stack>
@@ -315,14 +312,14 @@ export default function Contect() {
 
                         <Box>
                           <Typography sx={{ fontWeight: 750 }}>
-                            Order Assistance
+                            {t("orderAssistance")}
                           </Typography>
 
                           <Typography
                             variant="caption"
                             sx={{ color: "#dbe5ff" }}
                           >
-                            Get help with your orders
+                            {t("getOrderHelp")}
                           </Typography>
                         </Box>
                       </Stack>
@@ -344,14 +341,14 @@ export default function Contect() {
 
                         <Box>
                           <Typography sx={{ fontWeight: 750 }}>
-                            Email Support
+                            {t("emailSupport")}
                           </Typography>
 
                           <Typography
                             variant="caption"
                             sx={{ color: "#dbe5ff" }}
                           >
-                            Send us your queries
+                            {t("sendQueries")}
                           </Typography>
                         </Box>
                       </Stack>
@@ -381,7 +378,7 @@ export default function Contect() {
                     variant="h5"
                     sx={{ fontWeight: 850, color: "#172554" }}
                   >
-                    Send Us a Message
+                    {t("sendUsMessage")}
                   </Typography>
 
                   <Typography
@@ -392,7 +389,7 @@ export default function Contect() {
                       mb: 3,
                     }}
                   >
-                    Fill in the details below to contact our team.
+                    {t("contactFormDescription")}
                   </Typography>
 
                   <Box component="form" onSubmit={HandleSubmit}>
@@ -407,12 +404,13 @@ export default function Contect() {
                             color: "#334155",
                           }}
                         >
-                          Full Name
+                          {t("fullName")}
                         </Typography>
+
                         <TextField
                           fullWidth
                           name="name"
-                          placeholder="Enter your full name"
+                          placeholder={t("enterFullName")}
                           value={formData.name}
                           onChange={HandleChange}
                           error={!!errors.name}
@@ -439,14 +437,14 @@ export default function Contect() {
                             color: "#334155",
                           }}
                         >
-                          Email Address
+                          {t("emailAddress")}
                         </Typography>
 
                         <TextField
                           fullWidth
                           name="email"
                           type="email"
-                          placeholder="Enter your email"
+                          placeholder={t("enterEmail")}
                           value={formData.email}
                           onChange={HandleChange}
                           error={!!errors.email}
@@ -481,23 +479,27 @@ export default function Contect() {
                             color: "#334155",
                           }}
                         >
-                          Subject
+                          {t("subject")}
                         </Typography>
 
                         <TextField
                           fullWidth
                           name="subject"
-                          placeholder="What is your query about?"
+                          placeholder={t("enterSubject")}
                           value={formData.subject}
                           onChange={HandleChange}
                           error={!!errors.subject}
                           helperText={errors.subject}
                           slotProps={{
-                            startAdornment: (
-                              <SubjectOutlinedIcon
-                                sx={{ color: "#64748b", mr: 1 }}
-                              />
-                            ),
+                            input: {
+                              startAdornment: (
+                                <InputAdornment position="start">
+                                  <SubjectOutlinedIcon
+                                    sx={{ color: "#64748b" }}
+                                  />
+                                </InputAdornment>
+                              ),
+                            },
                           }}
                           sx={{
                             "& .MuiOutlinedInput-root": {
@@ -518,7 +520,7 @@ export default function Contect() {
                             color: "#334155",
                           }}
                         >
-                          Your Message
+                          {t("yourMessage")}
                         </Typography>
 
                         <TextField
@@ -526,7 +528,7 @@ export default function Contect() {
                           multiline
                           rows={5}
                           name="message"
-                          placeholder="Write your message here..."
+                          placeholder={t("writeMessage")}
                           value={formData.message}
                           onChange={HandleChange}
                           error={!!errors.message}
@@ -548,7 +550,7 @@ export default function Contect() {
                             color: "text.secondary",
                           }}
                         >
-                          {formData.message.length} characters
+                          {formData.message.length} {t("characters")}
                         </Typography>
                       </Box>
 
@@ -565,7 +567,8 @@ export default function Contect() {
                           fontWeight: 800,
                           fontSize: 15,
                           textTransform: "none",
-                          background: "linear-gradient(135deg,#253b80,#536dce)",
+                          background:
+                            "linear-gradient(135deg,#253b80,#536dce)",
                           boxShadow: "0 8px 20px rgba(37,59,128,0.2)",
                           "&:hover": {
                             background:
@@ -573,7 +576,7 @@ export default function Contect() {
                           },
                         }}
                       >
-                        {loading ? "Submitting..." : "Send Message"}
+                        {loading ? t("submitting") : t("sendMessage")}
                       </Button>
 
                       <Typography
@@ -583,7 +586,7 @@ export default function Contect() {
                           textAlign: "center",
                         }}
                       >
-                        Thank you for getting in touch with us.
+                        {t("thankYouContact")}
                       </Typography>
                     </Stack>
                   </Box>

@@ -1,7 +1,7 @@
-
 import React, { useEffect, useState } from "react";
 import Drawers1 from "../Component/Drawers1";
 import api from "../axiosInstance";
+import { useTranslation } from "react-i18next";
 
 import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
@@ -22,6 +22,8 @@ import Swal from "sweetalert2";
 import PageHeader from "../ReuseComponent/PageHeader";
 
 export default function EditUser() {
+  const { t } = useTranslation();
+
   const [user, setUser] = useState({
     username: "",
     email: "",
@@ -59,11 +61,10 @@ export default function EditUser() {
       } catch (error) {
         if (!active) return;
 
-        void 0 /*__CLEAN_LOGS_DISABLED_V1_Y29uc29sZS5lcnJvcigKICAgICAgICAgICJQcm9maWxlIGZldGNoIGVycm9yOiIsCiAgICAgICAgICBlcnJvci5yZXNwb25zZT8uZGF0YSB8fCBlcnJvci5tZXNzYWdlCiAgICAgICAgKQ==__*/;
-
         Swal.fire({
-          title: "Unable to Load Profile",
-          text: error.response?.data?.message || "Please login again and try.",
+          title: t("unableLoadProfile"),
+          text:
+            error.response?.data?.message || t("loginAndTryAgain"),
           icon: "error",
           confirmButtonColor: "#6366f1",
         });
@@ -79,44 +80,44 @@ export default function EditUser() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [t]);
 
   // Field validation
   const validateField = (name, value) => {
     switch (name) {
       case "username":
         if (!value.trim()) {
-          return "Username is required";
+          return t("usernameRequired");
         }
 
         if (value.trim().length < 3) {
-          return "Username must be at least 3 characters";
+          return t("usernameMinLength");
         }
 
         if (!/^[a-zA-Z ]+$/.test(value.trim())) {
-          return "Username can contain only letters and spaces";
+          return t("usernameLettersOnly");
         }
 
         return "";
 
       case "email":
         if (!value.trim()) {
-          return "Email is required";
+          return t("emailRequired");
         }
 
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) {
-          return "Please enter a valid email address";
+          return t("validEmailAddress");
         }
 
         return "";
 
       case "Phone":
         if (!value.trim()) {
-          return "Phone number is required";
+          return t("phoneRequired");
         }
 
         if (!/^[6-9][0-9]{9}$/.test(value.trim())) {
-          return "Enter a valid Indian mobile number";
+          return t("validIndianMobile");
         }
 
         return "";
@@ -125,23 +126,23 @@ export default function EditUser() {
         if (!value) return "";
 
         if (value.length < 8) {
-          return "Password must contain at least 8 characters";
+          return t("passwordMinLength");
         }
 
         if (!/[A-Z]/.test(value)) {
-          return "At least one uppercase letter is required";
+          return t("passwordUppercase");
         }
 
         if (!/[a-z]/.test(value)) {
-          return "At least one lowercase letter is required";
+          return t("passwordLowercase");
         }
 
         if (!/[0-9]/.test(value)) {
-          return "At least one number is required";
+          return t("passwordNumber");
         }
 
         if (!/[^A-Za-z0-9]/.test(value)) {
-          return "At least one special character is required";
+          return t("passwordSpecial");
         }
 
         return "";
@@ -175,7 +176,7 @@ export default function EditUser() {
         ...prev,
         confirmpass:
           confirmPass && value !== confirmPass
-            ? "Passwords do not match"
+            ? t("passwordMismatch")
             : "",
       }));
     }
@@ -194,9 +195,9 @@ export default function EditUser() {
     };
 
     if (user.password && !confirmPass) {
-      newErrors.confirmpass = "Confirm password is required";
+      newErrors.confirmpass = t("confirmPasswordRequired");
     } else if (user.password !== confirmPass) {
-      newErrors.confirmpass = "Passwords do not match";
+      newErrors.confirmpass = t("passwordMismatch");
     }
 
     setErrors(newErrors);
@@ -236,16 +237,17 @@ export default function EditUser() {
       setErrors({});
 
       await Swal.fire({
-        title: "Profile Updated!",
+        title: t("profileUpdated"),
         text:
-          res.data?.message || "Your profile has been updated successfully.",
+          res.data?.message || t("profileUpdatedSuccessfully"),
         icon: "success",
         confirmButtonColor: "#6366f1",
       });
     } catch (error) {
       Swal.fire({
-        title: "Update Failed",
-        text: error.response?.data?.message || "Something went wrong.",
+        title: t("updateFailed"),
+        text:
+          error.response?.data?.message || t("somethingWentWrong"),
         icon: "error",
         confirmButtonColor: "#6366f1",
       });
@@ -268,8 +270,8 @@ export default function EditUser() {
         <PageHeader
           backPath="/home"
           breadcrumbs={[
-            { label: "dashboard", path: "/home" },
-            { label: "Edit User" },
+            { label: t("dashboard"), path: "/home" },
+            { label: t("editUser") },
           ]}
         />
 
@@ -280,11 +282,11 @@ export default function EditUser() {
             color="#111827"
             sx={{ fontSize: { xs: 25, md: 30 } }}
           >
-            Edit Profile
+            {t("editProfile")}
           </Typography>
 
           <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-            Update your personal information and account details.
+            {t("updatePersonalInformation")}
           </Typography>
         </Box>
 
@@ -321,11 +323,11 @@ export default function EditUser() {
 
               <Box>
                 <Typography fontWeight={700} fontSize={18}>
-                  Personal Details
+                  {t("personalDetails")}
                 </Typography>
 
                 <Typography color="text.secondary" fontSize={13}>
-                  Manage your profile information
+                  {t("manageProfileInformation")}
                 </Typography>
               </Box>
             </Box>
@@ -348,7 +350,7 @@ export default function EditUser() {
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <TextField
                       fullWidth
-                      label="Username"
+                      label={t("username")}
                       name="username"
                       value={user.username}
                       onChange={handleChange}
@@ -361,7 +363,7 @@ export default function EditUser() {
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <TextField
                       fullWidth
-                      label="Email Address"
+                      label={t("emailAddress")}
                       name="email"
                       type="email"
                       value={user.email}
@@ -375,7 +377,7 @@ export default function EditUser() {
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <TextField
                       fullWidth
-                      label="Phone Number"
+                      label={t("phoneNumber")}
                       name="Phone"
                       type="tel"
                       value={user.Phone}
@@ -388,15 +390,19 @@ export default function EditUser() {
                       }}
                       error={Boolean(errors.Phone)}
                       helperText={
-                        errors.Phone || "Enter 10 digit Indian mobile number"
+                        errors.Phone || t("enter10DigitMobile")
                       }
                     />
                   </Grid>
 
                   {/* Password Heading */}
                   <Grid size={{ xs: 12 }}>
-                    <Typography fontWeight={700} color="#111827" sx={{ mt: 1 }}>
-                      Change Password (Optional)
+                    <Typography
+                      fontWeight={700}
+                      color="#111827"
+                      sx={{ mt: 1 }}
+                    >
+                      {t("changePasswordOptional")}
                     </Typography>
 
                     <Typography
@@ -404,7 +410,7 @@ export default function EditUser() {
                       fontSize={13}
                       sx={{ mb: 2 }}
                     >
-                      Leave blank if you do not want to change your password.
+                      {t("leaveBlankPassword")}
                     </Typography>
                   </Grid>
 
@@ -412,7 +418,7 @@ export default function EditUser() {
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <TextField
                       fullWidth
-                      label="New Password"
+                      label={t("newPassword")}
                       name="password"
                       type={showPassword ? "text" : "password"}
                       value={user.password}
@@ -432,8 +438,8 @@ export default function EditUser() {
                                 disabled={loading}
                                 aria-label={
                                   showPassword
-                                    ? "Hide password"
-                                    : "Show password"
+                                    ? t("hidePassword")
+                                    : t("showPassword")
                                 }
                               >
                                 {showPassword ? (
@@ -453,7 +459,7 @@ export default function EditUser() {
                   <Grid size={{ xs: 12, sm: 6 }}>
                     <TextField
                       fullWidth
-                      label="Confirm New Password"
+                      label={t("confirmNewPassword")}
                       type={showConfirmPassword ? "text" : "password"}
                       value={confirmPass}
                       onChange={(e) => {
@@ -465,7 +471,7 @@ export default function EditUser() {
                           ...prev,
                           confirmpass:
                             value !== user.password
-                              ? "Passwords do not match"
+                              ? t("passwordMismatch")
                               : "",
                         }));
                       }}
@@ -484,8 +490,8 @@ export default function EditUser() {
                                 disabled={loading}
                                 aria-label={
                                   showConfirmPassword
-                                    ? "Hide password"
-                                    : "Show password"
+                                    ? t("hidePassword")
+                                    : t("showPassword")
                                 }
                               >
                                 {showConfirmPassword ? (
@@ -527,7 +533,7 @@ export default function EditUser() {
                           textTransform: "none",
                         }}
                       >
-                        Cancel
+                        {t("cancel")}
                       </Button>
 
                       <Button
@@ -549,7 +555,7 @@ export default function EditUser() {
                         {loading ? (
                           <CircularProgress size={23} color="inherit" />
                         ) : (
-                          "Update Profile"
+                          t("updateProfile")
                         )}
                       </Button>
                     </Box>

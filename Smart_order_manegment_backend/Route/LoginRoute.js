@@ -9,6 +9,7 @@ import {
   ragisteruser,
   togglebutton,
   updatebyid,
+  UpdateLanguage,
   updateuser,
   VerifyUser,
 } from "../Controller/LoginController.js";
@@ -85,6 +86,14 @@ login_router.delete(
     description: "Admin deleted a user",
   }),
   deletebyid,
+);
+
+// User: Update Language
+login_router.put(
+  "/user/update-language",
+  VarifyTokenMiddlware,
+  HasRoleMiddlware("User"),
+  UpdateLanguage
 );
 
 // Admin: Toggle User Status

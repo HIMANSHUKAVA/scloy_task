@@ -6,8 +6,6 @@ import en from "./locals/en.json";
 import gu from "./locals/gu.json";
 import hi from "./locals/hi.json";
 
-const savedLanguage = localStorage.getItem("appLanguage") || "en";
-
 i18n
   .use(initReactI18next)
   .init({
@@ -23,7 +21,7 @@ i18n
       },
     },
 
-    lng: savedLanguage,
+    lng: localStorage.getItem("appLanguage") || "en",
     fallbackLng: "en",
 
     interpolation: {

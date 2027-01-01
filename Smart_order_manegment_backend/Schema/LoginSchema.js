@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 
 const loginschema = mongoose.Schema({
   username: String,
-  password: String, 
+  password: String,
   email: String,
 
   role: {
@@ -17,7 +17,6 @@ const loginschema = mongoose.Schema({
     trim: true,
   },
 
-  
   isActive: {
     type: Boolean,
     default: true,
@@ -26,6 +25,12 @@ const loginschema = mongoose.Schema({
   activeSessionId: {
     type: String,
     default: null,
+  },
+
+  language: {
+    type: String,
+    enum: ["en", "hi", "gu"],
+    default: "en",
   },
 });
 

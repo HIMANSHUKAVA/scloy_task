@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState, useRef } from "react";
 
 import AssignmentReturnIcon from "@mui/icons-material/AssignmentReturn";
@@ -50,12 +49,31 @@ export default function Drawers1({ children }) {
   // i18n connection
   const { t, i18n } = useTranslation();
 
-  const handleLanguageChange = (event) => {
+  const handleLanguageChange = async (event) => {
     const selectedLanguage = event.target.value;
 
-    i18n.changeLanguage(selectedLanguage);
+    try {
+      // Save language in MongoDB
+      await api.put("/auth/user/update-language", {
+        language: selectedLanguage,
+      });
 
-    localStorage.setItem("appLanguage", selectedLanguage);
+      // Change language in frontend
+      await i18n.changeLanguage(selectedLanguage);
+
+      // Save language in browser
+      localStorage.setItem("appLanguage", selectedLanguage);
+    } catch (error) {
+      console.error("Language update error:", error);
+
+      Swal.fire({
+        icon: "error",
+        title: "Language Update Failed",
+        text:
+          error.response?.data?.message ||
+          "Unable to save language preference.",
+      });
+    }
   };
 
   const theme = useTheme();
@@ -198,9 +216,7 @@ export default function Drawers1({ children }) {
       Swal.fire({
         icon: "error",
         title: t("logoutFailed"),
-        text:
-          error.response?.data?.message ||
-          t("logoutError"),
+        text: error.response?.data?.message || t("logoutError"),
       });
     }
   };

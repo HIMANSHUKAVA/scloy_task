@@ -1,4 +1,3 @@
-
 import {
   DeleteById,
   Generettoke,
@@ -10,6 +9,7 @@ import {
   UpdateById,
   UpdateActivesesison,
   UpdateByIdAndUser,
+  UpdateUserLanguage,
 } from "../Model_API/Login.js";
 
 import jwt from "jsonwebtoken";
@@ -56,10 +56,7 @@ const handleDuplicateError = (error, resp) => {
 const handleValidationError = (error, resp) => {
   const message = error.message || "";
 
-  if (
-    message.includes("Mobile number") ||
-    message.includes("mobile number")
-  ) {
+  if (message.includes("Mobile number") || message.includes("mobile number")) {
     return resp.status(400).json({
       message,
     });
@@ -514,9 +511,7 @@ export async function togglebutton(req, resp) {
 
     // USER STATUS CHANGED
     logUserActivity({
-      activity: result.isActive
-        ? "USER_ENABLED"
-        : "USER_DISABLED",
+      activity: result.isActive ? "USER_ENABLED" : "USER_DISABLED",
       userId: req.user?.user_id,
       username: req.user?.username,
       role: req.user?.role,
@@ -549,7 +544,6 @@ export async function togglebutton(req, resp) {
   }
 }
 
-// VERIFY USER SESSION
 export async function VerifyUser(req, res) {
   try {
     res.set({
@@ -570,7 +564,7 @@ export async function VerifyUser(req, res) {
 
     const user = await loginmodel
       .findById(decoded.user_id)
-      .select("activeSessionId isActive username role");
+      .select("activeSessionId isActive username role language");
 
     if (!user || user.isActive === false) {
       clearTokenCookie(res);
@@ -600,6 +594,7 @@ export async function VerifyUser(req, res) {
         user_id: decoded.user_id,
         username: decoded.username,
         role: decoded.role,
+        language: user.language || "en",
       },
     });
   } catch (error) {
@@ -657,6 +652,36 @@ export async function logoutuser(req, resp) {
     });
 
     return resp.status(500).json({
+      message: error.message,
+    });
+  }
+}
+
+// UPDATE USER LANGUAGE
+export async function UpdateLanguage(req, res) {
+  try {
+    const { language } = req.body;
+
+    if (!["en", "hi", "gu"].includes(language)) {
+      return res.status(400).json({
+        message: "Invalid language",
+      });
+    }
+
+    const result = await UpdateUserLanguage(req.user.user_id, language);
+
+    if (!result) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Language updated successfully",
+      language: result.language,
+    });
+  } catch (error) {
+    return res.status(500).json({
       message: error.message,
     });
   }

@@ -191,3 +191,20 @@ export async function ToggleActiveButton(id, isActive) {
 
   return result;
 }
+
+export async function UpdateUserLanguage(id, language) {
+  const result = await loginmodel.findByIdAndUpdate(
+    id,
+    {
+      $set: {
+        language: language,
+      },
+    },
+    {
+      new: true,
+      runValidators: true,
+    },
+  );
+
+  return result;
+}

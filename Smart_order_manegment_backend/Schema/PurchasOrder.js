@@ -14,6 +14,12 @@ const purchase_order_schema = new mongoose.Schema(
       required: true,
     },
 
+    Warehouse_ID: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "warehouse",
+      required: false,
+    },
+
     Total_Paid: {
       type: Number,
       default: 0,

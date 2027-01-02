@@ -21,6 +21,9 @@ import EditUser from "./Pages/EditUser";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import axiosInstance from "./axiosInstance";
+import Addwehouse from "./Admin/Addwehouse";
+import Viewwerhouse from "./Admin/Viewwerhouse";
+import Inventory from "./Wholesellar/Inventory";
 
 // Public Pages
 const Ragister = lazy(() => import("./Component/Ragister"));
@@ -56,6 +59,7 @@ const CreatePayment = lazy(() => import("./Admin/CreatePayment"));
 const ViewSellarPayment = lazy(() => import("./Admin/ViewSellarPayment"));
 const ViewPaymentsellar = lazy(() => import("./Admin/ViewPaymentsellar"));
 const Invoice = lazy(() => import("./Admin/Invoice"));
+
 
 // Wholeseller Pages
 const Add = lazy(() => import("./Wholesellar/Add"));
@@ -136,6 +140,9 @@ export default function App() {
             <Route path="/admin/addwholesaller" element={<Add />} />
             <Route path="/admin/viewsellar" element={<Viewsellar />} />
             <Route path="/admin/viewcoupan" element={<Viewcoupan />} />
+            <Route path="/admin/addwerehouse" element={<Addwehouse/>}/>
+            <Route path="/admin/viewwerhouse" element={<Viewwerhouse/>}/>
+            <Route path="/admin/stockwise" element={<Inventory/>}/>
             <Route
               path="/admin/viewsingle/:id"
               element={<Viewsinglecoupan />}

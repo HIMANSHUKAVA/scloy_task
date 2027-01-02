@@ -1,4 +1,3 @@
-
 import React, { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useLocation } from "react-router-dom";
@@ -52,17 +51,37 @@ export default function AdminDrawer({ children }) {
 
   const { t, i18n } = useTranslation();
 
-  const currentLanguage = (
-    i18n.resolvedLanguage ||
-    i18n.language ||
-    "en"
-  ).toLowerCase().split("-")[0];
+  const currentLanguage = (i18n.resolvedLanguage || i18n.language || "en")
+    .toLowerCase()
+    .split("-")[0];
 
   const handleLanguageChange = async (event) => {
     const selectedLanguage = event.target.value;
 
-    await i18n.changeLanguage(selectedLanguage);
-    localStorage.setItem("appLanguage", selectedLanguage);
+    try {
+      // 1. Update language in MongoDB
+      await api.put("/auth/user/update-language", {
+        language: selectedLanguage,
+      });
+
+      // 2. Update frontend language
+      await i18n.changeLanguage(selectedLanguage);
+
+      // 3. Save language locally
+      localStorage.setItem("appLanguage", selectedLanguage);
+
+      console.log("Selected Language:", i18n.language);
+    } catch (error) {
+      console.error("Language update error:", error);
+
+      Swal.fire({
+        icon: "error",
+        title: "Language Update Failed",
+        text:
+          error.response?.data?.message ||
+          "Unable to save language preference.",
+      });
+    }
   };
 
   const theme = useTheme();
@@ -141,6 +160,12 @@ export default function AdminDrawer({ children }) {
       to: "/admin/viewrequestbyadmin",
       icon: <PaymentOutlinedIcon />,
     },
+
+    {
+      text : t("werHouse"),
+      to : "/admin/viewwerhouse",
+      icon : <ShoppingCartCheckoutIcon />
+    }
   ];
 
   const handleMobileDrawerClose = () => {
@@ -298,8 +323,7 @@ export default function AdminDrawer({ children }) {
                       background: active
                         ? "linear-gradient(100deg, #4f46e5, #6366f1)"
                         : "transparent",
-                      justifyContent:
-                        expanded || mobile ? "initial" : "center",
+                      justifyContent: expanded || mobile ? "initial" : "center",
                       "&:hover": {
                         background: active ? "#4f46e5" : "#1f2937",
                         color: "#fff",
@@ -447,9 +471,11 @@ export default function AdminDrawer({ children }) {
             }}
           >
             <Select
-              value={["en", "hi", "gu"].includes(currentLanguage)
-                ? currentLanguage
-                : "en"}
+              value={
+                ["en", "hi", "gu"].includes(currentLanguage)
+                  ? currentLanguage
+                  : "en"
+              }
               onChange={handleLanguageChange}
               aria-label={t("language")}
               sx={{

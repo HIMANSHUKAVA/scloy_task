@@ -1,4 +1,3 @@
-
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import AdminDrawer from "../Admin/AdminDrawer";
@@ -34,6 +33,7 @@ import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
 import PageHeader from "../ReuseComponent/PageHeader";
+import Autocomplete from "@mui/material/Autocomplete";
 
 const sectionStyle = {
   p: { xs: 2, sm: 3, md: 3.5 },
@@ -71,6 +71,25 @@ export default function Addpurchaseorder() {
   const [productdetail, setproductdetail] = useState([]);
   const [loading, setLoading] = useState(false);
 
+  const [selectedwarehouse, setselectedwarehouse] = useState(null);
+  const [warehouse, setwarehouse] = useState([]);
+
+  useEffect(() => {
+    api
+      .get("/wp/warehouse/view")
+      .then((res) => {
+        console.log(res.data.data);
+
+        const warehousedeta = res.data.data.filter((item) => {
+          return item.status === "Active";
+        });
+        setwarehouse(warehousedeta);
+      })
+      .catch((er) => {
+        console.log(er.message);
+      });
+  }, []);
+
   const [purchase, setpurchase] = useState({
     Wholesaler_ID: "",
     Products: [
@@ -95,7 +114,7 @@ export default function Addpurchaseorder() {
   const calculateTotals = (products, tax) => {
     const subtotal = products.reduce(
       (sum, item) => sum + Number(item.Total || 0),
-      0
+      0,
     );
 
     const taxAmount = (subtotal * Number(tax || 0)) / 100;
@@ -130,7 +149,7 @@ export default function Addpurchaseorder() {
   }, [productdetails, sellardetails]);
 
   const sellar_detail = sellar.find(
-    (item) => item._id === purchase.Wholesaler_ID
+    (item) => item._id === purchase.Wholesaler_ID,
   );
 
   const handleSupplier = (e) => {
@@ -237,8 +256,7 @@ export default function Addpurchaseorder() {
     });
   };
 
-  const taxAmount =
-    (Number(purchase.Subtotal) * Number(purchase.Tax)) / 100;
+  const taxAmount = (Number(purchase.Subtotal) * Number(purchase.Tax)) / 100;
 
   const handleCancel = () => {
     navigate(-1);
@@ -249,7 +267,7 @@ export default function Addpurchaseorder() {
       Swal.fire(
         t("addPurchaseRequiredTitle"),
         t("addPurchaseSelectSupplierError"),
-        "warning"
+        "warning",
       );
       return;
     }
@@ -258,7 +276,7 @@ export default function Addpurchaseorder() {
       Swal.fire(
         t("addPurchaseRequiredTitle"),
         t("addPurchaseSelectDatesError"),
-        "warning"
+        "warning",
       );
       return;
     }
@@ -267,24 +285,32 @@ export default function Addpurchaseorder() {
       Swal.fire(
         t("addPurchaseInvalidDateTitle"),
         t("addPurchaseDeliveryDateError"),
-        "warning"
+        "warning",
       );
       return;
     }
 
+    if (!selectedwarehouse || !selectedwarehouse._id) {
+      Swal.fire(
+        t("addPurchaseRequiredTitle"),
+        t("addPurchaseSelectWarehouseError"),
+        "warning",
+      );
+      return;
+    }
     if (
       purchase.Products.length === 0 ||
       purchase.Products.some(
         (item) =>
           !item.Product_ID ||
           Number(item.Quantity) < 1 ||
-          Number(item.Purchase_Price) < 0
+          Number(item.Purchase_Price) < 0,
       )
     ) {
       Swal.fire(
         t("addPurchaseInvalidProductsTitle"),
         t("addPurchaseInvalidProductsError"),
-        "warning"
+        "warning",
       );
       return;
     }
@@ -292,15 +318,15 @@ export default function Addpurchaseorder() {
     try {
       setLoading(true);
 
-      const res = await api.post(
-        `/purchase/addpurchaseorder`,
-        purchase
-      );
+      const payload = {
+        ...purchase,
+        Warehouse_ID: selectedwarehouse._id,
+      };
+      const res = await api.post(`/purchase/addpurchaseorder`, payload);
 
       await Swal.fire({
         title: t("success"),
-        text:
-          res.data.message || t("addPurchaseCreatedSuccessfully"),
+        text: res.data.message || t("addPurchaseCreatedSuccessfully"),
         icon: "success",
         confirmButtonColor: "#4F46E5",
       });
@@ -309,8 +335,7 @@ export default function Addpurchaseorder() {
     } catch (er) {
       Swal.fire({
         title: t("error"),
-        text:
-          er.response?.data?.message || t("somethingWentWrong"),
+        text: er.response?.data?.message || t("somethingWentWrong"),
         icon: "error",
         confirmButtonColor: "#4F46E5",
       });
@@ -349,9 +374,7 @@ export default function Addpurchaseorder() {
             spacing={1.5}
             sx={{ mb: 2, alignItems: "center" }}
           >
-            <StorefrontOutlinedIcon
-              sx={{ color: "#4F46E5", fontSize: 23 }}
-            />
+            <StorefrontOutlinedIcon sx={{ color: "#4F46E5", fontSize: 23 }} />
 
             <Box>
               <Typography fontWeight={700} fontSize={17} color="#1E293B">
@@ -377,9 +400,7 @@ export default function Addpurchaseorder() {
             }}
           >
             <FormControl fullWidth sx={fieldStyle}>
-              <InputLabel id="supplier-label">
-                {t("selectSupplier")}
-              </InputLabel>
+              <InputLabel id="supplier-label">{t("selectSupplier")}</InputLabel>
 
               <Select
                 labelId="supplier-label"
@@ -444,9 +465,7 @@ export default function Addpurchaseorder() {
             spacing={1.5}
             sx={{ mb: 2, alignItems: "center" }}
           >
-            <ReceiptLongOutlinedIcon
-              sx={{ color: "#4F46E5", fontSize: 23 }}
-            />
+            <ReceiptLongOutlinedIcon sx={{ color: "#4F46E5", fontSize: 23 }} />
 
             <Box>
               <Typography fontWeight={700} fontSize={17} color="#1E293B">
@@ -498,10 +517,7 @@ export default function Addpurchaseorder() {
               }}
               value={purchase.Expected_Delivery_Date}
               onChange={(e) =>
-                handlePurchaseChange(
-                  "Expected_Delivery_Date",
-                  e.target.value
-                )
+                handlePurchaseChange("Expected_Delivery_Date", e.target.value)
               }
               sx={fieldStyle}
             />
@@ -526,6 +542,28 @@ export default function Addpurchaseorder() {
                 }}
               />
             </Box>
+
+            <Box>
+              <Autocomplete
+                options={warehouse}
+                getOptionLabel={(opetion) => opetion.warehouseName || ""}
+                value={selectedwarehouse}
+                onChange={(event, newvalue) => {
+                  setselectedwarehouse(newvalue);
+                }}
+                isOptionEqualToValue={(opetion, value) => {
+                  opetion._id === value._id;
+                }}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label={t("addPurchaseSelectWarehouse")}
+                    placeholder={t("addPurchaseSelectWarehouse")}
+                    sx={fieldStyle}
+                  />
+                )}
+              />
+            </Box>
           </Box>
         </Paper>
 
@@ -541,9 +579,7 @@ export default function Addpurchaseorder() {
             }}
           >
             <Stack direction="row" sx={{ alignItems: "center" }} spacing={1.5}>
-              <Inventory2OutlinedIcon
-                sx={{ color: "#4F46E5", fontSize: 23 }}
-              />
+              <Inventory2OutlinedIcon sx={{ color: "#4F46E5", fontSize: 23 }} />
 
               <Box>
                 <Typography fontWeight={700} fontSize={17} color="#1E293B">
@@ -605,18 +641,12 @@ export default function Addpurchaseorder() {
                   <TableCell sx={{ width: "38%" }}>
                     {t("productName")}
                   </TableCell>
-                  <TableCell sx={{ width: "16%" }}>
-                    {t("quantity")}
-                  </TableCell>
+                  <TableCell sx={{ width: "16%" }}>{t("quantity")}</TableCell>
                   <TableCell sx={{ width: "18%" }}>
                     {t("addPurchaseUnitPrice")}
                   </TableCell>
-                  <TableCell sx={{ width: "18%" }}>
-                    {t("total")}
-                  </TableCell>
-                  <TableCell align="center">
-                    {t("action")}
-                  </TableCell>
+                  <TableCell sx={{ width: "18%" }}>{t("total")}</TableCell>
+                  <TableCell align="center">{t("action")}</TableCell>
                 </TableRow>
               </TableHead>
 
@@ -669,11 +699,7 @@ export default function Addpurchaseorder() {
                         }}
                         value={item.Quantity}
                         onChange={(e) =>
-                          handleProductField(
-                            index,
-                            "Quantity",
-                            e.target.value
-                          )
+                          handleProductField(index, "Quantity", e.target.value)
                         }
                       />
                     </TableCell>
@@ -693,7 +719,7 @@ export default function Addpurchaseorder() {
                           handleProductField(
                             index,
                             "Purchase_Price",
-                            e.target.value
+                            e.target.value,
                           )
                         }
                       />
@@ -756,9 +782,7 @@ export default function Addpurchaseorder() {
             spacing={1.5}
             sx={{ mb: 2, alignItems: "center" }}
           >
-            <ReceiptLongOutlinedIcon
-              sx={{ color: "#4F46E5", fontSize: 23 }}
-            />
+            <ReceiptLongOutlinedIcon sx={{ color: "#4F46E5", fontSize: 23 }} />
 
             <Box>
               <Typography fontWeight={700} fontSize={17} color="#1E293B">
@@ -818,9 +842,7 @@ export default function Addpurchaseorder() {
             >
               <Stack spacing={2}>
                 <Stack direction="row" sx={{ justifyContent: "space-between" }}>
-                  <Typography color="#64748B">
-                    {t("subtotal")}
-                  </Typography>
+                  <Typography color="#64748B">{t("subtotal")}</Typography>
 
                   <Typography fontWeight={650} color="#1E293B">
                     ₹ {formatPrice(purchase.Subtotal)}

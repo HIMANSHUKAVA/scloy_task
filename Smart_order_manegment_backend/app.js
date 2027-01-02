@@ -25,7 +25,7 @@ import f_router from "./Route/forgetroute.js";
 import coupan_route from "./Route/coupanroute.js";
 import coupan_model from "./Model/Coupanm.js";
 import er_route from "./Route/returnrefundroute.js";
-
+import es_router from "./Route/Waroute.js"
 import { loggermidllware } from "./MiddleWare/loginMiddlware.js";
 dotenv.config({ quiet: true });
 
@@ -128,6 +128,7 @@ app.use("/rating", rating_route);
 app.use("/editauth", f_router);
 app.use("/coupan", coupan_route);
 app.use("/r", er_route);
+app.use("/wp" , es_router)
 // Start Server
 app.get("/", (req, res) => {
   res.status(200).send("Smart Order Backend Running");

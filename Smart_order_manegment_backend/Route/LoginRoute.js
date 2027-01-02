@@ -41,7 +41,7 @@ login_router.get(
   "/admin/finduserbyid",
   VarifyTokenMiddlware,
   HasRoleMiddlware("Admin"),
-  FindUser
+  FindUser,
 );
 
 // User: View Profile
@@ -89,13 +89,7 @@ login_router.delete(
 );
 
 // User: Update Language
-login_router.put(
-  "/user/update-language",
-  VarifyTokenMiddlware,
-  HasRoleMiddlware("User"),
-  UpdateLanguage
-);
-
+login_router.put("/user/update-language", VarifyTokenMiddlware, UpdateLanguage);
 // Admin: Toggle User Status
 login_router.put(
   "/admin/toggleroute/:id",

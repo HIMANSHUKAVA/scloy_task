@@ -35,28 +35,34 @@ import { useNavigate } from "react-router-dom";
 
 export default function ReciveStock() {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
 
   const [sellar, setsellar] = useState([]);
   const [selectedPO, setSelectedPO] = useState("");
   const [receiveQty, setReceiveQty] = useState({});
   const [selectedStatus, setSelectedStatus] = useState("");
+  const [warehousedetail, setwarehousedetail] = useState(null);
+  const [receiving, setReceiving] = useState(false);
 
-  const navigate = useNavigate();
-
-  const locale =
-    i18n.language?.startsWith("hi")
-      ? "hi-IN"
-      : i18n.language?.startsWith("gu")
-        ? "gu-IN"
-        : "en-IN";
+  const locale = i18n.language?.startsWith("hi")
+    ? "hi-IN"
+    : i18n.language?.startsWith("gu")
+      ? "gu-IN"
+      : "en-IN";
 
   const formatDate = (date) => {
     if (!date) return "-";
-
     return new Date(date).toLocaleDateString(locale);
   };
 
-  const selectedOrder = sellar.find((item) => item._id === selectedPO);
+  const selectedOrder = sellar.find(
+    (item) => item._id === selectedPO
+  );
+
+  // Product ID normalization
+  const getProductId = (productId) => {
+    return productId?._id || productId;
+  };
 
   const getStatusLabel = (status) => {
     const statusMap = {
@@ -72,9 +78,9 @@ export default function ReciveStock() {
 
   // ================= LOAD PURCHASE ORDERS =================
 
-  useEffect(() => {
+  function getfindrecivetock() {
     api
-      .get(`/purchase/viewpurchaseorder`)
+      .get("/purchase/viewpurchaseorder")
       .then((res) => {
         setsellar(res.data.data || []);
       })
@@ -82,9 +88,31 @@ export default function ReciveStock() {
         Swal.fire(
           t("error"),
           er.response?.data?.message || t("receiveStockLoadError"),
-          "error",
+          "error"
         );
       });
+  }
+
+  // ================= LOAD WAREHOUSE DETAILS =================
+
+  function getfindwarehouse(id) {
+    setwarehousedetail(null);
+
+    if (!id) return;
+
+    api
+      .get(`/wp/warehouse/view/${id}`)
+      .then((res) => {
+        setwarehousedetail(res.data.data || null);
+      })
+      .catch((er) => {
+        setwarehousedetail(null);
+        console.log(er.message);
+      });
+  }
+
+  useEffect(() => {
+    getfindrecivetock();
   }, []);
 
   // ================= QUANTITY CALCULATIONS =================
@@ -92,24 +120,25 @@ export default function ReciveStock() {
   const totalOrdered =
     selectedOrder?.Products?.reduce(
       (sum, item) => sum + Number(item.Quantity || 0),
-      0,
+      0
     ) || 0;
 
   const totalReceived =
     selectedOrder?.Products?.reduce(
       (sum, item) => sum + Number(item.Received_Quantity || 0),
-      0,
+      0
     ) || 0;
 
   const totalCurrentReceive =
     selectedOrder?.Products?.reduce(
-      (sum, item) => sum + Number(receiveQty[item._id] || 0),
-      0,
+      (sum, item) =>
+        sum + Number(receiveQty[item._id] || 0),
+      0
     ) || 0;
 
   const remainingQuantity = Math.max(
     totalOrdered - totalReceived - totalCurrentReceive,
-    0,
+    0
   );
 
   // ================= SELECT PURCHASE ORDER =================
@@ -117,10 +146,19 @@ export default function ReciveStock() {
   const handleSelectPO = (value) => {
     setSelectedPO(value);
     setReceiveQty({});
+    setwarehousedetail(null);
 
-    const order = sellar.find((item) => item._id === value);
+    const order = sellar.find(
+      (item) => item._id === value
+    );
 
     setSelectedStatus(order?.Status || "");
+
+    const warehouseId =
+      order?.Warehouse_ID?._id ||
+      order?.Warehouse_ID;
+
+    getfindwarehouse(warehouseId);
   };
 
   // ================= RECEIVE QUANTITY CHANGE =================
@@ -136,7 +174,11 @@ export default function ReciveStock() {
 
     const quantity = Number(value);
 
-    if (!Number.isInteger(quantity) || quantity < 0 || quantity > pending) {
+    if (
+      !Number.isInteger(quantity) ||
+      quantity < 0 ||
+      quantity > pending
+    ) {
       return;
     }
 
@@ -175,20 +217,12 @@ export default function ReciveStock() {
       selectedOrder.Status === "Partially Received" &&
       status === "Cancelled"
     ) {
-      Swal.fire(
-        "Error",
-        t("receiveStockPartialCancelError"),
-        "error",
-      );
+      Swal.fire("Error", t("receiveStockPartialCancelError"), "error");
       return;
     }
 
     if (["Partially Received", "Received"].includes(status)) {
-      Swal.fire(
-        "Error",
-        t("receiveStockAutomaticStatusError"),
-        "error",
-      );
+      Swal.fire("Error", t("receiveStockAutomaticStatusError"), "error");
       return;
     }
 
@@ -213,15 +247,17 @@ export default function ReciveStock() {
 
         const res = await api.put(
           `/purchase/cancelpurchaseorder/${id}`,
-          { Status: "Cancelled" },
+          {
+            Status: "Cancelled",
+          }
         );
 
         setsellar((prev) =>
           prev.map((item) =>
             item._id === id
               ? { ...item, Status: "Cancelled" }
-              : item,
-          ),
+              : item
+          )
         );
 
         setSelectedStatus("Cancelled");
@@ -229,7 +265,9 @@ export default function ReciveStock() {
 
         await Swal.fire({
           title: t("receiveStockCancelledTitle"),
-          text: res.data.message || t("receiveStockCancelledSuccess"),
+          text:
+            res.data.message ||
+            t("receiveStockCancelledSuccess"),
           icon: "success",
         });
 
@@ -238,30 +276,37 @@ export default function ReciveStock() {
 
       const res = await api.put(
         `/purchase/updatepurchaseorder/${id}`,
-        { Status: status },
+        {
+          Status: status,
+        }
       );
 
-      const updatedStatus = res.data.data?.Status || status;
+      const updatedStatus =
+        res.data.data?.Status || status;
 
       setsellar((prev) =>
         prev.map((item) =>
           item._id === id
             ? { ...item, Status: updatedStatus }
-            : item,
-        ),
+            : item
+        )
       );
 
       setSelectedStatus(updatedStatus);
 
       await Swal.fire({
         title: t("success"),
-        text: res.data.message || t("receiveStockStatusUpdated"),
+        text:
+          res.data.message ||
+          t("receiveStockStatusUpdated"),
         icon: "success",
       });
     } catch (er) {
       Swal.fire({
         title: t("error"),
-        text: er.response?.data?.message || t("somethingWentWrong"),
+        text:
+          er.response?.data?.message ||
+          t("somethingWentWrong"),
         icon: "error",
       });
     }
@@ -279,41 +324,66 @@ export default function ReciveStock() {
       Swal.fire(
         "Error!",
         t("receiveStockUpdateStatusFirst"),
-        "error",
+        "error"
       );
       return;
     }
 
-    if (!["Ordered", "Partially Received"].includes(selectedOrder.Status)) {
+    if (
+      !["Ordered", "Partially Received"].includes(
+        selectedOrder.Status
+      )
+    ) {
       Swal.fire(
         "Error!",
         t("receiveStockSetOrderedStatus", {
           status: getStatusLabel(selectedOrder.Status),
         }),
-        "error",
+        "error"
       );
       return;
     }
 
-    const productsToReceive = selectedOrder.Products.filter(
-      (item) => Number(receiveQty[item._id] || 0) > 0,
-    ).map((item) => ({
-      Product_ID: item.Product_ID,
-      Received_Quantity: Number(receiveQty[item._id]),
-    }));
+    // Create API payload
+    const productsToReceive = selectedOrder.Products
+      .filter(
+        (item) =>
+          Number(receiveQty[item._id] || 0) > 0
+      )
+      .map((item) => ({
+        Product_ID: getProductId(item.Product_ID),
+        Received_Quantity: Number(receiveQty[item._id]),
+      }));
 
     if (productsToReceive.length === 0) {
-      Swal.fire("Error", t("receiveStockEnterQuantity"), "error");
+      Swal.fire(
+        "Error",
+        t("receiveStockEnterQuantity"),
+        "error"
+      );
       return;
     }
 
+    // Validate products and quantities
     for (const item of productsToReceive) {
       const product = selectedOrder.Products.find(
-        (p) => p.Product_ID.toString() === item.Product_ID.toString(),
+        (p) =>
+          String(getProductId(p.Product_ID)) ===
+          String(item.Product_ID)
       );
 
+      if (!product) {
+        Swal.fire(
+          "Error",
+          "Product not found in selected Purchase Order",
+          "error"
+        );
+        return;
+      }
+
       const pending =
-        Number(product.Quantity) - Number(product.Received_Quantity || 0);
+        Number(product.Quantity) -
+        Number(product.Received_Quantity || 0);
 
       if (
         !Number.isInteger(item.Received_Quantity) ||
@@ -326,7 +396,7 @@ export default function ReciveStock() {
             product: product.Product_Name,
             pending,
           }),
-          "error",
+          "error"
         );
         return;
       }
@@ -345,11 +415,13 @@ export default function ReciveStock() {
 
       if (!confirm.isConfirmed) return;
 
+      setReceiving(true);
+
       const res = await api.put(
         `/purchase/receivepurchaseorder/${selectedOrder._id}`,
         {
           Products: productsToReceive,
-        },
+        }
       );
 
       const updatedOrder = res.data.data;
@@ -357,8 +429,10 @@ export default function ReciveStock() {
       if (updatedOrder) {
         setsellar((prev) =>
           prev.map((item) =>
-            item._id === selectedOrder._id ? updatedOrder : item,
-          ),
+            item._id === updatedOrder._id
+              ? updatedOrder
+              : item
+          )
         );
 
         setSelectedStatus(updatedOrder.Status);
@@ -368,19 +442,25 @@ export default function ReciveStock() {
 
       await Swal.fire({
         title: t("success"),
-        text: res.data.message || t("receiveStockSuccess"),
+        text:
+          res.data.message ||
+          t("receiveStockSuccess"),
         icon: "success",
         confirmButtonColor: "#2e7d32",
       });
 
-      navigate("/admin/home");
+      // Stay on the same page to view updated quantities.
     } catch (er) {
       Swal.fire({
         title: t("error"),
-        text: er.response?.data?.message || t("somethingWentWrong"),
+        text:
+          er.response?.data?.message ||
+          t("somethingWentWrong"),
         icon: "error",
         confirmButtonColor: "#d32f2f",
       });
+    } finally {
+      setReceiving(false);
     }
   };
 
@@ -458,7 +538,14 @@ export default function ReciveStock() {
         {/* PURCHASE ORDER STATUS */}
 
         <Paper elevation={0} sx={{ ...cardStyle, mb: 3 }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 3 }}>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 1.5,
+              mb: 3,
+            }}
+          >
             <Box
               sx={{
                 width: 40,
@@ -486,16 +573,25 @@ export default function ReciveStock() {
           <Grid container spacing={2} sx={{ alignItems: "center" }}>
             <Grid size={{ xs: 12, sm: 6, md: 5 }}>
               <FormControl fullWidth>
-                <InputLabel>{t("receiveStockSelectOrder")}</InputLabel>
+                <InputLabel>
+                  {t("receiveStockSelectOrder")}
+                </InputLabel>
+
                 <Select
                   value={selectedPO}
                   label={t("receiveStockSelectOrder")}
-                  onChange={(e) => handleSelectPO(e.target.value)}
-                  sx={{ borderRadius: 2, bgcolor: "#fafaff" }}
+                  onChange={(e) =>
+                    handleSelectPO(e.target.value)
+                  }
+                  sx={{
+                    borderRadius: 2,
+                    bgcolor: "#fafaff",
+                  }}
                 >
                   {sellar.map((item) => (
                     <MenuItem key={item._id} value={item._id}>
-                      {item.PO_Number} | {item.Wholesaler_ID?.Wholesaler_Name}
+                      {item.PO_Number} |{" "}
+                      {item.Wholesaler_ID?.Wholesaler_Name}
                     </MenuItem>
                   ))}
                 </Select>
@@ -504,22 +600,39 @@ export default function ReciveStock() {
 
             <Grid size={{ xs: 12, sm: 6, md: 4 }}>
               <FormControl fullWidth>
-                <InputLabel>{t("receiveStockSelectStatus")}</InputLabel>
+                <InputLabel>
+                  {t("receiveStockSelectStatus")}
+                </InputLabel>
+
                 <Select
                   value={selectedStatus}
                   label={t("receiveStockSelectStatus")}
-                  onChange={(e) => setSelectedStatus(e.target.value)}
+                  onChange={(e) =>
+                    setSelectedStatus(e.target.value)
+                  }
                   disabled={
                     !selectedOrder ||
-                    ["Received", "Cancelled"].includes(selectedOrder.Status)
+                    ["Received", "Cancelled"].includes(
+                      selectedOrder.Status
+                    )
                   }
-                  sx={{ borderRadius: 2, bgcolor: "#fafaff" }}
+                  sx={{
+                    borderRadius: 2,
+                    bgcolor: "#fafaff",
+                  }}
                 >
-                  <MenuItem value="Draft">{t("draft")}</MenuItem>
-                  <MenuItem value="Ordered">{t("stockStatusOrdered")}</MenuItem>
+                  <MenuItem value="Draft">
+                    {t("draft")}
+                  </MenuItem>
+
+                  <MenuItem value="Ordered">
+                    {t("stockStatusOrdered")}
+                  </MenuItem>
+
                   <MenuItem value="Partially Received">
                     {t("stockStatusPartiallyReceived")}
                   </MenuItem>
+
                   <MenuItem value="Cancelled">
                     {t("stockStatusCancelled")}
                   </MenuItem>
@@ -534,9 +647,16 @@ export default function ReciveStock() {
                 disabled={
                   !selectedPO ||
                   selectedStatus === selectedOrder?.Status ||
-                  ["Received", "Cancelled"].includes(selectedOrder?.Status)
+                  ["Received", "Cancelled"].includes(
+                    selectedOrder?.Status
+                  )
                 }
-                onClick={() => handlselectedstatus(selectedPO, selectedStatus)}
+                onClick={() =>
+                  handlselectedstatus(
+                    selectedPO,
+                    selectedStatus
+                  )
+                }
                 sx={{
                   height: 56,
                   borderRadius: 2,
@@ -566,7 +686,14 @@ export default function ReciveStock() {
         >
           <Grid size={{ xs: 12, md: 7 }}>
             <Paper elevation={0} sx={cardStyle}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 3 }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1.5,
+                  mb: 3,
+                }}
+              >
                 <Box
                   sx={{
                     width: 42,
@@ -603,7 +730,21 @@ export default function ReciveStock() {
                   },
                   {
                     label: t("expectedDeliveryDate"),
-                    value: formatDate(selectedOrder?.Expected_Delivery_Date),
+                    value: formatDate(
+                      selectedOrder?.Expected_Delivery_Date
+                    ),
+                  },
+                  {
+                    label: "Warehouse",
+                    value: warehousedetail?.warehouseName,
+                  },
+                  {
+                    label: "Warehouse Address",
+                    value: warehousedetail?.address,
+                  },
+                  {
+                    label: "Warehouse Person",
+                    value: warehousedetail?.contactPerson,
                   },
                 ].map((item) => (
                   <Grid size={{ xs: 12, sm: 4 }} key={item.label}>
@@ -617,9 +758,14 @@ export default function ReciveStock() {
                         boxSizing: "border-box",
                       }}
                     >
-                      <Typography fontSize={12} color="#9295a7" mb={1}>
+                      <Typography
+                        fontSize={12}
+                        color="#9295a7"
+                        mb={1}
+                      >
                         {item.label}
                       </Typography>
+
                       <Typography
                         fontSize={14}
                         fontWeight={700}
@@ -633,10 +779,21 @@ export default function ReciveStock() {
                 ))}
 
                 <Grid size={12}>
-                  <Box sx={{ p: 2, bgcolor: "#f8f8fd", borderRadius: 2 }}>
-                    <Typography fontSize={12} color="#9295a7" mb={1}>
+                  <Box
+                    sx={{
+                      p: 2,
+                      bgcolor: "#f8f8fd",
+                      borderRadius: 2,
+                    }}
+                  >
+                    <Typography
+                      fontSize={12}
+                      color="#9295a7"
+                      mb={1}
+                    >
                       {t("receiveStockCurrentPOStatus")}
                     </Typography>
+
                     <Chip
                       label={
                         selectedOrder
@@ -660,7 +817,14 @@ export default function ReciveStock() {
 
           <Grid size={{ xs: 12, md: 5 }}>
             <Paper elevation={0} sx={cardStyle}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 3 }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1.5,
+                  mb: 3,
+                }}
+              >
                 <Box
                   sx={{
                     width: 42,
@@ -748,7 +912,10 @@ export default function ReciveStock() {
                       {item.value || "-"}
                     </Typography>
                   </Box>
-                  {index !== 4 && <Divider sx={{ borderColor: "#f0f0f5" }} />}
+
+                  {index !== 4 && (
+                    <Divider sx={{ borderColor: "#f0f0f5" }} />
+                  )}
                 </React.Fragment>
               ))}
             </Paper>
@@ -771,7 +938,13 @@ export default function ReciveStock() {
               mb: 3,
             }}
           >
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: 1.5,
+              }}
+            >
               <Box
                 sx={{
                   width: 42,
@@ -824,7 +997,7 @@ export default function ReciveStock() {
               },
             }}
           >
-            <Table sx={{ minWidth: { xs: 750, sm: 750 } }}>
+            <Table sx={{ minWidth: 750 }}>
               <TableHead>
                 <TableRow
                   sx={{
@@ -847,19 +1020,21 @@ export default function ReciveStock() {
                     t("receiveStockPendingQty"),
                     t("receiveStockReceiveNow"),
                   ].map((heading) => (
-                    <TableCell key={heading}>{heading}</TableCell>
+                    <TableCell key={heading}>
+                      {heading}
+                    </TableCell>
                   ))}
                 </TableRow>
               </TableHead>
 
               {selectedOrder &&
                 ["Ordered", "Partially Received", "Received"].includes(
-                  selectedOrder.Status,
+                  selectedOrder.Status
                 ) && (
                   <TableBody>
                     {selectedOrder.Products?.map((item, index) => {
                       const alreadyReceived = Number(
-                        item.Received_Quantity || 0,
+                        item.Received_Quantity || 0
                       );
 
                       const pending =
@@ -874,17 +1049,25 @@ export default function ReciveStock() {
                               fontSize: 13,
                               borderBottom: "1px solid #f0f0f5",
                             },
-                            "&:hover": { bgcolor: "#fafaff" },
+                            "&:hover": {
+                              bgcolor: "#fafaff",
+                            },
                           }}
                         >
                           <TableCell>
-                            <Typography fontWeight={600} color="#9295a7">
+                            <Typography
+                              fontWeight={600}
+                              color="#9295a7"
+                            >
                               {index + 1}
                             </Typography>
                           </TableCell>
 
                           <TableCell>
-                            <Typography fontWeight={700} color="#30334d">
+                            <Typography
+                              fontWeight={700}
+                              color="#30334d"
+                            >
                               {item.Product_Name}
                             </Typography>
                           </TableCell>
@@ -896,7 +1079,10 @@ export default function ReciveStock() {
                           </TableCell>
 
                           <TableCell>
-                            <Typography fontWeight={700} color="#21834b">
+                            <Typography
+                              fontWeight={700}
+                              color="#21834b"
+                            >
                               {alreadyReceived}
                             </Typography>
                           </TableCell>
@@ -906,8 +1092,14 @@ export default function ReciveStock() {
                               size="small"
                               label={pending}
                               sx={{
-                                bgcolor: pending > 0 ? "#fff4df" : "#e7f7ed",
-                                color: pending > 0 ? "#bd790c" : "#21834b",
+                                bgcolor:
+                                  pending > 0
+                                    ? "#fff4df"
+                                    : "#e7f7ed",
+                                color:
+                                  pending > 0
+                                    ? "#bd790c"
+                                    : "#21834b",
                                 fontWeight: 700,
                                 borderRadius: 1.5,
                               }}
@@ -919,12 +1111,14 @@ export default function ReciveStock() {
                               type="number"
                               size="small"
                               value={receiveQty[item._id] || ""}
-                              placeholder={t("receiveStockQuantityPlaceholder")}
+                              placeholder={t(
+                                "receiveStockQuantityPlaceholder"
+                              )}
                               onChange={(e) =>
                                 handleReceiveQty(
                                   item._id,
                                   e.target.value,
-                                  pending,
+                                  pending
                                 )
                               }
                               slotProps={{
@@ -936,7 +1130,8 @@ export default function ReciveStock() {
                               }}
                               disabled={
                                 pending <= 0 ||
-                                selectedOrder.Status === "Received"
+                                selectedOrder.Status === "Received" ||
+                                receiving
                               }
                               sx={{
                                 width: { xs: 120, sm: 145 },
@@ -958,12 +1153,22 @@ export default function ReciveStock() {
           {!selectedOrder && (
             <Box sx={{ textAlign: "center", py: 5 }}>
               <Inventory2OutlinedIcon
-                sx={{ fontSize: 45, color: "#c8c8d8", mb: 1 }}
+                sx={{
+                  fontSize: 45,
+                  color: "#c8c8d8",
+                  mb: 1,
+                }}
               />
+
               <Typography fontWeight={700} color="#777b91">
                 {t("receiveStockNoOrderSelected")}
               </Typography>
-              <Typography fontSize={13} color="#a0a2b2" mt={0.5}>
+
+              <Typography
+                fontSize={13}
+                color="#a0a2b2"
+                mt={0.5}
+              >
                 {t("receiveStockSelectOrderToView")}
               </Typography>
             </Box>
@@ -971,7 +1176,7 @@ export default function ReciveStock() {
 
           {selectedOrder &&
             !["Ordered", "Partially Received", "Received"].includes(
-              selectedOrder.Status,
+              selectedOrder.Status
             ) && (
               <Box sx={{ textAlign: "center", py: 4 }}>
                 <Typography fontWeight={600} color="#777b91">
@@ -979,7 +1184,12 @@ export default function ReciveStock() {
                     status: getStatusLabel(selectedOrder.Status),
                   })}
                 </Typography>
-                <Typography fontSize={13} color="#a0a2b2" mt={1}>
+
+                <Typography
+                  fontSize={13}
+                  color="#a0a2b2"
+                  mt={1}
+                >
                   {t("receiveStockUpdateToOrdered")}
                 </Typography>
               </Box>
@@ -992,7 +1202,14 @@ export default function ReciveStock() {
           elevation={0}
           sx={{ ...cardStyle, mb: 3, height: "auto" }}
         >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 3 }}>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 1.5,
+              mb: 3,
+            }}
+          >
             <Box
               sx={{
                 width: 42,
@@ -1044,7 +1261,10 @@ export default function ReciveStock() {
                 bg: "#fff4df",
               },
             ].map((item) => (
-              <Grid size={{ xs: 12, sm: 6, md: 3 }} key={item.label}>
+              <Grid
+                size={{ xs: 12, sm: 6, md: 3 }}
+                key={item.label}
+              >
                 <Box
                   sx={{
                     p: 2.5,
@@ -1073,7 +1293,11 @@ export default function ReciveStock() {
                     {item.value}
                   </Typography>
 
-                  <Typography fontSize={11} color="#85899e" mt={0.5}>
+                  <Typography
+                    fontSize={11}
+                    color="#85899e"
+                    mt={0.5}
+                  >
                     {t("receiveStockUnits")}
                   </Typography>
                 </Box>
@@ -1091,9 +1315,15 @@ export default function ReciveStock() {
             borderRadius: 3,
             border: "1px solid #e5e5f2",
             display: "flex",
-            flexDirection: { xs: "column-reverse", sm: "row" },
+            flexDirection: {
+              xs: "column-reverse",
+              sm: "row",
+            },
             justifyContent: "space-between",
-            alignItems: { xs: "stretch", sm: "center" },
+            alignItems: {
+              xs: "stretch",
+              sm: "center",
+            },
             gap: 2,
             width: "100%",
             boxSizing: "border-box",
@@ -1103,7 +1333,9 @@ export default function ReciveStock() {
             fullWidth
             variant="outlined"
             startIcon={<DescriptionOutlinedIcon />}
-            onClick={() => navigate("/admin/viewpurchaseorder")}
+            onClick={() =>
+              navigate("/admin/viewpurchaseorder")
+            }
             sx={{
               maxWidth: { sm: 240 },
               textTransform: "none",
@@ -1127,10 +1359,11 @@ export default function ReciveStock() {
             variant="contained"
             startIcon={<CheckCircleOutlineIcon />}
             disabled={
+              receiving ||
               !selectedPO ||
               totalCurrentReceive <= 0 ||
               !["Ordered", "Partially Received"].includes(
-                selectedOrder?.Status,
+                selectedOrder?.Status
               )
             }
             onClick={Handlrecivestock}
@@ -1143,14 +1376,18 @@ export default function ReciveStock() {
               fontWeight: 700,
               bgcolor: "#6254e8",
               boxShadow: "0 5px 15px rgba(98,84,232,0.2)",
-              "&:hover": { bgcolor: "#5142c5" },
+              "&:hover": {
+                bgcolor: "#5142c5",
+              },
               "&.Mui-disabled": {
                 bgcolor: "#e7e7ed",
                 color: "#999",
               },
             }}
           >
-            {t("receiveStockConfirmButton")}
+            {receiving
+              ? "Receiving..."
+              : t("receiveStockConfirmButton")}
           </Button>
         </Paper>
       </Box>
